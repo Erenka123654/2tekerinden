@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2 Tekerinden — mutluluk 2 bacak arasında 😅 | 2WheelHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+
+  <!-- Top Navigation & Brand Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="top-left">
+        <button type="button" class="btn-pill" id="btnBackStep" disabled>← 1 Adım Geri</button>
+        <div class="brand-lockup" id="brandHome" role="button" tabindex="0">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5.5" cy="17.5" r="3.5"></circle>
+              <circle cx="18.5" cy="17.5" r="3.5"></circle>
+              <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title" id="brandTitle">2 Tekerinden</div>
+            <div class="brand-tagline" id="brandTagline">mutluluk 2 bacak arasında 😅</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button type="button" class="btn-pill btn-mod-switch" id="btnToggleModerator">🛡️ Moderatör Konsolu</button>
+        <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Gemini Asistan</button>
+        <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
+          <option value="TR">🇹🇷 TR</option>
+          <option value="EN">🇬🇧 EN</option>
+          <option value="DE">🇩🇪 DE</option>
+          <option value="FR">🇫🇷 FR</option>
+          <option value="ES">🇪🇸 ES</option>
+          <option value="IT">🇮🇹 IT</option>
+          <option value="NL">🇳🇱 NL</option>
+          <option value="JA">🇯🇵 JA</option>
+          <option value="AR">🇸🇦 AR</option>
+        </select>
+        <button type="button" class="btn-pill" id="btnOpenMenu">☰ Menü</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PUBLIC MARKETPLACE & COMMUNITY VIEW -->
+  <main class="container" id="publicView">
+    <!-- Hero / Trust & Quota Strip -->
+    <section class="hero-card" aria-label="Güven ve Kota Özeti">
+      <div class="hero-top">
+        <div>
+          <h1 class="hero-heading" id="heroHeading">Güvenli Bisiklet Pazaryeri, Kiralama, Servis &amp; Sürüş Topluluğu</h1>
+          <p class="hero-sub" id="heroSub">
+            Yalnızca moderatör onaylı satıcılar, kadro seri no doğrulaması, satıcı ödemeli kargo ve Tüketici Hakem Heyeti korumalı güvenli alışveriş.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn-peach" id="btnOpenFounder">🏅 Kurucu Üye Kodu</button>
+          <button type="button" class="btn-primary" id="btnOpenNewListing">+ Yeni İlan Aç</button>
+        </div>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-pill">
+          <strong id="t1Title">🛡️ Onaylı Güvenli Satıcılar</strong>
+          <span id="t1Desc">18+ yaş ve kimlik/pasaport doğrulaması moderatör onayından geçmeden ilan açılamaz.</span>
+        </div>
+        <div class="trust-pill">
+          <strong id="t2Title">📦 Satıcı Kargolu &amp; 2–3 İş Günü</strong>
+          <span id="t2Desc">Kargo satıcıya aittir; teslimattan 2–3 iş günü sonra ödeme satıcıya aktarılır.</span>
+        </div>
+        <div class="trust-pill">
+          <strong id="t3Title">↩️ İlk İş Günü İade Hakkı</strong>
+          <span id="t3Desc">Ürün beyana uygunsa alıcı teslimattan sonraki ilk iş günü kargoyu ödeyerek iade edebilir.</span>
+        </div>
+        <div class="trust-pill">
+          <strong id="t4Title">⚖️ Tüketici Hakem Heyeti Kilidi</strong>
+          <span id="t4Desc">Beyana aykırı üründe ödeme dondurulur, tüm kanıtlar Hakem Heyeti için mühürlenir.</span>
+        </div>
+      </div>
+
+      <div class="quota-strip">
+        <span id="quotaText">🎉 Lansman Dönemi: İlk 3 ay tamamen ücretsiz! Sonrasında her üyeye aylık 10 ücretsiz ilan kotası.</span>
+        <span id="userQuotaBadge">Aktif Kota: 2 / 10 İlan · Lansman Ücretsiz</span>
+      </div>
+    </section>
+
+    <!-- Category & Feature Tabs -->
+    <nav class="tabs-bar" aria-label="Bölüm Sekmeleri">
+      <button type="button" class="tab-btn active" data-tab="all" id="tabAll">Tüm İlanlar</button>
+      <button type="button" class="tab-btn" data-tab="sale" id="tabSale">Satılık</button>
+      <button type="button" class="tab-btn" data-tab="rent" id="tabRent">Kiralık</button>
+      <button type="button" class="tab-btn" data-tab="service" id="tabService">Servis &amp; Bikefit</button>
+      <button type="button" class="tab-btn" data-tab="events" id="tabEvents">Sürüş Grupları &amp; Etkinlikler</button>
+      <button type="button" class="tab-btn" data-tab="frame" id="tabFrame">Kadro Seri No Sorgu</button>
+      <button type="button" class="tab-btn" data-tab="sos" id="tabSos">Peloton SOS</button>
+    </nav>
+
+    <!-- Search & City Filter (for Listings tabs) -->
+    <section class="filter-bar" id="listingFilters">
+      <input type="search" id="searchInput" placeholder="Marka, model, parça veya ekspertiz notu ara..." />
+      <select id="cityFilter">
+        <option value="">Tüm Şehirler</option>
+        <option value="İzmir">İzmir</option>
+        <option value="İstanbul">İstanbul</option>
+        <option value="Ankara">Ankara</option>
+        <option value="Antalya">Antalya</option>
+        <option value="Muğla">Muğla</option>
+      </select>
+      <button type="button" class="btn-sky" id="btnResetFilters">Filtreyi Temizle</button>
+    </section>
+
+    <!-- Listings Grid -->
+    <section class="cards-grid" id="listingsGrid" aria-live="polite"></section>
+
+    <!-- Frame Serial Checker Panel -->
+    <section class="panel-box hidden" id="framePanel">
+      <h2>🔍 Kadro Seri Numarası &amp; Çalıntı Sicil Sorgulama</h2>
+      <p class="card-meta">
+        İkinci el bisiklet veya kadro almadan önce seri numarasını sorgulayın. Örnek test kodları:
+        <code>SN-2026-STOLEN</code> (Çalıntı), <code>SN-2026-TCR01</code> (Temiz Kayıt).
+      </p>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <input type="text" id="frameQueryInput" placeholder="Kadro seri numarasını girin (ör. SN-2026-STOLEN)" />
+        <button type="button" class="btn-primary" id="btnCheckFrame">Sicili Sorgula</button>
+        <button type="button" class="btn-peach" id="btnSampleStolen">Örnek Çalıntı Kod Dene</button>
+      </div>
+      <div id="frameCheckResult" class="result-banner res-neutral">Henüz sorgulama yapılmadı.</div>
+    </section>
+
+    <!-- Ride-Group Events Panel -->
+    <section class="panel-box hidden" id="eventsPanel">
+      <div class="hero-top">
+        <div>
+          <h2>🚴 Sürüş Grupları &amp; Topluluk Etkinlikleri</h2>
+          <p class="card-meta">Kulüp ve grup sürüşlerine tek dokunuşla katılın, kontenjanı canlı takip edin.</p>
+        </div>
+        <button type="button" class="btn-primary" id="btnOpenNewEvent">+ Etkinlik Paylaş</button>
+      </div>
+      <div class="cards-grid" id="eventsGrid"></div>
+    </section>
+
+    <!-- Peloton SOS Panel -->
+    <section class="panel-box hidden" id="sosPanel">
+      <h2>🆘 Peloton SOS — Sürüş İçi Acil Yardım &amp; Mekanik Destek</h2>
+      <p class="card-meta">
+        Sürüş sırasında lastik patlaması, mekanik arıza veya güvenlik ihtiyacı durumunda yakındaki sürüş gruplarına ve destek noktalarına konum bazlı çağrı gönderin.
+      </p>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <select id="sosType">
+          <option value="mechanical">🔧 Mekanik Arıza / Zincir / Lastik</option>
+          <option value="medical">🩹 Sağlık / İlk Yardım Desteği</option>
+          <option value="transport">🚐 Araç / Transfer Desteği</option>
+        </select>
+        <input type="text" id="sosNote" placeholder="Kısa konum veya durum notu (ör. Çeşme Alaçatı yolu 4. km)" />
+        <button type="button" class="btn-peach" id="btnSendSos">SOS Çağrısı Gönder</button>
+      </div>
+      <div id="sosLog" class="cards-grid"></div>
+    </section>
+
+    <!-- Bottom Pagination Bar -->
+    <footer class="pagination-bar" id="paginationBar">
+      <span class="card-meta" id="pageInfo">Sayfa 1 / 1</span>
+      <div class="top-right">
+        <button type="button" class="btn-pill" id="btnPrevPage">‹ Önceki</button>
+        <button type="button" class="btn-pill" id="btnNextPage">Sonraki ›</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- SEPARATE MODERATOR CONSOLE VIEW (/moderator) -->
+  <main class="container hidden" id="moderatorView" aria-label="Ayrı Moderatör Konsolu">
+    <section class="panel-box">
+      <div class="hero-top">
+        <div>
+          <span class="tag tag-peach">🛡️ Bağımsız Moderatör Konsolu (/moderator)</span>
+          <h1 class="hero-heading" style="margin-top:6px;">Satıcı Onayları, Kadro Güvenliği, Ekspertiz &amp; Hakem Heyeti</h1>
+          <p class="hero-sub">Ana vitrinden ayrıştırılmış moderasyon ekranı. Yapılan tüm değişiklikler canlı vitrine anında yansır.</p>
+        </div>
+        <button type="button" class="btn-primary" id="btnBackToMarket">← Ana Vitrine Dön</button>
+      </div>
+    </section>
+
+    <!-- 1. Pending Seller Applications -->
+    <section class="panel-box">
+      <h2>1. Bekleyen Satıcı Başvuruları (18+ &amp; Kimlik/Pasaport Şartı)</h2>
+      <div id="modApplicationsList" class="cards-grid"></div>
+    </section>
+
+    <!-- 2. Flag Stolen Frame Serial -->
+    <section class="panel-box">
+      <h2>2. Çalıntı Kadro Seri Numarası İşaretleme</h2>
+      <p class="card-meta">İşaretlenen seri numaralı ilanlar otomatik askıya alınır ve Kadro Sorgu ekranında kırmızı uyarı verir.</p>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <input type="text" id="modStolenSerial" placeholder="Kadro seri numarası (ör. SN-2026-TCR01)" />
+        <button type="button" class="btn-peach" id="btnModFlagStolen">Çalıntı Olarak İşaretle</button>
+        <span class="card-meta" style="align-self:center;">Mevcut çalıntı sicili: <strong id="stolenCountBadge">1</strong> kayıt</span>
+      </div>
+    </section>
+
+    <!-- 3. Edit Listing Weight, Expertise & Market Comp -->
+    <section class="panel-box">
+      <h2>3. İlan Ağırlık, Ekspertiz Notu ve Piyasa Satış Karşılaştırması</h2>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <select id="modListingSelect"></select>
+        <input type="number" step="0.01" id="modWeightInput" placeholder="Ağırlık (kg) ör. 7.15" />
+        <select id="modStatusSelect">
+          <option value="active">Durum: active</option>
+          <option value="suspended">Durum: suspended</option>
+        </select>
+      </div>
+      <input type="text" id="modExpertiseInput" placeholder="Ekspertiz raporu ve kondisyon notu" />
+      <input type="text" id="modMarketCompInput" placeholder="Piyasa satış karşılaştırma özeti (ör. Benzer satışlar: 92.000–98.000 ₺)" />
+      <div>
+        <button type="button" class="btn-primary" id="btnSaveListingMod">Ekspertiz &amp; Piyasa Verisini Kaydet</button>
+      </div>
+    </section>
+
+    <!-- 4. Consumer Arbitration Board Disputes -->
+    <section class="panel-box">
+      <h2>4. Tüketici Hakem Heyeti Uyuşmazlık Dosyaları</h2>
+      <div id="modDisputesList" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- Floating Gemini Assistant Button -->
+  <button type="button" class="gemini-fab" id="btnGeminiFab">
+    <span>✨</span>
+    <span id="fabLabel">Gemini Rehber</span>
+  </button>
+
+  <!-- DETAIL / ESCROW / RENTAL MODAL -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">İlan Detayı</h3>
+        <button type="button" class="btn-pill" data-close-modal="detailModal">✕</button>
+      </div>
+      <div id="detailModalBody" style="display:grid;gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- MENU DRAWER MODAL -->
+  <div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="menuModalTitle">☰ Menü &amp; Platform Kuralları</h3>
+        <button type="button" class="btn-pill" data-close-modal="menuModal">✕</button>
+      </div>
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-menu-sec="account">Hesabım</button>
+        <button type="button" class="tab-btn" data-menu-sec="permissions">İzinler</button>
+        <button type="button" class="tab-btn" data-menu-sec="privacy">Gizlilik</button>
+        <button type="button" class="tab-btn" data-menu-sec="about">Hakkımızda</button>
+        <button type="button" class="tab-btn" data-menu-sec="terms">Satıcı Şartları</button>
+      </div>
+      <div id="menuSectionContent" class="trust-pill" style="font-size:13.5px;line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- FOUNDER CODE MODAL -->
+  <div class="modal-backdrop" id="founderModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🏅 Kurucu Üye Davet Kodu</h3>
+        <button type="button" class="btn-pill" data-close-modal="founderModal">✕</button>
+      </div>
+      <p class="card-meta">
+        Özel davet kodunuz SHA-256 özetiyle doğrulanır ve profilinize kalıcı <strong>🏅 Kurucu Üye</strong> rozeti ekler.
+        (Demo test kodu: <code>PELOTON2026</code>)
+      </p>
+      <input type="text" id="founderCodeInput" placeholder="Davet kodunu girin (ör. PELOTON2026)" />
+      <button type="button" class="btn-primary" id="btnRedeemFounder">Kodu Doğrula ve Aktifleştir</button>
+    </div>
+  </div>
+
+  <!-- NEW LISTING MODAL -->
+  <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>+ Yeni Güvenli Satıcı İlanı</h3>
+        <button type="button" class="btn-pill" data-close-modal="newListingModal">✕</button>
+      </div>
+      <p class="card-meta">Onaylı satıcı hesabınız aktif. İlk 3 ay ücretsiz lansman kapsamında kotanızdan düşülmez.</p>
+      <input type="text" id="nlTitle" placeholder="İlan Başlığı (ör. Specialized Tarmac SL7 Ultegra Di2)" />
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <select id="nlType">
+          <option value="sale">Satılık</option>
+          <option value="rent">Kiralık (Günlük)</option>
+          <option value="service">Servis &amp; Bikefit</option>
+        </select>
+        <input type="number" id="nlPrice" placeholder="Fiyat (₺)" />
+        <select id="nlCity">
+          <option value="İzmir">İzmir</option>
+          <option value="İstanbul">İstanbul</option>
+          <option value="Ankara">Ankara</option>
+          <option value="Antalya">Antalya</option>
+        </select>
+      </div>
+      <input type="text" id="nlSerial" placeholder="Kadro Seri Numarası (opsiyonel, çalıntı sicili kontrol edilir)" />
+      <textarea id="nlNote" rows="2" placeholder="Açıklama ve bakım geçmişi"></textarea>
+      <button type="button" class="btn-primary" id="btnSubmitListing">İlanı Yayınla</button>
+    </div>
+  </div>
+
+  <!-- GEMINI ASSISTANT MODAL -->
+  <div class="modal-backdrop" id="geminiModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>✨ 2 Tekerinden / 2WheelHub Dijital Rehber</h3>
+        <button type="button" class="btn-pill" data-close-modal="geminiModal">✕</button>
+      </div>
+      <div class="badge-row">
+        <button type="button" class="btn-pill" data-gemini-prompt="Kiralık yol bisikletlerini göster">🚴 Kiralık Bisikletler</button>
+        <button type="button" class="btn-pill" data-gemini-prompt="İade ve kargo kuralları nedir?">📦 Kargo &amp; İade</button>
+        <button type="button" class="btn-pill" data-gemini-prompt="Kadro seri numarası nasıl sorgulanır?">🔍 Kadro Sorgu</button>
+        <button type="button" class="btn-pill" data-gemini-prompt="Sürüş grupları ve etkinlikler">🗺️ Sürüş Grupları</button>
+      </div>
+      <div class="chat-log" id="geminiChatLog">
+        <div class="chat-msg chat-ai">
+          Merhaba! Ben 2 Tekerinden &amp; 2WheelHub dijital rehberiyim. İlan arama, kiralama takvimi, kadro seri no sorgu veya iade/Hakem Heyeti kuralları hakkında sorabilirsin.
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="geminiInput" placeholder="Sorunuzu yazın..." />
+        <button type="button" class="btn-primary" id="btnSendGemini">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/payment.js"></script>
+</body>
+</html>

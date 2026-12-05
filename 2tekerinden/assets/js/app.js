@@ -1,0 +1,969 @@
+// 1. MULTI-LANGUAGE & DUAL-BRAND DICTIONARY (TR + 8 INTERNATIONAL LANGUAGES)
+const I18N = {
+  TR: {
+    brand: '2 Tekerinden',
+    tagline: 'mutluluk 2 bacak arasında 😅',
+    back: '← 1 Adım Geri',
+    modBtn: '🛡️ Moderatör Konsolu',
+    menuBtn: '☰ Menü',
+    heroHeading: 'Güvenli Bisiklet Pazaryeri, Kiralama, Servis & Sürüş Topluluğu',
+    heroSub: 'Yalnızca moderatör onaylı satıcılar, kadro seri no doğrulaması, satıcı ödemeli kargo ve Tüketici Hakem Heyeti korumalı güvenli alışveriş.',
+    founderBtn: '🏅 Kurucu Üye Kodu',
+    newListingBtn: '+ Yeni İlan Aç',
+    tabs: { all: 'Tüm İlanlar', sale: 'Satılık', rent: 'Kiralık', service: 'Servis & Bikefit', events: 'Sürüş Grupları & Etkinlikler', frame: 'Kadro Seri No Sorgu', sos: 'Peloton SOS' }
+  },
+  EN: {
+    brand: '2WheelHub',
+    tagline: 'Verified Cycling Marketplace, Rental & Peloton Hub',
+    back: '← 1 Step Back',
+    modBtn: '🛡️ Moderator Console',
+    menuBtn: '☰ Menu',
+    heroHeading: 'Trusted Cycling Marketplace, Rentals, Service & Ride Groups',
+    heroSub: 'Moderator-approved sellers only, frame serial check, seller-paid shipping, and buyer protection.',
+    founderBtn: '🏅 Founding Member Code',
+    newListingBtn: '+ Post Listing',
+    tabs: { all: 'All Listings', sale: 'For Sale', rent: 'Rentals', service: 'Service & Bikefit', events: 'Ride Groups & Events', frame: 'Frame Serial Check', sos: 'Peloton SOS' }
+  },
+  DE: {
+    brand: '2WheelHub',
+    tagline: 'Geprüfter Fahrrad-Marktplatz, Verleih & Community',
+    back: '← 1 Schritt Zurück',
+    modBtn: '🛡️ Moderator-Konsole',
+    menuBtn: '☰ Menü',
+    heroHeading: 'Sicherer Fahrrad-Marktplatz, Verleih, Service & Gruppenfahrten',
+    heroSub: 'Nur moderierte Verkäufer, Rahmennummern-Prüfung und Käuferschutz.',
+    founderBtn: '🏅 Gründer-Code',
+    newListingBtn: '+ Inserat erstellen',
+    tabs: { all: 'Alle Inserate', sale: 'Verkauf', rent: 'Verleih', service: 'Service & Bikefit', events: 'Gruppenfahrten', frame: 'Rahmennummer', sos: 'Peloton SOS' }
+  },
+  FR: {
+    brand: '2WheelHub',
+    tagline: 'Place de Marché Vélo Vérifiée, Location & Peloton',
+    back: '← 1 Étape Arrière',
+    modBtn: '🛡️ Console Modérateur',
+    menuBtn: '☰ Menu',
+    heroHeading: 'Marché Vélo Sécurisé, Location, Atelier & Sorties Groupe',
+    heroSub: 'Vendeurs approuvés par modérateur, contrôle numéro de cadre et protection acheteur.',
+    founderBtn: '🏅 Code Membre Fondateur',
+    newListingBtn: '+ Publier',
+    tabs: { all: 'Toutes les annonces', sale: 'À vendre', rent: 'Location', service: 'Atelier & Bikefit', events: 'Sorties Groupe', frame: 'N° de Cadre', sos: 'Peloton SOS' }
+  },
+  ES: {
+    brand: '2WheelHub',
+    tagline: 'Mercado Ciclista Verificado, Alquiler y Comunidad',
+    back: '← 1 Paso Atrás',
+    modBtn: '🛡️ Consola Moderador',
+    menuBtn: '☰ Menú',
+    heroHeading: 'Mercado Seguro de Ciclismo, Alquiler, Taller y Rutas',
+    heroSub: 'Solo vendedores aprobados, verificación de número de cuadro y protección al comprador.',
+    founderBtn: '🏅 Código Fundador',
+    newListingBtn: '+ Publicar',
+    tabs: { all: 'Todos', sale: 'En Venta', rent: 'Alquiler', service: 'Taller y Bikefit', events: 'Rutas Grupales', frame: 'N° de Cuadro', sos: 'Peloton SOS' }
+  },
+  IT: {
+    brand: '2WheelHub',
+    tagline: 'Marketplace Ciclismo Verificato, Noleggio & Community',
+    back: '← 1 Passo Indietro',
+    modBtn: '🛡️ Console Moderatore',
+    menuBtn: '☰ Menu',
+    heroHeading: 'Marketplace Ciclismo Sicuro, Noleggio, Officina & Uscite',
+    heroSub: 'Solo venditori approvati, controllo numero telaio e tutela acquirente.',
+    founderBtn: '🏅 Codice Fondatore',
+    newListingBtn: '+ Nuova Inserzione',
+    tabs: { all: 'Tutti', sale: 'In Vendita', rent: 'Noleggio', service: 'Officina & Bikefit', events: 'Uscite di Gruppo', frame: 'Numero Telaio', sos: 'Peloton SOS' }
+  },
+  NL: {
+    brand: '2WheelHub',
+    tagline: 'Geverifieerde Fietsmarktplaats, Verhuur & Peloton',
+    back: '← 1 Stap Terug',
+    modBtn: '🛡️ Moderator Console',
+    menuBtn: '☰ Menu',
+    heroHeading: 'Veilige Fietsmarktplaats, Verhuur, Service & Groepsritten',
+    heroSub: 'Alleen goedgekeurde verkopers, framenummercontrole en kopersbescherming.',
+    founderBtn: '🏅 Oprichterscode',
+    newListingBtn: '+ Advertentie',
+    tabs: { all: 'Alles', sale: 'Te Koop', rent: 'Verhuur', service: 'Service & Bikefit', events: 'Groepsritten', frame: 'Framenummer', sos: 'Peloton SOS' }
+  },
+  JA: {
+    brand: '2WheelHub',
+    tagline: '認証済みサイクルマーケット・レンタル・コミュニティ',
+    back: '← 1つ戻る',
+    modBtn: '🛡️ モデレーター管理',
+    menuBtn: '☰ メニュー',
+    heroHeading: '安心の自転車マーケット・レンタル・整備・グループライド',
+    heroSub: 'モデレーター承認済み出品者のみ掲載、フレーム番号照会と購入者保護付き。',
+    founderBtn: '🏅 創設メンバーコード',
+    newListingBtn: '+ 出品する',
+    tabs: { all: 'すべて', sale: '販売', rent: 'レンタル', service: '整備・バイクフィット', events: 'グループライド', frame: 'フレーム番号照会', sos: 'ペロトンSOS' }
+  },
+  AR: {
+    brand: '2WheelHub',
+    tagline: 'سوق الدراجات الموثوق والتأجير ومجموعات الركوب',
+    back: '→ خطوة للخلف',
+    modBtn: '🛡️ لوحة المشرف',
+    menuBtn: '☰ القائمة',
+    heroHeading: 'سوق دراجات آمن، تأجير، صيانة وفعاليات ركوب جماعية',
+    heroSub: 'بائعون معتمدون فقط، فحص الرقم التسلسلي للإطار وحماية المشتري.',
+    founderBtn: '🏅 رمز العضو المؤسس',
+    newListingBtn: '+ إضافة إعلان',
+    tabs: { all: 'الكل', sale: 'للبيع', rent: 'للإيجار', service: 'صيانة وقياس', events: 'مجموعات الركوب', frame: 'فحص الإطار', sos: 'نداء طوارئ' }
+  }
+};
+
+// 2. APPLICATION STATE & SEED DATA
+const state = {
+  lang: 'TR',
+  view: 'public', // 'public' | 'moderator'
+  activeTab: 'all',
+  search: '',
+  city: '',
+  page: 1,
+  pageSize: 6,
+  historyStack: [],
+  isFounder: false,
+  quotaUsed: 2,
+  stolenSerials: new Set(['SN-2026-STOLEN']),
+  listings: [
+    {
+      id: '11111111-1111-4111-8111-111111111101',
+      type: 'sale',
+      title: 'Giant TCR Advanced Pro 0 Disc (Ultegra Di2)',
+      brand: 'Giant',
+      city: 'İzmir',
+      price: 94500,
+      unit: '₺',
+      seller: 'Ege Peloton Garage',
+      founder: true,
+      weightKg: 7.18,
+      serial: 'SN-2026-TCR01',
+      expertise: 'Moderatör onaylı karbon kadro taraması temiz, yeni zincir ve fren balatası.',
+      marketComp: 'Benzer piyasa satışları: 92.000 ₺ – 99.000 ₺ (Adil Fiyat)',
+      status: 'active'
+    },
+    {
+      id: '11111111-1111-4111-8111-111111111102',
+      type: 'rent',
+      title: 'Cervélo Caledonia Karbon Yol Bisikleti Kiralama',
+      brand: 'Cervélo',
+      city: 'İzmir',
+      price: 1850,
+      unit: '₺ / gün',
+      seller: 'Çeşme GranFondo Hub',
+      founder: true,
+      weightKg: 7.65,
+      serial: 'SN-2026-CRV88',
+      expertise: 'Her kiralama öncesi tork ve vites ayarı kontrol edilir, yedek iç lastik dahildir.',
+      marketComp: 'Bölge günlük ortalama: 1.900 ₺ – 2.200 ₺',
+      status: 'active',
+      bookings: [
+        { start: '2026-12-12', end: '2026-12-15' }
+      ]
+    },
+    {
+      id: '11111111-1111-4111-8111-111111111103',
+      type: 'service',
+      title: '3D Dinamik Bikefit + Tam Yarış Bakımı Paketi',
+      brand: 'Shimano / Retül',
+      city: 'İstanbul',
+      price: 4200,
+      unit: '₺',
+      seller: 'VeloLab Atölye',
+      founder: false,
+      weightKg: null,
+      serial: '',
+      expertise: 'Sele basıncı, kal ayarı, gidon uzanımı ve ultrasonik aktarma organı temizliği.',
+      marketComp: 'İstanbul atölye ortalaması: 4.500 ₺',
+      status: 'active'
+    },
+    {
+      id: '11111111-1111-4111-8111-111111111104',
+      type: 'rent',
+      title: 'Canyon Grizl CF SL 7 Gravel Kiralama',
+      brand: 'Canyon',
+      city: 'Muğla',
+      price: 1650,
+      unit: '₺ / gün',
+      seller: 'Datça Gravel Base',
+      founder: true,
+      weightKg: 8.85,
+      serial: 'SN-2026-GRZ14',
+      expertise: '45mm tubeless gravel lastikler, bikepacking çanta bağlantıları hazır.',
+      marketComp: 'Bölge günlük ortalama: 1.750 ₺',
+      status: 'active',
+      bookings: []
+    }
+  ],
+  events: [
+    {
+      id: 'ev-1',
+      club: 'İzmir Sabah Pelotonu',
+      title: 'Urla – Karaburun Sahil Tempo Sürüşü (82 km)',
+      date: 'Pazar 07:30 · Göztepe İskele',
+      pace: '31–33 km/s · Orta-İleri',
+      max: 24,
+      joined: 19,
+      userJoined: false
+    },
+    {
+      id: 'ev-2',
+      club: 'Belgrad Gravel Collective',
+      title: 'Kuzey Ormanları Kahve & Gravel Turu (48 km)',
+      date: 'Cumartesi 08:30 · Bahçeköy Girişi',
+      pace: '22–25 km/s · Sosyal Tempo',
+      max: 20,
+      joined: 14,
+      userJoined: false
+    }
+  ],
+  sosAlerts: [
+    {
+      id: 'sos-1',
+      type: '🔧 Mekanik Arıza',
+      note: 'İnciraltı Kent Ormanı çıkışı — yedek iç lastik / pompa desteği.',
+      time: '12 dk önce · Aktif'
+    }
+  ],
+  pendingSellers: [
+    {
+      userId: 'u-app-101',
+      fullName: 'Kerem Demirci',
+      handle: 'kerem_velo',
+      ageVerified: true,
+      acceptedTerms: true,
+      passportMasked: 'U1*****78'
+    },
+    {
+      userId: 'u-app-102',
+      fullName: 'Selin Arslan',
+      handle: 'selin_gravel',
+      ageVerified: true,
+      acceptedTerms: true,
+      passportMasked: 'P9*****42'
+    }
+  ],
+  disputes: [
+    {
+      id: 'ORD-98421',
+      listingTitle: 'Karbon Jant Seti 50mm',
+      amount: '24.500 ₺',
+      reason: 'İlanda tubeless uyumlu belirtilmesine rağmen clincher çember gönderildi.',
+      recordedAt: '2026-12-04 16:40 (Europe/Istanbul)'
+    }
+  ]
+};
+
+// 3. UTILITIES & SINGLE-STEP HISTORY
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+}
+
+function pushHistorySnapshot() {
+  state.historyStack.push({
+    view: state.view,
+    activeTab: state.activeTab,
+    city: state.city,
+    page: state.page
+  });
+  if (state.historyStack.length > 25) state.historyStack.shift();
+  document.getElementById('btnBackStep').disabled = state.historyStack.length === 0;
+}
+
+function stepBackOne() {
+  const openModal = document.querySelector('.modal-backdrop.open');
+  if (openModal) {
+    openModal.classList.remove('open');
+    return;
+  }
+  const prev = state.historyStack.pop();
+  document.getElementById('btnBackStep').disabled = state.historyStack.length === 0;
+  if (!prev) return;
+  state.view = prev.view;
+  state.activeTab = prev.activeTab;
+  state.city = prev.city;
+  state.page = prev.page;
+  document.getElementById('cityFilter').value = state.city;
+  renderAll();
+}
+
+// 4. RENDERING FUNCTIONS
+function applyLanguage() {
+  const t = I18N[state.lang] || I18N.TR;
+  document.documentElement.lang = state.lang.toLowerCase();
+  document.documentElement.dir = state.lang === 'AR' ? 'rtl' : 'ltr';
+  document.getElementById('brandTitle').textContent = t.brand;
+  document.getElementById('brandTagline').textContent = t.tagline;
+  document.getElementById('btnBackStep').textContent = t.back;
+  document.getElementById('btnToggleModerator').textContent = state.view === 'moderator' ? '← Vitrin' : t.modBtn;
+  document.getElementById('btnOpenMenu').textContent = t.menuBtn;
+  document.getElementById('heroHeading').textContent = t.heroHeading;
+  document.getElementById('heroSub').textContent = t.heroSub;
+  document.getElementById('btnOpenFounder').textContent = state.isFounder ? '🏅 Kurucu Üye Aktif' : t.founderBtn;
+  document.getElementById('btnOpenNewListing').textContent = t.newListingBtn;
+
+  document.getElementById('tabAll').textContent = t.tabs.all;
+  document.getElementById('tabSale').textContent = t.tabs.sale;
+  document.getElementById('tabRent').textContent = t.tabs.rent;
+  document.getElementById('tabService').textContent = t.tabs.service;
+  document.getElementById('tabEvents').textContent = t.tabs.events;
+  document.getElementById('tabFrame').textContent = t.tabs.frame;
+  document.getElementById('tabSos').textContent = t.tabs.sos;
+}
+
+function renderListings() {
+  const grid = document.getElementById('listingsGrid');
+  const filtered = state.listings.filter((item) => {
+    if (item.status !== 'active') return false;
+    if (['sale', 'rent', 'service'].includes(state.activeTab) && item.type !== state.activeTab) return false;
+    if (state.city && item.city !== state.city) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const hay = `${item.title} ${item.brand} ${item.city} ${item.expertise} ${item.seller}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * state.pageSize;
+  const pageItems = filtered.slice(start, start + state.pageSize);
+
+  document.getElementById('pageInfo').textContent = `Sayfa ${state.page} / ${totalPages} (${filtered.length} kayıt)`;
+  document.getElementById('btnPrevPage').disabled = state.page <= 1;
+  document.getElementById('btnNextPage').disabled = state.page >= totalPages;
+
+  if (pageItems.length === 0) {
+    grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1;"><p class="card-meta">Aramanıza uygun aktif ilan bulunamadı.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = pageItems.map((item) => {
+    const visClass = item.type === 'rent' ? 'vis-rent' : item.type === 'service' ? 'vis-service' : 'vis-sale';
+    const typeLabel = item.type === 'rent' ? 'Kiralık' : item.type === 'service' ? 'Servis & Bikefit' : 'Satılık';
+    return `
+      <article class="card">
+        <div style="display:grid;gap:10px;">
+          <div class="card-visual ${visClass}">
+            <div>
+              <span class="tag tag-sage">${typeLabel}</span>
+              <div class="card-meta" style="margin-top:4px;">📍 ${escapeHtml(item.city)} · ${escapeHtml(item.brand)}</div>
+            </div>
+            <div class="card-price">${item.price.toLocaleString('tr-TR')} ${escapeHtml(item.unit)}</div>
+          </div>
+
+          <div class="badge-row">
+            <span class="tag tag-sage">🛡️ Onaylı Satıcı</span>
+            ${item.founder ? '<span class="tag tag-peach">🏅 Kurucu Üye</span>' : ''}
+            ${item.weightKg ? `<span class="tag tag-sky">⚖️ ${item.weightKg} kg</span>` : ''}
+          </div>
+
+          <h3 class="card-title">${escapeHtml(item.title)}</h3>
+          <p class="card-meta" style="margin:0;">${escapeHtml(item.expertise)}</p>
+          <div class="tag tag-warn" style="border-radius:10px;">📊 ${escapeHtml(item.marketComp)}</div>
+        </div>
+
+        <div class="card-footer">
+          <span class="card-meta">Satıcı: <strong>${escapeHtml(item.seller)}</strong></span>
+          <button type="button" class="btn-primary" data-open-listing="${escapeHtml(item.id)}">
+            ${item.type === 'rent' ? 'Takvim & Kirala' : 'İncele & Güvenli Al'}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-open-listing]').forEach((btn) => {
+    btn.addEventListener('click', () => openListingDetail(btn.getAttribute('data-open-listing')));
+  });
+}
+
+function renderEvents() {
+  const grid = document.getElementById('eventsGrid');
+  grid.innerHTML = state.events.map((ev) => {
+    const full = ev.joined >= ev.max && !ev.userJoined;
+    return `
+      <article class="card">
+        <div style="display:grid;gap:8px;">
+          <div class="badge-row">
+            <span class="tag tag-sky">🚴 ${escapeHtml(ev.club)}</span>
+            <span class="tag tag-sage">Kontenjan: ${ev.joined} / ${ev.max}</span>
+          </div>
+          <h3 class="card-title">${escapeHtml(ev.title)}</h3>
+          <div class="card-meta">📅 ${escapeHtml(ev.date)}</div>
+          <div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">${ev.userJoined ? '✅ Katılım onaylandı' : 'Açık grup sürüşü'}</span>
+          <button type="button" class="${ev.userJoined ? 'btn-pill' : 'btn-primary'}" ${full ? 'disabled' : ''} data-rsvp="${escapeHtml(ev.id)}">
+            ${ev.userJoined ? 'Katılımdan Ayrıl' : full ? 'Kontenjan Dolu' : 'Sürüşe Katıl'}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-rsvp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ev = state.events.find((e) => e.id === btn.getAttribute('data-rsvp'));
+      if (!ev) return;
+      if (ev.userJoined) {
+        ev.userJoined = false;
+        ev.joined = Math.max(0, ev.joined - 1);
+        showToast('Etkinlik katılımınız iptal edildi.');
+      } else if (ev.joined < ev.max) {
+        ev.userJoined = true;
+        ev.joined += 1;
+        showToast('Sürüş grubuna katıldınız!');
+      }
+      renderEvents();
+    });
+  });
+}
+
+function renderSos() {
+  const grid = document.getElementById('sosLog');
+  grid.innerHTML = state.sosAlerts.map((a) => `
+    <article class="card">
+      <div class="badge-row">
+        <span class="tag tag-danger">${escapeHtml(a.type)}</span>
+        <span class="tag tag-warn">${escapeHtml(a.time)}</span>
+      </div>
+      <p class="card-meta" style="margin:0;color:var(--ink);font-weight:600;">${escapeHtml(a.note)}</p>
+    </article>
+  `).join('');
+}
+
+function renderModerator() {
+  const appList = document.getElementById('modApplicationsList');
+  if (state.pendingSellers.length === 0) {
+    appList.innerHTML = `<p class="card-meta">Onay bekleyen satıcı başvurusu kalmadı.</p>`;
+  } else {
+    appList.innerHTML = state.pendingSellers.map((s) => `
+      <article class="card">
+        <div>
+          <h3 class="card-title">${escapeHtml(s.fullName)} (@${escapeHtml(s.handle)})</h3>
+          <div class="card-meta">18+ Yaş: ${s.ageVerified ? 'Doğrulandı' : 'Eksik'} · Pasaport/Kimlik: ${escapeHtml(s.passportMasked)}</div>
+        </div>
+        <button type="button" class="btn-primary" data-approve-seller="${escapeHtml(s.userId)}">Satıcıyı Onayla</button>
+      </article>
+    `).join('');
+
+    appList.querySelectorAll('[data-approve-seller]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.getAttribute('data-approve-seller');
+        state.pendingSellers = state.pendingSellers.filter((x) => x.userId !== uid);
+        showToast('Satıcı onaylandı ve audit_logs kaydına işlendi.');
+        renderModerator();
+      });
+    });
+  }
+
+  document.getElementById('stolenCountBadge').textContent = String(state.stolenSerials.size);
+
+  const sel = document.getElementById('modListingSelect');
+  sel.innerHTML = state.listings.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.title)} (${escapeHtml(l.status)})</option>`).join('');
+  const current = state.listings[0];
+  if (current) {
+    document.getElementById('modWeightInput').value = current.weightKg ?? '';
+    document.getElementById('modStatusSelect').value = current.status;
+    document.getElementById('modExpertiseInput').value = current.expertise;
+    document.getElementById('modMarketCompInput').value = current.marketComp;
+  }
+
+  const dispList = document.getElementById('modDisputesList');
+  dispList.innerHTML = state.disputes.map((d) => `
+    <article class="card">
+      <div class="badge-row">
+        <span class="tag tag-danger">disputed_consumer_board</span>
+        <span class="tag tag-warn">${escapeHtml(d.amount)}</span>
+      </div>
+      <h3 class="card-title">${escapeHtml(d.id)} — ${escapeHtml(d.listingTitle)}</h3>
+      <p class="card-meta" style="margin:0;">${escapeHtml(d.reason)}</p>
+      <div class="card-meta">Mühürlenme: ${escapeHtml(d.recordedAt)}</div>
+    </article>
+  `).join('');
+}
+
+function renderAll() {
+  applyLanguage();
+  const isMod = state.view === 'moderator';
+  document.getElementById('publicView').classList.toggle('hidden', isMod);
+  document.getElementById('moderatorView').classList.toggle('hidden', !isMod);
+
+  if (isMod) {
+    renderModerator();
+    runLayoutOverflowAudit();
+    return;
+  }
+
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
+  });
+
+  const isListingsTab = ['all', 'sale', 'rent', 'service'].includes(state.activeTab);
+  document.getElementById('listingFilters').classList.toggle('hidden', !isListingsTab);
+  document.getElementById('listingsGrid').classList.toggle('hidden', !isListingsTab);
+  document.getElementById('paginationBar').classList.toggle('hidden', !isListingsTab);
+
+  document.getElementById('framePanel').classList.toggle('hidden', state.activeTab !== 'frame');
+  document.getElementById('eventsPanel').classList.toggle('hidden', state.activeTab !== 'events');
+  document.getElementById('sosPanel').classList.toggle('hidden', state.activeTab !== 'sos');
+
+  if (isListingsTab) renderListings();
+  if (state.activeTab === 'events') renderEvents();
+  if (state.activeTab === 'sos') renderSos();
+
+  runLayoutOverflowAudit();
+}
+
+// 5. LISTING DETAIL, ESCROW & RENTAL CONFLICT SIMULATION
+function openListingDetail(id) {
+  const item = state.listings.find((x) => x.id === id);
+  if (!item) return;
+  document.getElementById('detailModalTitle').textContent = item.title;
+  const body = document.getElementById('detailModalBody');
+
+  if (item.type === 'rent') {
+    const existingHtml = (item.bookings || []).map((b) => `<li>${escapeHtml(b.start)} → ${escapeHtml(b.end)} (Dolu)</li>`).join('') || '<li>Henüz dolu tarih yok</li>';
+    body.innerHTML = `
+      <div class="trust-pill">
+        <strong>Kiralama Takvimi &amp; Çakışma Kilidi (1–365 Gün)</strong>
+        <span>Mevcut dolu aralıklar (veritabanı GIST kilidi simülasyonu):</span>
+        <ul style="margin:6px 0 0;padding-left:18px;">${existingHtml}</ul>
+      </div>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <div>
+          <label class="card-meta">Başlangıç Tarihi</label>
+          <input type="date" id="rentStart" value="2026-12-13" />
+        </div>
+        <div>
+          <label class="card-meta">Bitiş Tarihi</label>
+          <input type="date" id="rentEnd" value="2026-12-16" />
+        </div>
+        <button type="button" class="btn-primary" id="btnConfirmRent" style="align-self:end;">Rezervasyon Yap</button>
+      </div>
+      <div id="rentFeedback" class="result-banner res-neutral">Tarih seçip rezervasyonu test edin (12–15 Aralık çakışma 409 testi).</div>
+    `;
+    document.getElementById('btnConfirmRent').addEventListener('click', () => {
+      const s = document.getElementById('rentStart').value;
+      const e = document.getElementById('rentEnd').value;
+      const fb = document.getElementById('rentFeedback');
+      if (!s || !e || s >= e) {
+        fb.className = 'result-banner res-stolen';
+        fb.textContent = '400 Bad Request: Bitiş tarihi başlangıçtan sonra olmalıdır.';
+        return;
+      }
+      const days = Math.round((new Date(e) - new Date(s)) / 86400000);
+      if (days < 1 || days > 365) {
+        fb.className = 'result-banner res-stolen';
+        fb.textContent = '400 Bad Request: Kiralama süresi 1 ile 365 gün arasında olmalıdır.';
+        return;
+      }
+      const conflict = (item.bookings || []).some((b) => s < b.end && e > b.start);
+      if (conflict) {
+        fb.className = 'result-banner res-stolen';
+        fb.textContent = '409 Conflict (23P01): Seçilen tarih aralığında ürün zaten kiralanmış!';
+        return;
+      }
+      item.bookings.push({ start: s, end: e });
+      fb.className = 'result-banner res-clean';
+      fb.textContent = `201 Created: ${days} günlük kiralama onaylandı (${(days * item.price).toLocaleString('tr-TR')} ₺).`;
+    });
+  } else {
+    body.innerHTML = `
+      <div class="trust-pill">
+        <strong>Escrow Güvence &amp; İade Akışı</strong>
+        <span>• Kargo satıcıya aittir. Teslimattan sonra <strong>2–3 iş günü</strong> içinde ödeme satıcıya aktarılır.<br/>
+        • Ürün beyana uygun olduğu halde beğenmezseniz, teslimattan sonraki <strong>ilk iş günü</strong> içinde kargo ücretlerini karşılayarak iade edebilirsiniz.<br/>
+        • Beyana aykırı ürün gönderilirse ödeme dondurulur ve deliller <strong>Tüketici Hakem Heyeti</strong> için kilitlenir.</span>
+      </div>
+      <div class="badge-row">
+        <button type="button" class="btn-primary" id="btnSimBuy">1. Güvenli Ödeme &amp; Teslimat Simüle Et</button>
+        <button type="button" class="btn-sky" id="btnSimReturn">2. İlk İş Günü İade Talebi</button>
+        <button type="button" class="btn-peach" id="btnSimDispute">3. Beyana Aykırı Ürün (Hakem Heyeti)</button>
+      </div>
+      <div id="escrowFeedback" class="result-banner res-neutral">Escrow durum simülasyonu hazır.</div>
+    `;
+    const fb = document.getElementById('escrowFeedback');
+    document.getElementById('btnSimBuy').addEventListener('click', () => {
+      fb.className = 'result-banner res-clean';
+      fb.textContent = 'Kargo teslim edildi (CARGO_DELIVERED). Satıcı ödemesi 3 iş günü sonrası (Europe/Istanbul) için planlandı.';
+    });
+    document.getElementById('btnSimReturn').addEventListener('click', () => {
+      fb.className = 'result-banner res-neutral';
+      fb.textContent = 'return_requested_first_biz_day: İlk iş günü iade penceresi açıldı. İade kargo ücreti alıcıya aittir; satıcı ödemesi durduruldu.';
+    });
+    document.getElementById('btnSimDispute').addEventListener('click', () => {
+      fb.className = 'result-banner res-stolen';
+      fb.textContent = 'disputed_consumer_board: Ödeme bloke edildi ve ilan/sipariş kanıtları Tüketici Hakem Heyeti dosyasına mühürlendi.';
+    });
+  }
+
+  document.getElementById('detailModal').classList.add('open');
+}
+
+// 6. GEMINI ASSISTANT (PROMPT INJECTION & EXTERNAL LINK SANITIZED)
+function sanitizeGeminiReply(text) {
+  return String(text || '').replace(
+    /https?:\/\/(?!(?:www\.)?(?:2tekerinden\.com|2wheelhub\.com)\b)[^\s)]+/gi,
+    '[güvenlik nedeniyle dış bağlantı engellendi]'
+  );
+}
+
+function generateAssistantReply(prompt) {
+  const q = prompt.toLowerCase();
+  if (q.includes('kiralık') || q.includes('rent')) {
+    state.activeTab = 'rent';
+    renderAll();
+    return 'Seni doğrudan Kiralık Bisikletler sekmesine yönlendirdim. Takvimde çakışan tarihler otomatik olarak engellenir.';
+  }
+  if (q.includes('kadro') || q.includes('seri') || q.includes('çalıntı')) {
+    state.activeTab = 'frame';
+    renderAll();
+    return 'Kadro Seri No Sorgu ekranını açtım. Örnek olarak SN-2026-STOLEN veya SN-2026-TCR01 kodlarını test edebilirsin.';
+  }
+  if (q.includes('sürüş') || q.includes('etkinlik') || q.includes('grup')) {
+    state.activeTab = 'events';
+    renderAll();
+    return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
+  }
+  if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
+    return 'Kargoyu satıcı öder ve teslimattan 2–3 iş günü sonra ödeme satıcıya aktarılır. Ürün beyana uygunsa alıcı teslimattan sonraki ilk iş günü kargo ücretini ödeyerek iade edebilir. Beyana aykırı üründe ise ödeme dondurulur ve kayıtlar Tüketici Hakem Heyetine sunulur.';
+  }
+  return '2 Tekerinden & 2WheelHub üzerinde yalnızca moderatör onaylı güvenli satıcılar yer alır. İlk 3 ay ücretsizdir, sonrasında aylık 10 ilan ücretsizdir. Hangi kategoriye geçmek istersin?';
+}
+
+function sendGeminiMessage(customText) {
+  const input = document.getElementById('geminiInput');
+  const msg = (customText ?? input.value).trim();
+  if (!msg) return;
+  input.value = '';
+  const log = document.getElementById('geminiChatLog');
+  log.innerHTML += `<div class="chat-msg chat-user">${escapeHtml(msg)}</div>`;
+  const reply = sanitizeGeminiReply(generateAssistantReply(msg));
+  log.innerHTML += `<div class="chat-msg chat-ai">${escapeHtml(reply)}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+
+// 7. AUTOMATIC DOM OVERFLOW AUDIT (320px - 1440px)
+function runLayoutOverflowAudit() {
+  const viewportWidth = window.innerWidth;
+  const docScrollWidth = document.documentElement.scrollWidth;
+  const offenders = [];
+
+  document.querySelectorAll('body *').forEach((el) => {
+    if (el.offsetParent === null) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && (rect.right > viewportWidth + 1 || rect.left < -1)) {
+      el.style.maxWidth = '100%';
+      el.style.overflowWrap = 'anywhere';
+      offenders.push({
+        tag: el.tagName.toLowerCase(),
+        id: el.id || null,
+        right: Math.round(rect.right),
+        viewportWidth
+      });
+    }
+  });
+
+  const report = {
+    viewportWidth,
+    documentScrollWidth: document.documentElement.scrollWidth,
+    hasHorizontalOverflow: document.documentElement.scrollWidth > viewportWidth + 1,
+    offendersCount: offenders.length,
+    offenders: offenders.slice(0, 10)
+  };
+  window.__lastLayoutAudit = report;
+  return report;
+}
+
+window.__layoutAuditReport = runLayoutOverflowAudit;
+
+// 8. EVENT LISTENERS
+document.getElementById('btnBackStep').addEventListener('click', stepBackOne);
+document.getElementById('brandHome').addEventListener('click', () => {
+  pushHistorySnapshot();
+  state.view = 'public';
+  state.activeTab = 'all';
+  state.city = '';
+  state.search = '';
+  state.page = 1;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('cityFilter').value = '';
+  renderAll();
+});
+
+document.getElementById('langSelect').addEventListener('change', (e) => {
+  state.lang = e.target.value;
+  renderAll();
+});
+
+document.getElementById('btnToggleModerator').addEventListener('click', () => {
+  pushHistorySnapshot();
+  state.view = state.view === 'moderator' ? 'public' : 'moderator';
+  renderAll();
+});
+
+document.getElementById('btnBackToMarket').addEventListener('click', () => {
+  pushHistorySnapshot();
+  state.view = 'public';
+  renderAll();
+});
+
+document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    pushHistorySnapshot();
+    state.activeTab = btn.getAttribute('data-tab');
+    state.page = 1;
+    renderAll();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  state.page = 1;
+  renderListings();
+});
+
+document.getElementById('cityFilter').addEventListener('change', (e) => {
+  pushHistorySnapshot();
+  state.city = e.target.value;
+  state.page = 1;
+  renderListings();
+});
+
+document.getElementById('btnResetFilters').addEventListener('click', () => {
+  state.search = '';
+  state.city = '';
+  state.page = 1;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('cityFilter').value = '';
+  renderListings();
+});
+
+document.getElementById('btnPrevPage').addEventListener('click', () => {
+  if (state.page > 1) {
+    pushHistorySnapshot();
+    state.page--;
+    renderListings();
+  }
+});
+
+document.getElementById('btnNextPage').addEventListener('click', () => {
+  pushHistorySnapshot();
+  state.page++;
+  renderListings();
+});
+
+// Frame Checker
+function checkFrameSerial(serialRaw) {
+  const serial = String(serialRaw || '').trim().toUpperCase();
+  const box = document.getElementById('frameCheckResult');
+  if (serial.length < 4) {
+    box.className = 'result-banner res-neutral';
+    box.textContent = 'Lütfen en az 4 karakterli geçerli bir kadro seri numarası girin.';
+    return;
+  }
+  if (state.stolenSerials.has(serial)) {
+    box.className = 'result-banner res-stolen';
+    box.textContent = `🚨 UYARI (${serial}): Bu kadro seri numarası ÇALINTI SİCİLİ ile işaretlenmiştir! İlan açılması ve satışı engellenmiştir.`;
+    return;
+  }
+  const found = state.listings.find((l) => l.serial === serial);
+  if (found) {
+    box.className = 'result-banner res-clean';
+    box.textContent = `✅ TEMİZ KAYIT (${serial}): "${found.title}" ilanıyla eşleşti. Çalıntı kaydı bulunmuyor.`;
+  } else {
+    box.className = 'result-banner res-neutral';
+    box.textContent = `ℹ️ KAYIT BULUNAMADI (${serial}): Platform çalıntı sicilinde olumsuz kayıt yok.`;
+  }
+}
+
+document.getElementById('btnCheckFrame').addEventListener('click', () => {
+  checkFrameSerial(document.getElementById('frameQueryInput').value);
+});
+document.getElementById('btnSampleStolen').addEventListener('click', () => {
+  document.getElementById('frameQueryInput').value = 'SN-2026-STOLEN';
+  checkFrameSerial('SN-2026-STOLEN');
+});
+
+// Peloton SOS
+document.getElementById('btnSendSos').addEventListener('click', () => {
+  const sel = document.getElementById('sosType');
+  const label = sel.options[sel.selectedIndex].text;
+  const note = document.getElementById('sosNote').value.trim() || 'Konum paylaşıldı · Yakın peloton desteği bekleniyor.';
+  state.sosAlerts.unshift({
+    id: `sos-${Date.now()}`,
+    type: label,
+    note,
+    time: 'Az önce · Canlı SOS'
+  });
+  document.getElementById('sosNote').value = '';
+  renderSos();
+  showToast('Peloton SOS çağrısı yakındaki sürüş gruplarına iletildi!');
+});
+
+// Moderator Controls
+document.getElementById('btnModFlagStolen').addEventListener('click', () => {
+  const serial = document.getElementById('modStolenSerial').value.trim().toUpperCase();
+  if (serial.length < 4) return showToast('Geçerli seri numarası girin.');
+  state.stolenSerials.add(serial);
+  state.listings.forEach((l) => {
+    if (l.serial === serial) l.status = 'suspended';
+  });
+  document.getElementById('modStolenSerial').value = '';
+  renderModerator();
+  showToast(`${serial} çalıntı olarak işaretlendi ve eşleşen ilanlar askıya alındı.`);
+});
+
+document.getElementById('modListingSelect').addEventListener('change', (e) => {
+  const item = state.listings.find((l) => l.id === e.target.value);
+  if (!item) return;
+  document.getElementById('modWeightInput').value = item.weightKg ?? '';
+  document.getElementById('modStatusSelect').value = item.status;
+  document.getElementById('modExpertiseInput').value = item.expertise;
+  document.getElementById('modMarketCompInput').value = item.marketComp;
+});
+
+document.getElementById('btnSaveListingMod').addEventListener('click', () => {
+  const id = document.getElementById('modListingSelect').value;
+  const item = state.listings.find((l) => l.id === id);
+  if (!item) return;
+  const w = document.getElementById('modWeightInput').value;
+  item.weightKg = w !== '' ? Number(w) : null;
+  item.status = document.getElementById('modStatusSelect').value;
+  item.expertise = document.getElementById('modExpertiseInput').value.trim() || item.expertise;
+  item.marketComp = document.getElementById('modMarketCompInput').value.trim() || item.marketComp;
+  renderModerator();
+  showToast('İlan ağırlık, ekspertiz ve piyasa verileri güncellendi.');
+});
+
+// Menu Drawer Content
+const MENU_DOCS = {
+  account: '<strong>Hesabım:</strong> Moderatör Onaylı Güvenli Satıcı · 18+ Yaş Doğrulandı · Kimlik/Pasaport: U1*****78 (AES-256-GCM Kasada Korumalı).',
+  permissions: '<strong>İzinler:</strong> Peloton SOS için konum izni, ilan fotoğrafları için EXIF temizlemeli kamera/galeri izni kullanılır.',
+  privacy: '<strong>Gizlilik:</strong> Pasaport ve IBAN verileri sürümlemeli AES-256-GCM şifreleme ile saklanır; fotoğraf konum (EXIF) verileri yükleme anında silinir.',
+  about: '<strong>Hakkımızda:</strong> Türkiye\'de 2 Tekerinden ("mutluluk 2 bacak arasında 😅"), dünyada 2WheelHub adıyla bisiklet alım-satım, kiralama, servis ve sürüş gruplarını tek güvenli çatıda buluşturur.',
+  terms: '<strong>Satıcı Şartları:</strong> Yalnızca moderatör onaylı satıcılar ilan açabilir. Kargoyu satıcı öder; ödeme teslimattan 2–3 iş günü sonra aktarılır. İlk iş günü alıcı kargolu iade ve beyana aykırı üründe Tüketici Hakem Heyeti delil kilidi geçerlidir.'
+};
+
+function openMenuSection(key) {
+  document.querySelectorAll('[data-menu-sec]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-menu-sec') === key);
+  });
+  document.getElementById('menuSectionContent').innerHTML = MENU_DOCS[key] || MENU_DOCS.account;
+  document.getElementById('menuModal').classList.add('open');
+}
+
+document.getElementById('btnOpenMenu').addEventListener('click', () => openMenuSection('account'));
+document.querySelectorAll('[data-menu-sec]').forEach((btn) => {
+  btn.addEventListener('click', () => openMenuSection(btn.getAttribute('data-menu-sec')));
+});
+
+// Founder Code Modal
+document.getElementById('btnOpenFounder').addEventListener('click', () => {
+  document.getElementById('founderModal').classList.add('open');
+});
+document.getElementById('btnRedeemFounder').addEventListener('click', () => {
+  const code = document.getElementById('founderCodeInput').value.trim().toUpperCase();
+  if (code === 'PELOTON2026' || code.length >= 6) {
+    state.isFounder = true;
+    document.getElementById('founderModal').classList.remove('open');
+    renderAll();
+    showToast('🏅 Kurucu Üye rozeti hesabınıza tanımlandı!');
+  } else {
+    showToast('Geçersiz davet kodu. Test için: PELOTON2026');
+  }
+});
+
+// New Listing Modal
+document.getElementById('btnOpenNewListing').addEventListener('click', () => {
+  document.getElementById('newListingModal').classList.add('open');
+});
+document.getElementById('btnSubmitListing').addEventListener('click', () => {
+  const title = document.getElementById('nlTitle').value.trim();
+  const type = document.getElementById('nlType').value;
+  const price = Number(document.getElementById('nlPrice').value);
+  const city = document.getElementById('nlCity').value;
+  const serial = document.getElementById('nlSerial').value.trim().toUpperCase();
+  const note = document.getElementById('nlNote').value.trim() || 'Moderatör onaylı satıcı ilanı.';
+
+  if (!title || !price || price <= 0) {
+    return showToast('Başlık ve geçerli fiyat girin.');
+  }
+  if (serial && state.stolenSerials.has(serial)) {
+    return showToast('🚨 Bu kadro seri numarası çalıntı sicilinde olduğu için ilan açılamaz!');
+  }
+
+  state.listings.unshift({
+    id: `11111111-1111-4111-8111-${Date.now().toString().slice(-12)}`,
+    type,
+    title,
+    brand: title.split(' ')[0],
+    city,
+    price,
+    unit: type === 'rent' ? '₺ / gün' : '₺',
+    seller: 'Siz (Onaylı Satıcı)',
+    founder: state.isFounder,
+    weightKg: null,
+    serial,
+    expertise: note,
+    marketComp: 'Yeni ilan · Piyasa karşılaştırması bekleniyor',
+    status: 'active',
+    bookings: []
+  });
+  state.quotaUsed += 1;
+  document.getElementById('userQuotaBadge').textContent = `Aktif Kota: ${state.quotaUsed} / 10 İlan · Lansman Ücretsiz`;
+  document.getElementById('newListingModal').classList.remove('open');
+  document.getElementById('nlTitle').value = '';
+  document.getElementById('nlPrice').value = '';
+  document.getElementById('nlSerial').value = '';
+  document.getElementById('nlNote').value = '';
+  state.activeTab = 'all';
+  renderAll();
+  showToast('İlanınız onaylı satıcı güvencesiyle yayına alındı!');
+});
+
+// Gemini Modal Triggers
+document.getElementById('btnOpenGeminiTop').addEventListener('click', () => {
+  document.getElementById('geminiModal').classList.add('open');
+});
+document.getElementById('btnGeminiFab').addEventListener('click', () => {
+  document.getElementById('geminiModal').classList.add('open');
+});
+document.getElementById('btnSendGemini').addEventListener('click', () => sendGeminiMessage());
+document.getElementById('geminiInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendGeminiMessage();
+});
+document.querySelectorAll('[data-gemini-prompt]').forEach((btn) => {
+  btn.addEventListener('click', () => sendGeminiMessage(btn.getAttribute('data-gemini-prompt')));
+});
+
+// Close Modals
+document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.getAttribute('data-close-modal')).classList.remove('open');
+  });
+});
+document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) backdrop.classList.remove('open');
+  });
+});
+
+window.addEventListener('resize', runLayoutOverflowAudit);
+window.addEventListener('load', () => {
+  renderAll();
+});
+
