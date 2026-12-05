@@ -1,7 +1,0 @@
-name = "2tekerinden-odeme"
-main = "src/index.js"
-compatibility_date = "2026-11-01"
-
-[vars]
-IYZICO_BASE_URL = "https://sandbox-api.iyzipay.com"
-SITE_URL = "https://erenka123654.github.io/2tekerinden/"
