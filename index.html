@@ -32,7 +32,7 @@
       </div>
 
       <div class="top-right">
-        <button type="button" class="btn-pill btn-mod-switch" id="btnToggleModerator">🛡️ Moderatör Konsolu</button>
+        <a class="btn-pill" href="rezervasyon.html" style="text-decoration:none;">📅 Rezervasyonum</a>
         <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Gemini Asistan</button>
         <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
           <option value="TR">🇹🇷 TR</option>
@@ -175,61 +175,6 @@
     </footer>
   </main>
 
-  <!-- SEPARATE MODERATOR CONSOLE VIEW (/moderator) -->
-  <main class="container hidden" id="moderatorView" aria-label="Ayrı Moderatör Konsolu">
-    <section class="panel-box">
-      <div class="hero-top">
-        <div>
-          <span class="tag tag-peach">🛡️ Bağımsız Moderatör Konsolu (/moderator)</span>
-          <h1 class="hero-heading" style="margin-top:6px;">Satıcı Onayları, Kadro Güvenliği, Ekspertiz &amp; Hakem Heyeti</h1>
-          <p class="hero-sub">Ana vitrinden ayrıştırılmış moderasyon ekranı. Yapılan tüm değişiklikler canlı vitrine anında yansır.</p>
-        </div>
-        <button type="button" class="btn-primary" id="btnBackToMarket">← Ana Vitrine Dön</button>
-      </div>
-    </section>
-
-    <!-- 1. Pending Seller Applications -->
-    <section class="panel-box">
-      <h2>1. Bekleyen Satıcı Başvuruları (18+ &amp; Kimlik/Pasaport Şartı)</h2>
-      <div id="modApplicationsList" class="cards-grid"></div>
-    </section>
-
-    <!-- 2. Flag Stolen Frame Serial -->
-    <section class="panel-box">
-      <h2>2. Çalıntı Kadro Seri Numarası İşaretleme</h2>
-      <p class="card-meta">İşaretlenen seri numaralı ilanlar otomatik askıya alınır ve Kadro Sorgu ekranında kırmızı uyarı verir.</p>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
-        <input type="text" id="modStolenSerial" placeholder="Kadro seri numarası (ör. SN-2026-TCR01)" />
-        <button type="button" class="btn-peach" id="btnModFlagStolen">Çalıntı Olarak İşaretle</button>
-        <span class="card-meta" style="align-self:center;">Mevcut çalıntı sicili: <strong id="stolenCountBadge">1</strong> kayıt</span>
-      </div>
-    </section>
-
-    <!-- 3. Edit Listing Weight, Expertise & Market Comp -->
-    <section class="panel-box">
-      <h2>3. İlan Ağırlık, Ekspertiz Notu ve Piyasa Satış Karşılaştırması</h2>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
-        <select id="modListingSelect"></select>
-        <input type="number" step="0.01" id="modWeightInput" placeholder="Ağırlık (kg) ör. 7.15" />
-        <select id="modStatusSelect">
-          <option value="active">Durum: active</option>
-          <option value="suspended">Durum: suspended</option>
-        </select>
-      </div>
-      <input type="text" id="modExpertiseInput" placeholder="Ekspertiz raporu ve kondisyon notu" />
-      <input type="text" id="modMarketCompInput" placeholder="Piyasa satış karşılaştırma özeti (ör. Benzer satışlar: 92.000–98.000 ₺)" />
-      <div>
-        <button type="button" class="btn-primary" id="btnSaveListingMod">Ekspertiz &amp; Piyasa Verisini Kaydet</button>
-      </div>
-    </section>
-
-    <!-- 4. Consumer Arbitration Board Disputes -->
-    <section class="panel-box">
-      <h2>4. Tüketici Hakem Heyeti Uyuşmazlık Dosyaları</h2>
-      <div id="modDisputesList" class="cards-grid"></div>
-    </section>
-  </main>
-
   <!-- Floating Gemini Assistant Button -->
   <button type="button" class="gemini-fab" id="btnGeminiFab">
     <span>✨</span>
@@ -340,5 +285,6 @@
   <script src="assets/js/app.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/payment.js"></script>
+  <script src="assets/js/moderation.js"></script>
 </body>
 </html>
