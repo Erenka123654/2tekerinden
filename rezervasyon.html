@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Rezervasyonum | 2 Tekerinden</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><div class="top-left">
+    <a class="btn-pill" href="./" style="text-decoration:none;">← Ana sayfa</a>
+    <div class="brand-title">2 Tekerinden</div>
+  </div></div></header>
+  <main class="container" style="max-width:640px;margin:24px auto;display:grid;gap:14px;padding:0 16px;">
+    <section class="panel-box">
+      <h2>Rezervasyonum</h2>
+      <p class="card-meta">Rezervasyon yaparken verilen 12 karakterli kodu girin.</p>
+      <form id="lookup" style="display:grid;gap:8px;">
+        <input id="code" placeholder="Rezervasyon kodu" aria-label="Rezervasyon kodu" maxlength="12" autocomplete="off" required />
+        <button type="submit" class="btn-primary">Sorgula</button>
+      </form>
+    </section>
+    <section class="panel-box" id="result" hidden>
+      <div id="banner" class="result-banner res-neutral" role="status"></div>
+      <dl id="details" style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;"></dl>
+      <button type="button" class="btn-peach" id="cancel" hidden>Rezervasyonu iptal et</button>
+    </section>
+  </main>
+  <script src="assets/js/rezervasyon.js"></script>
+</body>
+</html>
