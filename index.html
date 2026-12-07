@@ -32,7 +32,8 @@
       </div>
 
       <div class="top-right">
-        <a class="btn-pill" href="rezervasyon.html" style="text-decoration:none;">📅 Rezervasyonum</a>
+        <a class="btn-pill" href="moderator" style="text-decoration:none;" title="Yalnızca yetkili yöneticiler">🛡️ Yönetici</a>
+        <a class="btn-pill" href="rezervasyon" style="text-decoration:none;">📅 Rezervasyonum</a>
         <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Gemini Asistan</button>
         <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
           <option value="TR">🇹🇷 TR</option>
@@ -250,8 +251,14 @@
         </select>
       </div>
       <input type="text" id="nlSerial" placeholder="Kadro Seri Numarası (opsiyonel, çalıntı sicili kontrol edilir)" />
-      <textarea id="nlNote" rows="2" placeholder="Açıklama ve bakım geçmişi"></textarea>
-      <button type="button" class="btn-primary" id="btnSubmitListing">İlanı Yayınla</button>
+      <textarea id="nlNote" rows="2" maxlength="300" placeholder="Açıklama ve bakım geçmişi"></textarea>
+      <input type="text" id="nlSeller" maxlength="60" autocomplete="name" placeholder="Satıcı adı" />
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <input type="email" id="nlEmail" autocomplete="email" placeholder="E-posta (yayınlanmaz)" />
+        <input type="tel" id="nlPhone" autocomplete="tel" placeholder="Telefon +905XXXXXXXXX (yayınlanmaz)" />
+      </div>
+      <p class="card-meta">İlanınız moderatör onayından sonra yayınlanır.</p>
+      <button type="button" class="btn-primary" id="btnSubmitListing">Onaya Gönder</button>
     </div>
   </div>
 

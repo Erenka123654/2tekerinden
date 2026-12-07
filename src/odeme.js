@@ -1,4 +1,5 @@
 // iyzico Checkout Form ödemesi.
+import { readJson } from './util.js';
 // API anahtarları yalnızca Worker "secret" olarak tutulur.
 
 // Fiyatlar sunucudadır; tarayıcıdan gelen tutara güvenilmez.
@@ -68,7 +69,7 @@ const json = (data, status) => Response.json(data, { status, headers: { 'Cache-C
 
 async function checkout(request, env) {
   let input;
-  try { input = await request.json(); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
+  try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
 
   const item = Object.hasOwn(CATALOG, input?.listingId) ? CATALOG[input.listingId] : null;
   if (!item) return json({ error: 'İlan bulunamadı.' }, 404);

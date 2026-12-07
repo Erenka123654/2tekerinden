@@ -775,33 +775,24 @@ document.getElementById('btnSubmitListing').addEventListener('click', () => {
     return showToast('🚨 Bu kadro seri numarası çalıntı sicilinde olduğu için ilan açılamaz!');
   }
 
-  state.listings.unshift({
-    id: `11111111-1111-4111-8111-${Date.now().toString().slice(-12)}`,
-    type,
-    title,
-    brand: title.split(' ')[0],
-    city,
-    price,
-    unit: type === 'rent' ? '₺ / gün' : '₺',
-    seller: 'Siz (Onaylı Satıcı)',
-    founder: state.isFounder,
-    weightKg: null,
-    serial,
-    expertise: note,
-    marketComp: 'Yeni ilan · Piyasa karşılaştırması bekleniyor',
-    status: 'active',
-    bookings: []
-  });
-  state.quotaUsed += 1;
-  document.getElementById('userQuotaBadge').textContent = `Aktif Kota: ${state.quotaUsed} / 10 İlan · Lansman Ücretsiz`;
-  document.getElementById('newListingModal').classList.remove('open');
-  document.getElementById('nlTitle').value = '';
-  document.getElementById('nlPrice').value = '';
-  document.getElementById('nlSerial').value = '';
-  document.getElementById('nlNote').value = '';
-  state.activeTab = 'all';
-  renderAll();
-  showToast('İlanınız onaylı satıcı güvencesiyle yayına alındı!');
+  const button = document.getElementById('btnSubmitListing');
+  button.disabled = true;
+  fetch(`${window.PAYMENT_API || ''}/api/ilan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type, title, price, city, serial, note,
+      seller: document.getElementById('nlSeller').value,
+      email: document.getElementById('nlEmail').value,
+      phone: document.getElementById('nlPhone').value
+    })
+  }).then(async (response) => {
+    const data = await response.json();
+    if (!response.ok) return showToast(data.error || 'İlan gönderilemedi.');
+    document.getElementById('newListingModal').classList.remove('open');
+    ['nlTitle', 'nlPrice', 'nlSerial', 'nlNote'].forEach((id) => { document.getElementById(id).value = ''; });
+    showToast('İlanınız moderatör onayına gönderildi. Onaylanınca yayınlanır.');
+  }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
 });
 
 // Gemini Modal Triggers

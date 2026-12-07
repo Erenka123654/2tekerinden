@@ -14,6 +14,7 @@ button{background:#5b8c78;color:#fff;cursor:pointer}
 <section><h2>Satıcı başvuruları (örnek veri)</h2><div id="sellers"></div></section>
 <section><h2>Çalıntı kadro seri numaraları</h2>
 <input id="serial" placeholder="Seri numarası"><button id="flag">Çalıntı olarak işaretle</button><div id="serials"></div></section>
+<section><h2>İlan onayları</h2><div id="submissions"></div></section>
 <section><h2>Rezervasyonlar</h2><div id="reservations"></div></section>
 <section><h2>İlanlar</h2><div id="listings"></div></section>
 <script>
@@ -35,6 +36,14 @@ function render(data) {
   $('serials').replaceChildren(...data.stolenSerials.map((serial) => el('article', {},
     el('strong', { textContent: serial }),
     el('button', { textContent: 'İşareti kaldır', onclick: () => call({ type: 'stolen', serial, remove: true }) }))));
+  const label = { pending: 'Onay bekliyor', approved: 'Onaylandı', rejected: 'Reddedildi' };
+  $('submissions').replaceChildren(...(data.submissions.length ? data.submissions : [null]).map((x) => x === null ? el('em', { textContent: 'İlan başvurusu yok.' }) : el('article', {},
+    el('strong', { textContent: x.title + ' — ' + label[x.status] }),
+    el('span', { textContent: x.type + ' · ' + x.city + ' · ' + x.price + ' ₺' + (x.serial ? ' · Seri: ' + x.serial : '') }),
+    el('span', { textContent: x.note }),
+    el('span', { textContent: x.seller + ' · ' + x.email + ' · ' + x.phone }),
+    el('button', { textContent: 'Onayla', hidden: x.status === 'approved', onclick: () => call({ type: 'approveListing', id: x.id }) }),
+    el('button', { textContent: 'Reddet', hidden: x.status !== 'pending', onclick: () => call({ type: 'rejectListing', id: x.id }) }))));
   $('reservations').replaceChildren(...(data.reservations.length ? data.reservations : [null]).map((r) => r === null ? el('em', { textContent: 'Rezervasyon yok.' }) : el('article', {},
     el('strong', { textContent: r.code + ' · ' + r.title + (r.status === 'cancelled' ? ' (iptal)' : '') }),
     el('span', { textContent: r.start + ' → ' + r.end + ' · ' + r.total + ' ₺' }),

@@ -1,5 +1,7 @@
 // Kiralama rezervasyonları. Kayıtlar KV'de tek anahtarda tutulur.
 import { CATALOG } from './odeme.js';
+import { findApprovedRental } from './ilan.js';
+import { readJson } from './util.js';
 
 const KEY = 'reservations';
 const MAX_RECORDS = 5000;
@@ -23,6 +25,8 @@ export async function listReservations(env) {
 }
 const save = (env, list) => env.MODERATION.put(KEY, JSON.stringify({ list }));
 const isActive = (r) => r.status === 'confirmed';
+
+const rentable = async (env, id) => (Object.hasOwn(CATALOG, id) && CATALOG[id].rent ? CATALOG[id] : await findApprovedRental(env, id));
 
 function seedBookings(listingId) {
   return (CATALOG[listingId]?.booked || []).map((b) => ({ ...b }));
@@ -56,9 +60,9 @@ function readInput(input) {
 
 async function create(request, env) {
   let input;
-  try { input = await request.json(); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
-  const item = Object.hasOwn(CATALOG, input?.listingId) ? CATALOG[input.listingId] : null;
-  if (!item?.rent) return json({ error: 'Bu ilan kiralanamaz.' }, 404);
+  try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
+  const item = await rentable(env, String(input?.listingId ?? ''));
+  if (!item) return json({ error: 'Bu ilan kiralanamaz.' }, 404);
 
   const saved = (await env.MODERATION.get('state', 'json')) || {};
   if (saved.listings?.[input.listingId]?.status === 'suspended' || (saved.stolenSerials || []).includes(item.serial)) {
@@ -102,7 +106,7 @@ export async function handleReservation(request, env) {
 
   if (request.method === 'GET' && rest[0] === 'musaitlik' && rest.length === 1) {
     const id = url.searchParams.get('listingId');
-    if (!Object.hasOwn(CATALOG, id) || !CATALOG[id].rent) return json({ error: 'İlan bulunamadı.' }, 404);
+    if (!(await rentable(env, String(id)))) return json({ error: 'İlan bulunamadı.' }, 404);
     return json({ booked: await busyRanges(env, id) });
   }
   if (request.method === 'POST' && rest.length === 0) return create(request, env);

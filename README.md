@@ -12,6 +12,8 @@ src/index.js            tek Worker: yönlendirme
 src/odeme.js            iyzico ödemesi (/api/*)
 src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
+src/ilan.js             ilan başvuruları ve moderatör onayı (/api/ilan)
+src/util.js             boyut sınırlı JSON okuma
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
 src/page.js, data.js    konsol arayüzü ve örnek veri
 wrangler.toml           Worker ayarları
@@ -29,7 +31,9 @@ test/                   testler
 
 Anahtarları hiçbir dosyaya yazmayın ve GitHub'a yüklemeyin.
 
-Satıcı başvuruları örnek veridir. Yeni ilan ekleme yalnızca ziyaretçinin tarayıcısında kalır, konsolda görünmez.
+Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylananlar vitrinde görünür; onaylı kiralık ilanlar rezerve edilebilir. Onaylı ilanlar ödeme listesinde değildir (yalnızca 4 örnek ilan ödenebilir). Satıcı başvuruları örnek veridir.
+
+Testler: `node test/guvenlik.test.mjs` (saldırı senaryoları) ve diğer `test/*.test.mjs` dosyaları.
 
 ## Canlıya almadan önce eksikler
 

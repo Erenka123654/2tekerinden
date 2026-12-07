@@ -2,6 +2,8 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
+import { listSubmissions, reviewSubmission } from './ilan.js';
+import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const parse = (part) => JSON.parse(new TextDecoder().decode(decode(part)));
@@ -78,7 +80,7 @@ function apply(state, action) {
 
 const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
-const fullView = async (env, state) => ({ ...view(state), reservations: (await listReservations(env)).slice().reverse().slice(0, 200) });
+const fullView = async (env, state) => ({ ...view(state), reservations: (await listReservations(env)).slice().reverse().slice(0, 200), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {
@@ -92,10 +94,14 @@ export async function handleModerator(request, env, nonce = '') {
   if (request.method === 'POST' && path === '/moderator/api/action') {
     if (request.headers.get('Origin') !== url.origin) return json({ error: 'İstek reddedildi.' }, 403);
     let action;
-    try { action = await request.json(); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
+    try { action = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
     const state = await load(env);
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'approveListing' || action?.type === 'rejectListing') {
+      const failed = await reviewSubmission(env, action.id, action.type === 'approveListing' ? 'approve' : 'reject');
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     const error = apply(state, action ?? {});
