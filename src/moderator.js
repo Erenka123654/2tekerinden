@@ -19,27 +19,39 @@ async function accessKeys(url, kid) {
   return cache.keys;
 }
 
-export async function verifyAccess(request, env) {
-  if (!env.TEAM_DOMAIN || !env.POLICY_AUD) return false;
+// Başarısızlık nedenini (yalnızca kısa kod, değer değil) döndürür; başarılıysa null.
+async function accessProblem(request, env) {
+  if (!env.TEAM_DOMAIN) return 'TEAM_DOMAIN secret yok';
+  if (!env.POLICY_AUD) return 'POLICY_AUD secret yok';
   try {
     const team = env.TEAM_DOMAIN.replace(/\/+$/, '');
     const token = request.headers.get('Cf-Access-Jwt-Assertion') || '';
+    if (!token) return 'Access başlığı gelmedi (Access bu isteğe karışmadı)';
     const [head, body, signature, extra] = token.split('.');
-    if (!signature || extra !== undefined) return false;
+    if (!signature || extra !== undefined) return 'JWT biçimi bozuk';
     const header = parse(head);
-    if (header.alg !== 'RS256') return false;
+    if (header.alg !== 'RS256') return 'JWT algoritması geçersiz';
     const jwk = (await accessKeys(`${team}/cdn-cgi/access/certs`, header.kid)).find((k) => k.kid === header.kid);
-    if (!jwk) return false;
+    if (!jwk) return 'İmza anahtarı bulunamadı';
     const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, decode(signature), new TextEncoder().encode(`${head}.${body}`));
-    if (!valid) return false;
+    if (!valid) return 'İmza geçersiz';
     const claims = parse(body);
     const now = Date.now() / 1000;
-    return claims.iss === team && [claims.aud].flat().includes(env.POLICY_AUD) &&
-      typeof claims.exp === 'number' && claims.exp > now && (claims.nbf ?? 0) <= now + 60;
-  } catch {
-    return false;
+    if (claims.iss !== team) return 'TEAM_DOMAIN uyuşmuyor (iss)';
+    if (![claims.aud].flat().includes(env.POLICY_AUD)) return 'POLICY_AUD uyuşmuyor (aud)';
+    if (!(typeof claims.exp === 'number' && claims.exp > now && (claims.nbf ?? 0) <= now + 60)) return 'JWT süresi geçmiş';
+    return null;
+  } catch (error) {
+    return `Doğrulama hatası: ${error?.message || 'bilinmiyor'}`;
   }
+}
+
+export async function verifyAccess(request, env) {
+  const problem = await accessProblem(request, env);
+  // Neden yalnızca Worker günlüğüne (wrangler tail) yazılır; ziyaretçiye gösterilmez.
+  if (problem) console.log(`[moderator] reddedildi: ${problem}`);
+  return problem === null;
 }
 
 async function load(env) {
