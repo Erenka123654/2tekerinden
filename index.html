@@ -93,8 +93,10 @@
       </div>
     </section>
 
-    <!-- Category & Feature Tabs -->
-    <nav class="tabs-bar" aria-label="Bölüm Sekmeleri">
+    <!-- Sol kategori menüsü + içerik -->
+    <div class="market-layout">
+    <nav class="tabs-bar category-nav" aria-label="Kategoriler">
+      <div class="category-title">Kategoriler</div>
       <button type="button" class="tab-btn active" data-tab="all" id="tabAll">Tüm İlanlar</button>
       <button type="button" class="tab-btn" data-tab="sale" id="tabSale">Satılık</button>
       <button type="button" class="tab-btn" data-tab="rent" id="tabRent">Kiralık</button>
@@ -104,6 +106,7 @@
       <button type="button" class="tab-btn" data-tab="sos" id="tabSos">Peloton SOS</button>
     </nav>
 
+    <div class="market-content">
     <!-- Search & City Filter (for Listings tabs) -->
     <section class="filter-bar" id="listingFilters">
       <input type="search" id="searchInput" placeholder="Marka, model, parça veya ekspertiz notu ara..." />
@@ -174,6 +177,8 @@
         <button type="button" class="btn-pill" id="btnNextPage">Sonraki ›</button>
       </div>
     </footer>
+    </div><!-- /market-content -->
+    </div><!-- /market-layout -->
   </main>
 
   <!-- Floating Gemini Assistant Button -->
