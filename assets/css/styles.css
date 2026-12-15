@@ -598,3 +598,105 @@ input:focus, select:focus, textarea:focus {
   display: none !important;
 }
 
+
+
+/* === Sol üst kategori menüsü === */
+.market-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.market-content {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.category-nav {
+  position: sticky;
+  top: 84px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: var(--shadow-soft);
+}
+
+.category-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 2px 8px 6px;
+}
+
+.category-nav .tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-md);
+  border-color: transparent;
+  background: transparent;
+  padding: 10px 12px;
+}
+
+.category-nav .tab-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.category-nav .tab-btn:hover:not(.active) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.category-nav .tab-btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 22px;
+  text-align: center;
+}
+.category-nav .tab-btn[data-tab="all"]::before     { content: "🚲"; }
+.category-nav .tab-btn[data-tab="sale"]::before    { content: "🏷️"; }
+.category-nav .tab-btn[data-tab="rent"]::before    { content: "📅"; }
+.category-nav .tab-btn[data-tab="service"]::before { content: "🔧"; }
+.category-nav .tab-btn[data-tab="events"]::before  { content: "👥"; }
+.category-nav .tab-btn[data-tab="frame"]::before   { content: "🔍"; }
+.category-nav .tab-btn[data-tab="sos"]::before     { content: "🆘"; }
+
+/* Mobil / dar ekran: kategoriler üstte, yatay kaydırmalı tek satır */
+@media (max-width: 900px) {
+  /* kategoriler ekranın en üstünde (hero'nun önünde) görünsün */
+  .market-layout {
+    display: contents;
+  }
+  .category-nav {
+    order: -1;
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px;
+    gap: 6px;
+  }
+  .category-nav::-webkit-scrollbar { display: none; }
+  .category-title { display: none; }
+  .category-nav .tab-btn {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border-radius: 999px;
+    border-color: var(--border);
+    background: var(--surface);
+  }
+}
