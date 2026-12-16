@@ -326,7 +326,7 @@ function renderListings() {
           </div>
 
           <div class="badge-row">
-            <span class="tag tag-sage">🛡️ Onaylı Satıcı</span>
+            ${item.verified === false ? '' : '<span class="tag tag-sage">🛡️ Onaylı Satıcı</span>'}
             ${item.founder ? '<span class="tag tag-peach">🏅 Kurucu Üye</span>' : ''}
             ${item.weightKg ? `<span class="tag tag-sky">⚖️ ${Number(item.weightKg)} kg</span>` : ''}
           </div>
@@ -754,6 +754,41 @@ document.getElementById('btnRedeemFounder').addEventListener('click', () => {
   } else {
     showToast('Geçersiz davet kodu. Test için: PELOTON2026');
   }
+});
+
+// Seller Application Modal
+document.getElementById('btnOpenSeller').addEventListener('click', () => {
+  document.getElementById('sellerModal').classList.add('open');
+});
+document.getElementById('btnSubmitSeller').addEventListener('click', () => {
+  const button = document.getElementById('btnSubmitSeller');
+  button.disabled = true;
+  fetch(`${window.PAYMENT_API || ''}/api/satici`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('slName').value,
+      shop: document.getElementById('slShop').value,
+      city: document.getElementById('slCity').value,
+      email: document.getElementById('slEmail').value,
+      phone: document.getElementById('slPhone').value,
+      about: document.getElementById('slAbout').value,
+      adult: document.getElementById('slAdult').checked,
+      consent: document.getElementById('slConsent').checked
+    })
+  }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return showToast(data.error || 'Başvuru gönderilemedi.');
+    document.getElementById('sellerModal').classList.remove('open');
+    ['slName', 'slShop', 'slEmail', 'slPhone', 'slAbout'].forEach((id) => { document.getElementById(id).value = ''; });
+    ['slAdult', 'slConsent'].forEach((id) => { document.getElementById(id).checked = false; });
+    showToast('Başvurunuz alındı. Moderatör onayından sonra satıcı rozetiniz aktif olur.');
+  }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
+});
+
+document.getElementById('btnGoSeller').addEventListener('click', () => {
+  document.getElementById('newListingModal').classList.remove('open');
+  document.getElementById('sellerModal').classList.add('open');
 });
 
 // New Listing Modal

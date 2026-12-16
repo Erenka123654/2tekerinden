@@ -16,8 +16,14 @@ const pub = (path, { method = 'GET', body, origin = 'https://w.test' } = {}) =>
   worker.fetch(new Request(`https://w.test${path}`, { method, headers: { Origin: origin }, body: body && JSON.stringify(body) }), env);
 const mod = (path, body) => worker.fetch(new Request(`https://w.test${path}`, { method: body ? 'POST' : 'GET', headers: { 'Cf-Access-Jwt-Assertion': jwt(), Origin: 'https://w.test' }, body: body && JSON.stringify(body) }), env);
 
+const approvedSeller = (email) => ({ id: email, status: 'approved', email, name: 'Test', createdAt: '2026-01-01T00:00:00Z' });
+store.set('sellerApps', JSON.stringify({ list: ['ali', 'b', 'c', 'k'].map((n) => approvedSeller(`${n}@example.com`)) }));
 const good = { type: 'sale', title: 'Specialized Tarmac SL7', price: 120000, city: 'İzmir', serial: 'zz-1234-aa', note: 'Temiz.', seller: 'Ali Veli', email: 'Ali@Example.com', phone: '+905000000000' };
 const send = (extra = {}) => pub('/api/ilan', { method: 'POST', body: { ...good, ...extra } });
+
+// Onaysız satıcı ilan açamaz
+assert.equal((await pub('/api/ilan', { method: 'POST', body: { ...good, email: 'yabanci@example.com' } })).status, 403);
+assert.equal((await mod('/moderator/api/state').then((r) => r.json())).submissions.length, 0);
 
 // Gönderim
 const sent = await send();

@@ -3,6 +3,7 @@ import { handlePayment } from './odeme.js';
 import { handleModerator } from './moderator.js';
 import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
+import { handleSellerApplications } from './satici.js';
 
 const CSP = (nonce) => [
   "default-src 'none'",
@@ -33,6 +34,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env));
+    if (pathname === '/api/satici') return secure(await handleSellerApplications(request, env));
     if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env));
     if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env));
     if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
