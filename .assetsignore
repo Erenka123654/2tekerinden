@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+src
+test
+package.json
+wrangler.toml
+README.md
+.assetsignore
+.gitignore
+.dev.vars
+.env
+.wrangler
