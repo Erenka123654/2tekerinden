@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="2 Tekerinden: moderatör onaylı satıcılarla bisiklet alım-satım, kiralama, servis ve sürüş grupları." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%9A%B2%3C/text%3E%3C/svg%3E" />
   <title>2 Tekerinden — mutluluk 2 bacak arasında 😅 | 2WheelHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,6 +66,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn-peach" id="btnOpenFounder">🏅 Kurucu Üye Kodu</button>
+          <button type="button" class="btn-pill" id="btnChangePw" hidden>🔒 Şifre</button>
           <button type="button" class="btn-pill" id="btnLogin">🔑 Satıcı Girişi</button>
           <button type="button" class="btn-pill" id="btnOpenSeller">🛡️ Satıcı Ol</button>
           <button type="button" class="btn-primary" id="btnOpenNewListing">+ Yeni İlan Aç</button>
@@ -259,7 +262,7 @@
       <input type="password" id="slPassword" autocomplete="new-password" maxlength="128" placeholder="Şifre belirleyin (en az 10 karakter)" />
       <input type="password" id="slPassword2" autocomplete="new-password" maxlength="128" placeholder="Şifre tekrar" />
       <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slAdult" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>18 yaşından büyük olduğumu beyan ederim.</span></label>
-      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slConsent" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum. Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
+      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slConsent" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>). Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
       <button type="button" class="btn-primary" id="btnSubmitSeller">Başvuruyu Gönder</button>
     </div>
   </div>
@@ -276,6 +279,21 @@
       <input type="password" id="lgPassword" autocomplete="current-password" maxlength="128" placeholder="Şifre" />
       <button type="button" class="btn-primary" id="btnSubmitLogin">Giriş Yap</button>
       <button type="button" class="btn-pill" id="btnLoginToSeller">Hesabınız yok mu? Satıcı Ol →</button>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div class="modal-backdrop" id="pwModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔒 Şifre Değiştir</h3>
+        <button type="button" class="btn-pill" data-close-modal="pwModal">✕</button>
+      </div>
+      <p class="card-meta" id="pwNote">Şifrenizi değiştirince diğer cihazlardaki oturumlarınız kapanır.</p>
+      <input type="password" id="pwCurrent" autocomplete="current-password" maxlength="128" placeholder="Mevcut (veya geçici) şifre" />
+      <input type="password" id="pwNew" autocomplete="new-password" maxlength="128" placeholder="Yeni şifre (en az 10 karakter)" />
+      <input type="password" id="pwNew2" autocomplete="new-password" maxlength="128" placeholder="Yeni şifre tekrar" />
+      <button type="button" class="btn-primary" id="btnSubmitPw">Şifreyi Değiştir</button>
     </div>
   </div>
 
@@ -335,6 +353,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <p class="site-footer"><a href="kvkk.html">KVKK Aydınlatma Metni</a></p>
 
   <script src="assets/js/app.js"></script>
   <script src="assets/js/config.js"></script>

@@ -3,7 +3,7 @@ import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
 import { listSubmissions, reviewSubmission, removeSubmission } from './ilan.js';
-import { listSellerApps, reviewSellerApp, publicApp } from './satici.js';
+import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -120,6 +120,10 @@ export async function handleModerator(request, env, nonce = '') {
     if (action?.type === 'removeListing') {
       const failed = await removeSubmission(env, action.id);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'resetSellerPassword') {
+      const out = await resetSellerPassword(env, action.id);
+      return out.error ? json({ error: out.error }, 400) : json({ ...(await fullView(env, state)), tempPassword: out.password });
     }
     if (action?.type === 'approveSellerApp' || action?.type === 'rejectSellerApp') {
       const failed = await reviewSellerApp(env, action.id, action.type === 'approveSellerApp' ? 'approve' : 'reject');

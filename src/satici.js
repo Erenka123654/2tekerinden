@@ -73,7 +73,9 @@ export async function sellerFromRequest(request, env) {
   const session = await env.MODERATION.get(await sessionKey(token), 'json');
   if (!session || !(session.exp > Date.now())) return null;
   const found = (await listSellerApps(env)).find((s) => s.email === session.email && s.status === 'approved');
-  return found || null;
+  // Şifre değişince / sıfırlanınca eski oturumlar geçersiz olur.
+  if (!found || (session.iat ?? 0) < (found.pwChangedAt ?? 0)) return null;
+  return found;
 }
 
 // ---- Başvuru ----
@@ -143,9 +145,45 @@ async function login(request, env) {
   if (account.status !== 'approved') return json({ error: 'Başvurunuz henüz onaylanmadı. Onaylandığında giriş yapabilirsiniz.' }, 403);
 
   await env.MODERATION.delete(fk);
+  const token = await startSession(env, email);
+  return json({ name: account.shop || account.name, mustChange: Boolean(account.mustChange) }, 200, { 'Set-Cookie': cookieHeader(token, SESSION_SECONDS) });
+}
+
+async function startSession(env, email) {
   const token = b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
-  await env.MODERATION.put(await sessionKey(token), JSON.stringify({ email, exp: Date.now() + SESSION_SECONDS * 1000 }), { expirationTtl: SESSION_SECONDS });
-  return json({ name: account.shop || account.name }, 200, { 'Set-Cookie': cookieHeader(token, SESSION_SECONDS) });
+  const now = Date.now();
+  await env.MODERATION.put(await sessionKey(token), JSON.stringify({ email, iat: now, exp: now + SESSION_SECONDS * 1000 }), { expirationTtl: SESSION_SECONDS });
+  return token;
+}
+
+// Giriş yapmış satıcı şifresini değiştirir; diğer tüm oturumları kapanır, bu oturum yenilenir.
+async function changePassword(request, env) {
+  let input;
+  try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
+  const account = await sellerFromRequest(request, env);
+  if (!account) return json({ error: 'Önce giriş yapın.' }, 401);
+  const current = typeof input?.current === 'string' ? input.current.slice(0, 128) : '';
+  const next = typeof input?.next === 'string' ? input.next : '';
+  const fk = await failKey(account.email);
+  const fails = (await env.MODERATION.get(fk, 'json')) || { n: 0, until: 0 };
+  if (fails.n >= MAX_FAILS && fails.until > Date.now()) return json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' }, 429);
+  if (!(await checkPassword(current, account.pw))) {
+    await env.MODERATION.put(fk, JSON.stringify({ n: fails.n + 1, until: Date.now() + LOCK_SECONDS * 1000 }), { expirationTtl: LOCK_SECONDS });
+    return json({ error: 'Mevcut şifre hatalı.' }, 400);
+  }
+  if (next.length < 10 || next.length > 128) return json({ error: 'Yeni şifre 10–128 karakter olmalı.' }, 400);
+  if (next === current) return json({ error: 'Yeni şifre eskisiyle aynı olamaz.' }, 400);
+  if (next.toLowerCase() === account.email) return json({ error: 'Şifre e-posta adresiniz olamaz.' }, 400);
+
+  const list = await listSellerApps(env);
+  const record = list.find((s) => s.id === account.id);
+  record.pw = await makePassword(next);
+  record.pwChangedAt = Date.now();
+  delete record.mustChange;
+  await save(env, list);
+  await env.MODERATION.delete(fk);
+  const token = await startSession(env, account.email);
+  return json({ ok: true }, 200, { 'Set-Cookie': cookieHeader(token, SESSION_SECONDS) });
 }
 
 async function logout(request, env) {
@@ -161,12 +199,13 @@ export async function handleSellerApplications(request, env) {
   if (request.method === 'GET' && path === '/api/satici/ben') {
     const seller = await sellerFromRequest(request, env);
     // Girişsiz ziyaretçi için de 200 döner (tarayıcı konsolunda hata görünmesin).
-    return json({ name: seller ? seller.shop || seller.name : null });
+    return json({ name: seller ? seller.shop || seller.name : null, mustChange: Boolean(seller?.mustChange) });
   }
-  if (request.method === 'POST' && ['/api/satici', '/api/satici/giris', '/api/satici/cikis'].includes(path)) {
+  if (request.method === 'POST' && ['/api/satici', '/api/satici/giris', '/api/satici/cikis', '/api/satici/sifre'].includes(path)) {
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });
     if (path === '/api/satici') return register(request, env);
-    return path.endsWith('/giris') ? login(request, env) : logout(request, env);
+    if (path.endsWith('/giris')) return login(request, env);
+    return path.endsWith('/sifre') ? changePassword(request, env) : logout(request, env);
   }
   return new Response('Not found', { status: 404 });
 }
@@ -181,4 +220,21 @@ export async function reviewSellerApp(env, id, decision) {
   found.reviewedAt = new Date().toISOString();
   await save(env, list);
   return null;
+}
+
+// Moderatör: onaylı satıcıya geçici şifre verir. Eski şifre ve oturumlar geçersiz olur; satıcı girişte yeni şifre belirlemek zorundadır.
+// { password } ya da { error } döner. Geçici şifre yalnızca bu yanıtta görünür, saklanmaz.
+const TEMP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+export async function resetSellerPassword(env, id) {
+  const list = await listSellerApps(env);
+  const found = list.find((s) => s.id === String(id));
+  if (!found) return { error: 'Satıcı bulunamadı.' };
+  if (found.status !== 'approved') return { error: 'Yalnızca onaylı satıcının şifresi sıfırlanır.' };
+  const password = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => TEMP_ALPHABET[b % TEMP_ALPHABET.length]).join('');
+  found.pw = await makePassword(password);
+  found.pwChangedAt = Date.now();
+  found.mustChange = true;
+  await save(env, list);
+  await env.MODERATION.delete(await failKey(found.email));
+  return { password };
 }

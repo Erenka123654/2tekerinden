@@ -12,9 +12,12 @@ src/index.js            tek Worker: yönlendirme
 src/odeme.js            iyzico ödemesi (/api/*)
 src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
-src/ilan.js             ilan başvuruları ve moderatör onayı (/api/ilan)
+src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
+src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
+src/limit.js            IP başına istek sınırı (KV)
 src/util.js             boyut sınırlı JSON okuma
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
+kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
 src/page.js, data.js    konsol arayüzü ve örnek veri
 wrangler.toml           Worker ayarları
 .assetsignore           yalnızca site dosyalarını yayınlar
@@ -31,9 +34,13 @@ test/                   testler
 
 Anahtarları hiçbir dosyaya yazmayın ve GitHub'a yüklemeyin.
 
-Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylananlar vitrinde görünür; onaylı kiralık ilanlar rezerve edilebilir. Onaylı ilanlar ödeme listesinde değildir (yalnızca 4 örnek ilan ödenebilir). Satıcı başvuruları örnek veridir.
+Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylananlar vitrinde görünür; onaylı kiralık ilanlar rezerve edilebilir. Onaylı ilanlar ödeme listesinde değildir (yalnızca 4 örnek ilan ödenebilir). Satıcı başvuruları gerçektir (moderatör > Satıcılar); `src/data.js` içindeki örnek satıcılar yalnızca eski demo verisidir.
 
-Testler: `node test/guvenlik.test.mjs` (saldırı senaryoları) ve diğer `test/*.test.mjs` dosyaları.
+Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldırı senaryoları) vb.
+
+**Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin.
+
+Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifresini unutan satıcı için: moderatör > Satıcılar > **Şifreyi sıfırla**; geçici şifre yalnızca o anda görünür, satıcı girişte yeni şifre belirlemek zorundadır.
 
 ## Canlıya almadan önce eksikler
 
@@ -42,8 +49,8 @@ Testler: `node test/guvenlik.test.mjs` (saldırı senaryoları) ve diğer `test/
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
 - Rezervasyonlar KV'de tek kayıtta tutulur; aynı anda gelen iki istek nadiren çakışabilir (KV atomik değildir). Yoğun kullanım için Durable Objects veya D1 gerekir.
 - Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
-- Rezervasyonlarda ad, e-posta ve telefon saklanır; KVKK aydınlatma metni eklenmelidir.
-- İstek sınırlama (rate limit) yoktur.
+- Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
+- İstek sınırı KV ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına); KV atomik olmadığı için kabadır. Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.
 - Site kullanıcıları için giriş yoktur.
-- KVKK aydınlatma metni, mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.
+- Mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.

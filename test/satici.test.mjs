@@ -100,4 +100,55 @@ await modAction({ type: 'approveSellerApp', id: lockId });
 for (let i = 0; i < 5; i += 1) assert.equal((await login('kilit@example.com', 'yanlis-deneme-1')).status, 401);
 assert.equal((await login('kilit@example.com', PW)).status, 429);
 
+
+// Şifre değiştirme: yanlış mevcut şifre reddedilir, başarılı değişimde eski oturumlar kapanır
+await apply({ email: 'sifre@example.com', password: PW, name: 'Sifre Sahibi' });
+const pwId = (await (await mod('/moderator/api/state')).json()).sellerApps.find((a) => a.email === 'sifre@example.com').id;
+await modAction({ type: 'approveSellerApp', id: pwId });
+const s1 = (await login('sifre@example.com', PW)).headers.get('Set-Cookie').split(';')[0];
+const s2 = (await login('sifre@example.com', PW)).headers.get('Set-Cookie').split(';')[0];
+const change = (body, cookie) => pub('/api/satici/sifre', { method: 'POST', body, cookie });
+assert.equal((await change({ current: PW, next: 'yeni-sifre-12345' })).status, 401);                 // girişsiz
+assert.equal((await change({ current: 'yanlis', next: 'yeni-sifre-12345' }, s1)).status, 400);
+assert.equal((await change({ current: PW, next: 'kisa' }, s1)).status, 400);
+assert.equal((await change({ current: PW, next: PW }, s1)).status, 400);
+assert.equal((await pub('/api/satici/sifre', { method: 'POST', body: { current: PW, next: 'yeni-sifre-12345' }, cookie: s1, origin: 'https://evil.test' })).status, 403);
+const changed = await change({ current: PW, next: 'yeni-sifre-12345' }, s1);
+assert.equal(changed.status, 200);
+const s3 = changed.headers.get('Set-Cookie').split(';')[0];
+assert.equal(await meOf({ cookie: s2 }), null);                                                       // diğer cihaz atıldı
+assert.equal(await meOf({ cookie: s1 }), null);
+assert.equal(await meOf({ cookie: s3 }), 'Veli Bisiklet');                                             // yenilenen oturum geçerli
+assert.equal((await login('sifre@example.com', PW)).status, 401);
+assert.equal((await login('sifre@example.com', 'yeni-sifre-12345')).status, 200);
+
+// Moderatör sıfırlaması: geçici şifre yalnızca yanıtta, eski şifre/oturum biter, ilan açmak için önce değiştirilmeli
+assert.equal((await modAction({ type: 'resetSellerPassword', id: 'yok' })).status, 400);
+assert.equal((await modAction({ type: 'resetSellerPassword', id: id })).status, 400);                 // onaysız satıcı
+const reset = await (await modAction({ type: 'resetSellerPassword', id: pwId })).json();
+assert.match(reset.tempPassword, /^[A-Za-z0-9]{16}$/);
+assert.equal(JSON.stringify(store.get('sellerApps')).includes(reset.tempPassword), false);            // düz şifre saklanmaz
+assert.equal('pw' in reset.sellerApps.find((a) => a.id === pwId), false);
+assert.equal(await meOf({ cookie: s3 }), null);
+assert.equal((await login('sifre@example.com', 'yeni-sifre-12345')).status, 401);
+const tempLogin = await login('sifre@example.com', reset.tempPassword);
+assert.equal(tempLogin.status, 200);
+assert.equal((await tempLogin.json()).mustChange, true);
+const tempCookie = tempLogin.headers.get('Set-Cookie').split(';')[0];
+assert.equal((await pub('/api/ilan', { method: 'POST', body: listing, cookie: tempCookie })).status, 403);
+const final = await change({ current: reset.tempPassword, next: 'son-sifrem-98765' }, tempCookie);
+assert.equal(final.status, 200);
+const finalCookie = final.headers.get('Set-Cookie').split(';')[0];
+assert.equal((await pub('/api/ilan', { method: 'POST', body: listing, cookie: finalCookie })).status, 201);
+
+// IP başına sınır: gerçek trafikte CF-Connecting-IP vardır; 6. kayıt isteği 429 olur, iyzico callback'i sınırlanmaz
+const fromIp = (path, ip, body = {}) => worker.fetch(new Request(`https://w.test${path}`, { method: 'POST', headers: { Origin: 'https://w.test', 'CF-Connecting-IP': ip }, body: JSON.stringify(body) }), env);
+const codes = [];
+for (let i = 0; i < 7; i += 1) codes.push((await fromIp('/api/satici', '203.0.113.7')).status);
+assert.deepEqual(codes.map((c) => c === 429), [false, false, false, false, false, true, true]);
+assert.equal((await fromIp('/api/satici', '203.0.113.8')).status !== 429, true);                      // başka IP etkilenmez
+for (let i = 0; i < 25; i += 1) assert.notEqual((await fromIp('/api/callback', '203.0.113.9')).status, 429);
+assert.equal((await pub('/api/satici/ben')).headers.get('X-Robots-Tag'), 'noindex, nofollow');
+assert.equal(JSON.stringify([...store.keys()]).includes('203.0.113'), false);                         // IP düz yazılmaz
+
 console.log('satici testleri geçti');

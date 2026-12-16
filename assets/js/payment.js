@@ -23,7 +23,7 @@
     form.style.cssText = 'display:grid;gap:8px;';
     form.innerHTML = `
       <div class="trust-pill"><strong>iyzico ile Öde (Test Modu)</strong>
-      <span>Bu bir demodur. Gerçek kart veya gerçek kimlik bilgisi girmeyin.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
+      <span>Bu bir demodur. Gerçek kart veya gerçek kimlik bilgisi girmeyin. <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
       ${FIELDS.map(([key, label, type, auto]) =>
         `<input name="${key}" type="${type}" autocomplete="${auto}" placeholder="${label}" aria-label="${label}" required />`).join('')}
       <button type="submit" class="btn-primary">Ödemeye Geç</button>

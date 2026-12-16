@@ -56,6 +56,7 @@ async function submit(request, env) {
   // İlan yalnızca giriş yapmış, onaylı satıcıdan kabul edilir; kimlik bilgileri hesaptan alınır.
   const account = await sellerFromRequest(request, env);
   if (!account) return json({ error: 'İlan açmak için onaylı satıcı hesabınızla giriş yapın.' }, 401);
+  if (account.mustChange) return json({ error: 'Önce geçici şifrenizi değiştirin.' }, 403);
   const { value, error } = readInput({ ...input, seller: (account.shop || account.name).slice(0, 60), email: account.email, phone: account.phone });
   if (error) return json({ error }, 400);
 

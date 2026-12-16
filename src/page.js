@@ -337,6 +337,17 @@ function drawStolen(root) {
       data.stolenSerials.length ? el('div', { class: 'tags', style: 'padding-top:16px' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
 }
 
+async function resetPassword(a) {
+  if (!(await call({ type: 'resetSellerPassword', id: a.id }, 'Şifre sıfırlandı.'))) return;
+  const temp = data.tempPassword;
+  delete data.tempPassword;
+  const dlg = $('dlg');
+  $('dlgTitle').textContent = 'Geçici şifre';
+  $('dlgBody').replaceChildren(el('p', { text: a.name + ' için geçici şifre aşağıdadır. Bu şifre yalnızca şimdi gösterilir; saklanmaz. Satıcıya telefonla veya güvenli bir kanaldan iletin.' }), el('p', { class: 't', style: 'font-size:20px;letter-spacing:1px;user-select:all', text: temp }));
+  $('dlgFoot').replaceChildren(el('button', { class: 'btn primary', type: 'button', text: 'Tamam', onclick: () => dlg.close() }));
+  dlg.showModal();
+}
+
 function sellerRow(a) {
   const [label, cls] = SUB_STATUS[a.status] || [a.status, 'b-mute'];
   return el('div', { class: 'row' }, el('div', {},
@@ -347,6 +358,7 @@ function sellerRow(a) {
     el('div', { class: 'acts' },
       a.status !== 'approved' ? el('button', { class: 'btn sm primary', type: 'button', text: 'Onayla', onclick: () => call({ type: 'approveSellerApp', id: a.id }, 'Satıcı onaylandı.') }) : null,
       a.status === 'pending' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Reddet', onclick: () => confirmBox('Başvuruyu reddet', a.name + ' adlı satıcı başvurusu reddedilecek.', 'Reddet', () => call({ type: 'rejectSellerApp', id: a.id }, 'Başvuru reddedildi.'), true) }) : null,
+      a.status === 'approved' ? el('button', { class: 'btn sm', type: 'button', text: 'Şifreyi sıfırla', onclick: () => confirmBox('Şifreyi sıfırla', a.name + ' için geçici şifre üretilecek. Eski şifresi ve açık oturumları geçersiz olur; giriş yapınca yeni şifre belirlemek zorunda kalır.', 'Sıfırla', resetPassword.bind(null, a), true) }) : null,
       a.status === 'approved' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Onayı kaldır', onclick: () => confirmBox('Onayı kaldır', a.name + ' adlı satıcının Onaylı Satıcı rozeti ilanlarından kalkacak.', 'Onayı kaldır', () => call({ type: 'rejectSellerApp', id: a.id }, 'Satıcı onayı kaldırıldı.'), true) }) : null));
 }
 
