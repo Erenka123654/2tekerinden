@@ -78,4 +78,15 @@ const made = await rentBook();
 assert.equal(made.status, 201);
 assert.equal((await made.json()).total, 1800);
 assert.equal((await rentBook()).status, 409);
+
+// Moderatör ilanı kaldırır: vitrinden de kayıttan da silinir
+const before = (await (await pub('/api/ilan/onayli')).json()).listings.length;
+assert.ok(before >= 1);
+assert.equal((await mod('/moderator/api/action', { type: 'removeListing', id })).status, 200);
+const after = (await (await pub('/api/ilan/onayli')).json()).listings;
+assert.equal(after.length, before - 1);
+assert.equal(after.some((x) => x.id === id), false);
+assert.equal((await mod('/moderator/api/state').then((r) => r.json())).submissions.some((x) => x.id === id), false);
+assert.equal((await mod('/moderator/api/action', { type: 'removeListing', id })).status, 400); // zaten yok
+assert.equal((await mod('/moderator/api/action', { type: 'removeListing', id: 'yok' })).status, 400);
 console.log('İlan onay testleri geçti');

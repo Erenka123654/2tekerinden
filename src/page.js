@@ -247,7 +247,8 @@ function subRow(s, compact) {
   const [label, cls] = SUB_STATUS[s.status] || [s.status, 'b-mute'];
   const actions = el('div', { class: 'acts' },
     s.status !== 'approved' ? el('button', { class: 'btn sm primary', type: 'button', text: 'Onayla', onclick: () => call({ type: 'approveListing', id: s.id }, 'İlan onaylandı.') }) : null,
-    s.status === 'pending' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Reddet', onclick: () => confirmBox('İlanı reddet', '"' + s.title + '" başvurusu reddedilecek. Devam edilsin mi?', 'Reddet', () => call({ type: 'rejectListing', id: s.id }, 'İlan reddedildi.'), true) }) : null);
+    s.status === 'pending' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Reddet', onclick: () => confirmBox('İlanı reddet', '"' + s.title + '" başvurusu reddedilecek. Devam edilsin mi?', 'Reddet', () => call({ type: 'rejectListing', id: s.id }, 'İlan reddedildi.'), true) }) : null,
+    el('button', { class: 'btn sm danger', type: 'button', text: s.status === 'approved' ? 'Yayından kaldır' : 'Sil', onclick: () => confirmBox(s.status === 'approved' ? 'İlanı yayından kaldır' : 'İlanı sil', '"' + s.title + '" ilanı kalıcı olarak silinecek ve geri alınamaz. Devam edilsin mi?', s.status === 'approved' ? 'Kaldır' : 'Sil', () => call({ type: 'removeListing', id: s.id }, 'İlan kaldırıldı.'), true) }));
   return el('div', { class: 'row' }, el('div', {},
     el('div', { class: 't' }, s.title, badge(label, cls), badge(TYPE[s.type] || s.type, 'b-info')),
     el('div', { class: 'm' }, el('span', { text: s.city + ' · ' + money(s.price) + (s.type === 'rent' ? ' / gün' : '') }), s.serial ? el('span', { text: 'Seri: ' + s.serial }) : null, s.createdAt ? el('span', { text: when(s.createdAt) }) : null),
