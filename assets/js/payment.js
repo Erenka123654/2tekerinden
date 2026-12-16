@@ -6,7 +6,7 @@
     ['surname', 'Soyad', 'text', 'family-name'],
     ['email', 'E-posta', 'email', 'email'],
     ['gsmNumber', 'Telefon (+905XXXXXXXXX)', 'tel', 'tel'],
-    ['identityNumber', 'T.C. Kimlik No', 'text', 'off'],
+    ['identityNumber', 'Test kimlik no (gerçek T.C. girmeyin)', 'text', 'off'],
     ['city', 'Şehir', 'text', 'address-level2'],
     ['address', 'Adres', 'text', 'street-address']
   ];

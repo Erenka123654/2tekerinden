@@ -261,6 +261,23 @@ function stepBackOne() {
 }
 
 // 4. RENDERING FUNCTIONS
+// Giriş yapmış satıcının görünen adı (yoksa null)
+let sellerName = null;
+
+// Satıcı hesabı arayüzü için çeviriler (ana sözlüğe dokunmadan)
+const I18N_SELLER = {
+  TR: { cat: 'Kategoriler', login: '🔑 Satıcı Girişi', seller: '🛡️ Satıcı Ol', logout: 'Çıkış', free: 'Lansman Ücretsiz' },
+  EN: { cat: 'Categories', login: '🔑 Seller Login', seller: '🛡️ Become a Seller', logout: 'Log out', free: 'Launch period: free' },
+  DE: { cat: 'Kategorien', login: '🔑 Verkäufer-Login', seller: '🛡️ Verkäufer werden', logout: 'Abmelden', free: 'Startphase kostenlos' },
+  FR: { cat: 'Catégories', login: '🔑 Connexion vendeur', seller: '🛡️ Devenir vendeur', logout: 'Déconnexion', free: 'Lancement gratuit' },
+  ES: { cat: 'Categorías', login: '🔑 Acceso vendedor', seller: '🛡️ Ser vendedor', logout: 'Salir', free: 'Lanzamiento gratis' },
+  IT: { cat: 'Categorie', login: '🔑 Accesso venditore', seller: '🛡️ Diventa venditore', logout: 'Esci', free: 'Lancio gratuito' },
+  NL: { cat: 'Categorieën', login: '🔑 Verkoper inloggen', seller: '🛡️ Verkoper worden', logout: 'Uitloggen', free: 'Lancering gratis' },
+  JA: { cat: 'カテゴリ', login: '🔑 出品者ログイン', seller: '🛡️ 出品者になる', logout: 'ログアウト', free: 'ローンチ期間無料' },
+  AR: { cat: 'الفئات', login: '🔑 دخول البائع', seller: '🛡️ كن بائعًا', logout: 'خروج', free: 'الإطلاق مجاني' }
+};
+const sellerText = () => I18N_SELLER[state.lang] || I18N_SELLER.TR;
+
 function applyLanguage() {
   const t = I18N[state.lang] || I18N.TR;
   document.documentElement.lang = state.lang.toLowerCase();
@@ -281,6 +298,10 @@ function applyLanguage() {
   document.getElementById('tabEvents').textContent = t.tabs.events;
   document.getElementById('tabFrame').textContent = t.tabs.frame;
   document.getElementById('tabSos').textContent = t.tabs.sos;
+
+  document.querySelector('.category-title').textContent = sellerText().cat;
+  document.getElementById('btnOpenSeller').textContent = sellerText().seller;
+  renderSellerState();
 }
 
 function renderListings() {
@@ -500,9 +521,9 @@ function openListingDetail(id) {
     body.innerHTML = `
       <div class="trust-pill">
         <strong>Escrow Güvence &amp; İade Akışı</strong>
-        <span>• Kargo satıcıya aittir. Teslimattan sonra <strong>2–3 iş günü</strong> içinde ödeme satıcıya aktarılır.<br/>
-        • Ürün beyana uygun olduğu halde beğenmezseniz, teslimattan sonraki <strong>ilk iş günü</strong> içinde kargo ücretlerini karşılayarak iade edebilirsiniz.<br/>
-        • Beyana aykırı ürün gönderilirse ödeme dondurulur ve deliller <strong>Tüketici Hakem Heyeti</strong> için kilitlenir.</span>
+        <div>• Kargo satıcıya aittir. Teslimattan sonra <strong>2–3 iş günü</strong> içinde ödeme satıcıya aktarılır.</div>
+        <div>• Ürün beyana uygun olduğu halde beğenmezseniz, teslimattan sonraki <strong>ilk iş günü</strong> içinde kargo ücretlerini karşılayarak iade edebilirsiniz.</div>
+        <div>• Beyana aykırı ürün gönderilirse ödeme dondurulur ve deliller <strong>Tüketici Hakem Heyeti</strong> için kilitlenir.</div>
       </div>
       <div class="badge-row">
         <button type="button" class="btn-primary" id="btnSimBuy">1. Güvenli Ödeme &amp; Teslimat Simüle Et</button>
@@ -757,10 +778,16 @@ document.getElementById('btnRedeemFounder').addEventListener('click', () => {
 });
 
 // Seller session (cookie tabanlı; şifre hiçbir yerde saklanmaz)
-let sellerName = null;
+function renderSellerState() {
+  const text = sellerText();
+  document.getElementById('btnLogin').textContent = sellerName ? `👤 ${sellerName} · ${text.logout}` : text.login;
+  const badge = document.getElementById('userQuotaBadge');
+  badge.hidden = !sellerName;
+  badge.textContent = sellerName ? `${sellerName} · ${text.free}` : '';
+}
 function setSeller(name) {
   sellerName = name;
-  document.getElementById('btnLogin').textContent = name ? `👤 ${name} · Çıkış` : '🔑 Satıcı Girişi';
+  renderSellerState();
 }
 function api(path, body) {
   return fetch(`${window.PAYMENT_API || ''}${path}`, body === undefined ? undefined : {
@@ -770,7 +797,8 @@ function api(path, body) {
   });
 }
 fetch(`${window.PAYMENT_API || ''}/api/satici/ben`).then(async (response) => {
-  if (response.ok) setSeller((await response.json()).name);
+  const data = await response.json().catch(() => ({}));
+  if (response.ok && data.name) setSeller(data.name);
 }).catch(() => {});
 
 document.getElementById('btnLogin').addEventListener('click', () => {
