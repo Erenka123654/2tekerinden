@@ -3,7 +3,7 @@ import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
 import { listSubmissions, reviewSubmission } from './ilan.js';
-import { listSellerApps, reviewSellerApp } from './satici.js';
+import { listSellerApps, reviewSellerApp, publicApp } from './satici.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -93,7 +93,7 @@ function apply(state, action) {
 
 const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
-const fullView = async (env, state) => ({ ...view(state), reservations: (await listReservations(env)).slice().reverse().slice(0, 200), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200) });
+const fullView = async (env, state) => ({ ...view(state), reservations: (await listReservations(env)).slice().reverse().slice(0, 200), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {

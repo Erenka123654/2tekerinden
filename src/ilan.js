@@ -1,6 +1,6 @@
 // Kullanıcı ilanları: gönderilir, moderatör onaylar, onaylananlar vitrinde görünür.
 import { readJson } from './util.js';
-import { approvedSellerEmails } from './satici.js';
+import { approvedSellerEmails, sellerFromRequest } from './satici.js';
 
 const KEY = 'submissions';
 const MAX_RECORDS = 1000;
@@ -53,11 +53,11 @@ function readInput(input) {
 async function submit(request, env) {
   let input;
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
-  const { value, error } = readInput(input);
+  // İlan yalnızca giriş yapmış, onaylı satıcıdan kabul edilir; kimlik bilgileri hesaptan alınır.
+  const account = await sellerFromRequest(request, env);
+  if (!account) return json({ error: 'İlan açmak için onaylı satıcı hesabınızla giriş yapın.' }, 401);
+  const { value, error } = readInput({ ...input, seller: (account.shop || account.name).slice(0, 60), email: account.email, phone: account.phone });
   if (error) return json({ error }, 400);
-  if (!(await approvedSellerEmails(env)).has(value.email)) {
-    return json({ error: 'İlan açabilmek için onaylı satıcı olmalısınız. Önce "Satıcı Ol" ile başvurun; başvuruda kullandığınız e-postayı girin.' }, 403);
-  }
 
   const saved = (await env.MODERATION.get('state', 'json')) || {};
   if (value.serial && (saved.stolenSerials || []).includes(value.serial)) {
