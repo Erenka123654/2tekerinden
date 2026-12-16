@@ -160,7 +160,8 @@ export async function handleSellerApplications(request, env) {
   const path = url.pathname.replace(/\/+$/, '');
   if (request.method === 'GET' && path === '/api/satici/ben') {
     const seller = await sellerFromRequest(request, env);
-    return seller ? json({ name: seller.shop || seller.name }) : json({ error: 'Giriş yapılmamış.' }, 401);
+    // Girişsiz ziyaretçi için de 200 döner (tarayıcı konsolunda hata görünmesin).
+    return json({ name: seller ? seller.shop || seller.name : null });
   }
   if (request.method === 'POST' && ['/api/satici', '/api/satici/giris', '/api/satici/cikis'].includes(path)) {
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });

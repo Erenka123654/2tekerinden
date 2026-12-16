@@ -59,9 +59,10 @@ assert.equal((await ok.json()).name, 'Veli Bisiklet');
 const setCookie = ok.headers.get('Set-Cookie');
 for (const part of ['__Host-sat=', 'HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) assert.ok(setCookie.includes(part), part);
 const cookie = setCookie.split(';')[0];
-assert.equal((await pub('/api/satici/ben', { cookie })).status, 200);
-assert.equal((await pub('/api/satici/ben')).status, 401);
-assert.equal((await pub('/api/satici/ben', { cookie: '__Host-sat=sahte' })).status, 401);
+const meOf = async (opts) => (await (await pub('/api/satici/ben', opts)).json()).name;
+assert.equal(await meOf({ cookie }), 'Veli Bisiklet');
+assert.equal(await meOf(), null);
+assert.equal(await meOf({ cookie: '__Host-sat=sahte' }), null);
 
 // İlan: kimlik bilgileri hesaptan gelir, istemcinin gönderdiği değerler yok sayılır
 const listed = await pub('/api/ilan', { method: 'POST', body: listing, cookie });
@@ -78,7 +79,7 @@ assert.equal(JSON.stringify(open).includes('example.com'), false);
 
 // Çıkış oturumu bitirir
 assert.equal((await pub('/api/satici/cikis', { method: 'POST', cookie })).status, 200);
-assert.equal((await pub('/api/satici/ben', { cookie })).status, 401);
+assert.equal(await meOf({ cookie }), null);
 assert.equal((await pub('/api/ilan', { method: 'POST', body: listing, cookie })).status, 401);
 
 // Onay kaldırılınca eski oturum da işe yaramaz, giriş yapılamaz

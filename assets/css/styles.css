@@ -700,3 +700,7 @@ input:focus, select:focus, textarea:focus {
     background: var(--surface);
   }
 }
+
+/* Sabit Gemini düğmesi sayfalama ve kartların üstüne binmesin */
+body { padding-bottom: 76px; }
+.trust-pill { display: grid; gap: 6px; }
