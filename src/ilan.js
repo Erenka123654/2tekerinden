@@ -105,3 +105,12 @@ export async function reviewSubmission(env, id, decision) {
   await save(env, list);
   return null;
 }
+
+// Moderatör ilanı tamamen siler (yayından kalkar, kayıt da silinir). Hata metni ya da null döner.
+export async function removeSubmission(env, id) {
+  const list = await listSubmissions(env);
+  const next = list.filter((s) => s.id !== String(id));
+  if (next.length === list.length) return 'İlan bulunamadı.';
+  await save(env, next);
+  return null;
+}

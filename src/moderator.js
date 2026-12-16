@@ -2,7 +2,7 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
-import { listSubmissions, reviewSubmission } from './ilan.js';
+import { listSubmissions, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp } from './satici.js';
 import { readJson } from './util.js';
 
@@ -115,6 +115,10 @@ export async function handleModerator(request, env, nonce = '') {
     }
     if (action?.type === 'approveListing' || action?.type === 'rejectListing') {
       const failed = await reviewSubmission(env, action.id, action.type === 'approveListing' ? 'approve' : 'reject');
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'removeListing') {
+      const failed = await removeSubmission(env, action.id);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'approveSellerApp' || action?.type === 'rejectSellerApp') {
