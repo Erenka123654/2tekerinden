@@ -1,1 +1,7 @@
-{ "type": "module", "private": true }
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "for f in test/*.test.mjs; do node $f || exit 1; done"
+  }
+}

@@ -704,3 +704,10 @@ input:focus, select:focus, textarea:focus {
 /* Sabit Gemini düğmesi sayfalama ve kartların üstüne binmesin */
 body { padding-bottom: 76px; }
 .trust-pill { display: grid; gap: 6px; }
+
+[hidden] { display: none !important; }
+.legal { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; line-height: 1.65; }
+.legal h1 { font-size: 24px; }
+.legal h2 { font-size: 17px; margin-top: 26px; }
+.legal a, .site-footer a { color: var(--sky); }
+.site-footer { text-align: center; padding: 16px; font-size: 13px; opacity: .85; }

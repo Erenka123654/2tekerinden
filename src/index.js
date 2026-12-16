@@ -4,6 +4,7 @@ import { handleModerator } from './moderator.js';
 import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
+import { rateLimit } from './limit.js';
 
 const CSP = (nonce) => [
   "default-src 'none'",
@@ -18,7 +19,7 @@ const CSP = (nonce) => [
   "object-src 'none'"
 ].join('; ');
 
-function secure(response, nonce) {
+function secure(response, nonce, noindex = false) {
   const out = new Response(response.body, response);
   out.headers.set('Content-Security-Policy', CSP(nonce));
   out.headers.set('X-Content-Type-Options', 'nosniff');
@@ -27,29 +28,50 @@ function secure(response, nonce) {
   out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   out.headers.set('Strict-Transport-Security', 'max-age=31536000');
   out.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  // Arama motorları API ve moderatör yanıtlarını dizinlemesin.
+  if (noindex) out.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return out;
 }
 
-const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|assets\/[A-Za-z0-9_.\/-]+)?$/;
+const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|assets\/[A-Za-z0-9_.\/-]+)?$/;
 
 function notFound() {
   const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı · 2 Tekerinden</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f4ef;color:#2b3a47;text-align:center}a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#3d5a73;color:#fff;text-decoration:none;font-weight:700}</style></head><body><main><div style="font-size:56px">🚲</div><h1>Bu sayfa bulunamadı</h1><p>Aradığınız adres yok ya da taşınmış olabilir.</p><a href="/">Ana sayfaya dön</a></main></body></html>';
   return new Response(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
+// Yazma isteklerinde IP başına sınır. iyzico'nun callback'i sunucudan geldiği için sınırlanmaz.
+const LIMITS = [
+  ['/api/satici/giris', 'giris', 30, 900],
+  ['/api/satici/sifre', 'sifre', 10, 900],
+  ['/api/satici/cikis', null],
+  ['/api/satici', 'kayit', 5, 3600],
+  ['/api/ilan', 'ilan', 10, 3600],
+  ['/api/rezervasyon', 'rez', 15, 3600],
+  ['/api/callback', null],
+  ['/api/', 'odeme', 20, 3600]
+];
+async function limited(request, env, pathname) {
+  if (request.method !== 'POST') return null;
+  const rule = LIMITS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix === '/api/' ? prefix : prefix + '/'));
+  return rule && rule[1] ? rateLimit(request, env, rule[1], rule[2], rule[3]) : null;
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env));
-    if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env));
-    if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env));
-    if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env));
+    const tooMany = await limited(request, env, pathname);
+    if (tooMany) return secure(tooMany, undefined, true);
+    if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env), undefined, true);
+    if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
+    if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
+    if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
     if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
       const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-      return secure(await handleModerator(request, env, nonce), nonce);
+      return secure(await handleModerator(request, env, nonce), nonce, true);
     }
     // Yalnızca site dosyaları sunulur; kaynak kod, yapılandırma ve test dosyaları asla (.assetsignore eksik olsa bile).
-    if (!PUBLIC_PATH.test(pathname)) return secure(notFound());
+    if (!PUBLIC_PATH.test(pathname)) return secure(notFound(), undefined, true);
     return secure(await env.ASSETS.fetch(request));
   }
 };

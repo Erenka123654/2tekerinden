@@ -785,9 +785,17 @@ function renderSellerState() {
   badge.hidden = !sellerName;
   badge.textContent = sellerName ? `${sellerName} · ${text.free}` : '';
 }
-function setSeller(name) {
+function setSeller(name, mustChange = false) {
   sellerName = name;
   renderSellerState();
+  document.getElementById('btnChangePw').hidden = !name;
+  if (name && mustChange) openPasswordModal(true);
+}
+function openPasswordModal(forced) {
+  document.getElementById('pwNote').textContent = forced
+    ? 'Moderatör şifrenizi sıfırladı. Devam etmek için kendi şifrenizi belirleyin.'
+    : 'Şifrenizi değiştirince diğer cihazlardaki oturumlarınız kapanır.';
+  document.getElementById('pwModal').classList.add('open');
 }
 function api(path, body) {
   return fetch(`${window.PAYMENT_API || ''}${path}`, body === undefined ? undefined : {
@@ -798,7 +806,7 @@ function api(path, body) {
 }
 fetch(`${window.PAYMENT_API || ''}/api/satici/ben`).then(async (response) => {
   const data = await response.json().catch(() => ({}));
-  if (response.ok && data.name) setSeller(data.name);
+  if (response.ok && data.name) setSeller(data.name, data.mustChange);
 }).catch(() => {});
 
 document.getElementById('btnLogin').addEventListener('click', () => {
@@ -823,11 +831,26 @@ function submitLogin() {
     if (!response.ok) return showToast(data.error || 'Giriş yapılamadı.');
     document.getElementById('lgPassword').value = '';
     document.getElementById('loginModal').classList.remove('open');
-    setSeller(data.name);
-    showToast('Giriş yapıldı. Artık ilan açabilirsiniz.');
+    setSeller(data.name, data.mustChange);
+    showToast(data.mustChange ? 'Giriş yapıldı. Lütfen yeni şifrenizi belirleyin.' : 'Giriş yapıldı. Artık ilan açabilirsiniz.');
   }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
 }
 document.getElementById('btnSubmitLogin').addEventListener('click', submitLogin);
+
+document.getElementById('btnChangePw').addEventListener('click', () => openPasswordModal(false));
+document.getElementById('btnSubmitPw').addEventListener('click', () => {
+  const next = document.getElementById('pwNew').value;
+  if (next !== document.getElementById('pwNew2').value) return showToast('Yeni şifreler birbiriyle aynı değil.');
+  const button = document.getElementById('btnSubmitPw');
+  button.disabled = true;
+  api('/api/satici/sifre', { current: document.getElementById('pwCurrent').value, next }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return showToast(data.error || 'Şifre değiştirilemedi.');
+    ['pwCurrent', 'pwNew', 'pwNew2'].forEach((id) => { document.getElementById(id).value = ''; });
+    document.getElementById('pwModal').classList.remove('open');
+    showToast('Şifreniz değiştirildi.');
+  }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
+});
 document.getElementById('lgPassword').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitLogin();
 });
