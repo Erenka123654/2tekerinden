@@ -1,5 +1,6 @@
 // Kullanıcı ilanları: gönderilir, moderatör onaylar, onaylananlar vitrinde görünür.
 import { readJson } from './util.js';
+import { approvedSellerEmails, sellerFromRequest } from './satici.js';
 
 const KEY = 'submissions';
 const MAX_RECORDS = 1000;
@@ -15,9 +16,9 @@ export async function listSubmissions(env) {
 const save = (env, list) => env.MODERATION.put(KEY, JSON.stringify({ list }));
 
 // Vitrine giden alanlar. E-posta ve telefon asla dahil edilmez.
-const publicItem = (s) => ({
+const publicItem = (s, verified) => ({
   id: s.id, type: s.type, title: s.title, brand: s.title.split(' ')[0], city: s.city, price: s.price,
-  unit: s.type === 'rent' ? '₺ / gün' : '₺', seller: s.seller, serial: s.serial, expertise: s.note
+  unit: s.type === 'rent' ? '₺ / gün' : '₺', seller: s.seller, serial: s.serial, expertise: s.note, verified
 });
 
 // Kiralama rezervasyonu için onaylı kiralık ilanı bulur.
@@ -52,7 +53,10 @@ function readInput(input) {
 async function submit(request, env) {
   let input;
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
-  const { value, error } = readInput(input);
+  // İlan yalnızca giriş yapmış, onaylı satıcıdan kabul edilir; kimlik bilgileri hesaptan alınır.
+  const account = await sellerFromRequest(request, env);
+  if (!account) return json({ error: 'İlan açmak için onaylı satıcı hesabınızla giriş yapın.' }, 401);
+  const { value, error } = readInput({ ...input, seller: (account.shop || account.name).slice(0, 60), email: account.email, phone: account.phone });
   if (error) return json({ error }, 400);
 
   const saved = (await env.MODERATION.get('state', 'json')) || {};
@@ -76,7 +80,8 @@ export async function handleSubmissions(request, env) {
   if (request.method === 'GET' && url.pathname === '/api/ilan/onayli') {
     const stolen = ((await env.MODERATION.get('state', 'json')) || {}).stolenSerials || [];
     const items = (await listSubmissions(env)).filter((s) => s.status === 'approved' && !(s.serial && stolen.includes(s.serial)));
-    return json({ listings: items.map(publicItem) });
+    const verified = await approvedSellerEmails(env);
+    return json({ listings: items.map((s) => publicItem(s, verified.has(s.email))) });
   }
   if (request.method === 'POST' && url.pathname === '/api/ilan') {
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });

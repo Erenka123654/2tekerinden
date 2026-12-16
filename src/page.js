@@ -155,7 +155,7 @@ const safeTel = (v) => /^[+]?[0-9]{10,14}$/.test(v || '') ? el('a', { href: 'tel
 
 let data = null;
 let view = 'overview';
-const filters = { subs: 'pending', res: 'confirmed', q: '' };
+const filters = { subs: 'pending', res: 'confirmed', sel: 'pending', q: '' };
 
 const VIEWS = {
   overview: ['Genel Bakış', 'Bekleyen işler ve platformun anlık durumu.'],
@@ -163,7 +163,7 @@ const VIEWS = {
   res: ['Rezervasyonlar', 'Kiralama rezervasyonlarını görüntüleyin ve gerekirse iptal edin.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
-  sellers: ['Satıcılar', 'Satıcı başvurularını onaylayın (örnek veri).']
+  sellers: ['Satıcılar', 'Satıcı başvurularını inceleyin; onaylanan satıcıların ilanları Onaylı Satıcı rozeti alır.']
 };
 
 function counts() {
@@ -176,7 +176,7 @@ function counts() {
     live: data ? data.listings.filter((l) => l.status === 'active' && !l.stolen).length : 0,
     total: data ? data.listings.length : 0,
     stolen: data ? data.stolenSerials.length : 0,
-    unapproved: data ? data.sellers.filter((s) => !s.approved).length : 0
+    unapproved: data ? (data.sellerApps || []).filter((s) => s.status === 'pending').length : 0
   };
 }
 
@@ -336,15 +336,34 @@ function drawStolen(root) {
       data.stolenSerials.length ? el('div', { class: 'tags', style: 'padding-top:16px' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
 }
 
+function sellerRow(a) {
+  const [label, cls] = SUB_STATUS[a.status] || [a.status, 'b-mute'];
+  return el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't' }, a.name, badge(label, cls), a.shop ? badge(a.shop, 'b-info') : null),
+    el('div', { class: 'm' }, el('span', { text: a.city }), a.createdAt ? el('span', { text: when(a.createdAt) }) : null),
+    el('div', { class: 'n', text: a.about }),
+    el('div', { class: 'm' }, safeMail(a.email), safeTel(a.phone))),
+    el('div', { class: 'acts' },
+      a.status !== 'approved' ? el('button', { class: 'btn sm primary', type: 'button', text: 'Onayla', onclick: () => call({ type: 'approveSellerApp', id: a.id }, 'Satıcı onaylandı.') }) : null,
+      a.status === 'pending' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Reddet', onclick: () => confirmBox('Başvuruyu reddet', a.name + ' adlı satıcı başvurusu reddedilecek.', 'Reddet', () => call({ type: 'rejectSellerApp', id: a.id }, 'Başvuru reddedildi.'), true) }) : null,
+      a.status === 'approved' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Onayı kaldır', onclick: () => confirmBox('Onayı kaldır', a.name + ' adlı satıcının Onaylı Satıcı rozeti ilanlarından kalkacak.', 'Onayı kaldır', () => call({ type: 'rejectSellerApp', id: a.id }, 'Satıcı onayı kaldırıldı.'), true) }) : null));
+}
+
 function drawSellers(root) {
-  root.append(el('section', { class: 'card' }, ...data.sellers.map((s) => el('div', { class: 'row' }, el('div', { class: 't' }, s.name, badge(s.approved ? 'Onaylı' : 'Onay bekliyor', s.approved ? 'b-ok' : 'b-warn')),
-    el('div', { class: 'acts' }, s.approved ? null : el('button', { class: 'btn sm primary', type: 'button', text: 'Onayla', onclick: () => call({ type: 'approveSeller', id: s.id }, 'Satıcı onaylandı.') }))))));
+  const all = data.sellerApps || [];
+  const n = (st) => all.filter((s) => s.status === st).length;
+  root.append(el('div', { class: 'toolbar' }, chipsRow('sel', [['pending', 'Bekleyen (' + n('pending') + ')'], ['approved', 'Onaylı (' + n('approved') + ')'], ['rejected', 'Reddedilen (' + n('rejected') + ')'], ['all', 'Tümü (' + all.length + ')']]), searchBox('Ad, mağaza veya e-posta ara')));
+  const body = el('section', { class: 'card', id: 'body' }); root.append(body); fillSellers(body);
+}
+function fillSellers(body) {
+  const rows = (data.sellerApps || []).filter((a) => (filters.sel === 'all' || a.status === filters.sel) && matches(filters.q, a.name, a.shop, a.email, a.city));
+  body.replaceChildren(...(rows.length ? rows.map(sellerRow) : [empty('Başvuru bulunamadı', 'Sitede "Satıcı Ol" ile yapılan başvurular burada görünür.')]));
 }
 
 function drawBody() {
   const body = $('body');
   if (!body) return;
-  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body);
+  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body); else if (view === 'sellers') fillSellers(body);
 }
 
 function draw() {

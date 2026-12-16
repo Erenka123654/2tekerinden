@@ -326,7 +326,7 @@ function renderListings() {
           </div>
 
           <div class="badge-row">
-            <span class="tag tag-sage">🛡️ Onaylı Satıcı</span>
+            ${item.verified === false ? '' : '<span class="tag tag-sage">🛡️ Onaylı Satıcı</span>'}
             ${item.founder ? '<span class="tag tag-peach">🏅 Kurucu Üye</span>' : ''}
             ${item.weightKg ? `<span class="tag tag-sky">⚖️ ${Number(item.weightKg)} kg</span>` : ''}
           </div>
@@ -756,8 +756,95 @@ document.getElementById('btnRedeemFounder').addEventListener('click', () => {
   }
 });
 
+// Seller session (cookie tabanlı; şifre hiçbir yerde saklanmaz)
+let sellerName = null;
+function setSeller(name) {
+  sellerName = name;
+  document.getElementById('btnLogin').textContent = name ? `👤 ${name} · Çıkış` : '🔑 Satıcı Girişi';
+}
+function api(path, body) {
+  return fetch(`${window.PAYMENT_API || ''}${path}`, body === undefined ? undefined : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+fetch(`${window.PAYMENT_API || ''}/api/satici/ben`).then(async (response) => {
+  if (response.ok) setSeller((await response.json()).name);
+}).catch(() => {});
+
+document.getElementById('btnLogin').addEventListener('click', () => {
+  if (!sellerName) return document.getElementById('loginModal').classList.add('open');
+  api('/api/satici/cikis', {}).finally(() => {
+    setSeller(null);
+    showToast('Çıkış yapıldı.');
+  });
+});
+document.getElementById('btnLoginToSeller').addEventListener('click', () => {
+  document.getElementById('loginModal').classList.remove('open');
+  document.getElementById('sellerModal').classList.add('open');
+});
+function submitLogin() {
+  const button = document.getElementById('btnSubmitLogin');
+  button.disabled = true;
+  api('/api/satici/giris', {
+    email: document.getElementById('lgEmail').value,
+    password: document.getElementById('lgPassword').value
+  }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return showToast(data.error || 'Giriş yapılamadı.');
+    document.getElementById('lgPassword').value = '';
+    document.getElementById('loginModal').classList.remove('open');
+    setSeller(data.name);
+    showToast('Giriş yapıldı. Artık ilan açabilirsiniz.');
+  }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
+}
+document.getElementById('btnSubmitLogin').addEventListener('click', submitLogin);
+document.getElementById('lgPassword').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitLogin();
+});
+
+// Seller Application Modal
+document.getElementById('btnOpenSeller').addEventListener('click', () => {
+  document.getElementById('sellerModal').classList.add('open');
+});
+document.getElementById('btnSubmitSeller').addEventListener('click', () => {
+  if (document.getElementById('slPassword').value !== document.getElementById('slPassword2').value) {
+    return showToast('Şifreler birbiriyle aynı değil.');
+  }
+  const button = document.getElementById('btnSubmitSeller');
+  button.disabled = true;
+  fetch(`${window.PAYMENT_API || ''}/api/satici`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('slName').value,
+      shop: document.getElementById('slShop').value,
+      city: document.getElementById('slCity').value,
+      email: document.getElementById('slEmail').value,
+      phone: document.getElementById('slPhone').value,
+      about: document.getElementById('slAbout').value,
+      password: document.getElementById('slPassword').value,
+      adult: document.getElementById('slAdult').checked,
+      consent: document.getElementById('slConsent').checked
+    })
+  }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return showToast(data.error || 'Başvuru gönderilemedi.');
+    document.getElementById('sellerModal').classList.remove('open');
+    ['slName', 'slShop', 'slEmail', 'slPhone', 'slAbout', 'slPassword', 'slPassword2'].forEach((id) => { document.getElementById(id).value = ''; });
+    ['slAdult', 'slConsent'].forEach((id) => { document.getElementById(id).checked = false; });
+    showToast('Başvurunuz alındı. Onaylanınca belirlediğiniz şifreyle giriş yapabilirsiniz.');
+  }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
+});
+
 // New Listing Modal
 document.getElementById('btnOpenNewListing').addEventListener('click', () => {
+  if (!sellerName) {
+    showToast('İlan açmak için önce onaylı satıcı hesabınızla giriş yapın.');
+    return document.getElementById('loginModal').classList.add('open');
+  }
+  document.getElementById('nlWho').textContent = `Satıcı: ${sellerName}. İlk 3 ay ücretsiz lansman kapsamında kotanızdan düşülmez.`;
   document.getElementById('newListingModal').classList.add('open');
 });
 document.getElementById('btnSubmitListing').addEventListener('click', () => {
@@ -780,14 +867,15 @@ document.getElementById('btnSubmitListing').addEventListener('click', () => {
   fetch(`${window.PAYMENT_API || ''}/api/ilan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      type, title, price, city, serial, note,
-      seller: document.getElementById('nlSeller').value,
-      email: document.getElementById('nlEmail').value,
-      phone: document.getElementById('nlPhone').value
-    })
+    body: JSON.stringify({ type, title, price, city, serial, note })
   }).then(async (response) => {
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      setSeller(null);
+      document.getElementById('newListingModal').classList.remove('open');
+      document.getElementById('loginModal').classList.add('open');
+      return showToast(data.error || 'Oturumunuz sona erdi, tekrar giriş yapın.');
+    }
     if (!response.ok) return showToast(data.error || 'İlan gönderilemedi.');
     document.getElementById('newListingModal').classList.remove('open');
     ['nlTitle', 'nlPrice', 'nlSerial', 'nlNote'].forEach((id) => { document.getElementById(id).value = ''; });

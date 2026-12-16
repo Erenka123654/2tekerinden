@@ -64,6 +64,8 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn-peach" id="btnOpenFounder">🏅 Kurucu Üye Kodu</button>
+          <button type="button" class="btn-pill" id="btnLogin">🔑 Satıcı Girişi</button>
+          <button type="button" class="btn-pill" id="btnOpenSeller">🛡️ Satıcı Ol</button>
           <button type="button" class="btn-primary" id="btnOpenNewListing">+ Yeni İlan Aç</button>
         </div>
       </div>
@@ -232,6 +234,51 @@
     </div>
   </div>
 
+  <!-- SELLER APPLICATION MODAL -->
+  <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🛡️ Onaylı Satıcı Başvurusu</h3>
+        <button type="button" class="btn-pill" data-close-modal="sellerModal">✕</button>
+      </div>
+      <p class="card-meta">Başvurunuz moderatör tarafından incelenir. Onaylanınca burada belirlediğiniz şifre ve e-postanızla giriş yapıp ilan açabilirsiniz; ilanlarınızda <strong>🛡️ Onaylı Satıcı</strong> rozeti görünür.</p>
+      <input type="text" id="slName" maxlength="60" autocomplete="name" placeholder="Ad soyad" />
+      <input type="text" id="slShop" maxlength="80" placeholder="Mağaza / atölye adı (opsiyonel)" />
+      <select id="slCity">
+          <option value="İzmir">İzmir</option>
+          <option value="İstanbul">İstanbul</option>
+          <option value="Ankara">Ankara</option>
+          <option value="Antalya">Antalya</option>
+          <option value="Muğla">Muğla</option>
+      </select>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;grid-template-columns:1fr 1fr;">
+        <input type="email" id="slEmail" autocomplete="email" placeholder="E-posta (yayınlanmaz)" />
+        <input type="tel" id="slPhone" autocomplete="tel" placeholder="Telefon (+905XXXXXXXXX)" />
+      </div>
+      <textarea id="slAbout" rows="3" maxlength="300" placeholder="Kendinizi veya mağazanızı tanıtın: ne satıyor/kiralıyorsunuz, deneyiminiz nedir?"></textarea>
+      <input type="password" id="slPassword" autocomplete="new-password" maxlength="128" placeholder="Şifre belirleyin (en az 10 karakter)" />
+      <input type="password" id="slPassword2" autocomplete="new-password" maxlength="128" placeholder="Şifre tekrar" />
+      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slAdult" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>18 yaşından büyük olduğumu beyan ederim.</span></label>
+      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slConsent" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum. Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
+      <button type="button" class="btn-primary" id="btnSubmitSeller">Başvuruyu Gönder</button>
+    </div>
+  </div>
+
+  <!-- SELLER LOGIN MODAL -->
+  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔑 Satıcı Girişi</h3>
+        <button type="button" class="btn-pill" data-close-modal="loginModal">✕</button>
+      </div>
+      <p class="card-meta">Başvurunuz onaylandıysa, başvuruda kullandığınız e-posta ve belirlediğiniz şifreyle giriş yapın. Yalnızca giriş yapmış onaylı satıcılar ilan açabilir.</p>
+      <input type="email" id="lgEmail" autocomplete="username" placeholder="E-posta" />
+      <input type="password" id="lgPassword" autocomplete="current-password" maxlength="128" placeholder="Şifre" />
+      <button type="button" class="btn-primary" id="btnSubmitLogin">Giriş Yap</button>
+      <button type="button" class="btn-pill" id="btnLoginToSeller">Hesabınız yok mu? Satıcı Ol →</button>
+    </div>
+  </div>
+
   <!-- NEW LISTING MODAL -->
   <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -239,7 +286,7 @@
         <h3>+ Yeni Güvenli Satıcı İlanı</h3>
         <button type="button" class="btn-pill" data-close-modal="newListingModal">✕</button>
       </div>
-      <p class="card-meta">Onaylı satıcı hesabınız aktif. İlk 3 ay ücretsiz lansman kapsamında kotanızdan düşülmez.</p>
+      <p class="card-meta" id="nlWho"></p>
       <input type="text" id="nlTitle" placeholder="İlan Başlığı (ör. Specialized Tarmac SL7 Ultegra Di2)" />
       <div class="filter-bar" style="padding:0;border:none;background:transparent;">
         <select id="nlType">
@@ -257,11 +304,6 @@
       </div>
       <input type="text" id="nlSerial" placeholder="Kadro Seri Numarası (opsiyonel, çalıntı sicili kontrol edilir)" />
       <textarea id="nlNote" rows="2" maxlength="300" placeholder="Açıklama ve bakım geçmişi"></textarea>
-      <input type="text" id="nlSeller" maxlength="60" autocomplete="name" placeholder="Satıcı adı" />
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
-        <input type="email" id="nlEmail" autocomplete="email" placeholder="E-posta (yayınlanmaz)" />
-        <input type="tel" id="nlPhone" autocomplete="tel" placeholder="Telefon +905XXXXXXXXX (yayınlanmaz)" />
-      </div>
       <p class="card-meta">İlanınız moderatör onayından sonra yayınlanır.</p>
       <button type="button" class="btn-primary" id="btnSubmitListing">Onaya Gönder</button>
     </div>

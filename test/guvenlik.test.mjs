@@ -97,7 +97,7 @@ for (const path of ['/api/checkout', '/api/rezervasyon', '/api/ilan']) {
   assert.equal((await call(path, { method: 'POST', origin: 'https://w.test', body: big })).status, 400, `${path} büyük gövde`);
 }
 assert.equal((await call('/moderator/api/action', { method: 'POST', token: good, origin: 'https://w.test', body: big })).status, 400);
-assert.equal((await call('/api/ilan', { method: 'POST', origin: 'https://w.test', body: '{"__proto__":{"admin":true}}' })).status, 400);
+assert.ok([400, 401].includes((await call('/api/ilan', { method: 'POST', origin: 'https://w.test', body: '{"__proto__":{"admin":true}}' })).status));
 assert.equal(({}).admin, undefined);
 assert.equal((await call('/api/ilan', { method: 'POST', origin: 'https://w.test', body: '[[[[' })).status, 400);
 
@@ -143,4 +143,11 @@ for (const f of source) {
 assert.ok(!readFileSync('src/page.js', 'utf8').includes('innerHTML'), 'yönetici sayfası innerHTML kullanmamalı');
 assert.ok(!files.some((f) => /\.dev\.vars$|\.env$/.test(f)), 'gizli dosya reponun içinde');
 assert.ok(readFileSync('.gitignore', 'utf8').includes('.dev.vars'));
+// Kaynak kod ve yapılandırma dosyaları dışarı sunulmaz
+for (const path of ['/wrangler.toml', '/package.json', '/README.md', '/src/page.js', '/src/odeme.js', '/test/ilan.test.mjs', '/.git/config', '/.assetsignore', '/assets/../src/index.js', '/assets/js/../../wrangler.toml']) {
+  assert.equal((await call(path)).status, 404, path);
+}
+for (const path of ['/', '/index.html', '/rezervasyon', '/rezervasyon.html', '/assets/js/app.js', '/assets/css/styles.css']) {
+  assert.equal((await call(path)).status, 200, path);
+}
 console.log('Güvenlik testleri geçti');
