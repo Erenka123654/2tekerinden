@@ -2,6 +2,7 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
+import { getJson, putJson, encryptAll } from './vault.js';
 import { listSubmissions, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
 import { readJson } from './util.js';
@@ -56,7 +57,7 @@ export async function verifyAccess(request, env) {
 }
 
 async function load(env) {
-  const saved = (await env.MODERATION.get('state', 'json')) || {};
+  const saved = (await getJson(env, 'state')) || {};
   return { stolenSerials: saved.stolenSerials || [], approvedSellers: saved.approvedSellers || [], listings: saved.listings || {} };
 }
 
@@ -103,7 +104,10 @@ export async function handleModerator(request, env, nonce = '') {
   if (request.method === 'GET' && path === '/moderator') {
     return new Response(PAGE.replaceAll('<script>', `<script nonce="${nonce}">`).replaceAll('<style>', `<style nonce="${nonce}">`), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
   }
-  if (request.method === 'GET' && path === '/moderator/api/state') return json(await fullView(env, await load(env)));
+  if (request.method === 'GET' && path === '/moderator/api/state') {
+    await encryptAll(env); // DATA_KEY yeni eklendiyse eski düz kayıtlar şifrelenir
+    return json(await fullView(env, await load(env)));
+  }
   if (request.method === 'POST' && path === '/moderator/api/action') {
     if (request.headers.get('Origin') !== url.origin) return json({ error: 'İstek reddedildi.' }, 403);
     let action;
@@ -131,7 +135,7 @@ export async function handleModerator(request, env, nonce = '') {
     }
     const error = apply(state, action ?? {});
     if (error) return json({ error }, 400);
-    await env.MODERATION.put('state', JSON.stringify(state));
+    await putJson(env, 'state', state);
     return json(await fullView(env, state));
   }
   return new Response('Bulunamadı.', { status: 404, headers });

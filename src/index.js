@@ -59,19 +59,29 @@ async function limited(request, env, pathname) {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    const tooMany = await limited(request, env, pathname);
-    if (tooMany) return secure(tooMany, undefined, true);
-    if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env), undefined, true);
-    if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
-    if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
-    if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
-    if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
-      const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-      return secure(await handleModerator(request, env, nonce), nonce, true);
+    try {
+      return await route(request, env);
+    } catch (error) {
+      // Ayrıntı yalnızca Worker günlüğüne gider; ziyaretçiye hiçbir iç bilgi gösterilmez.
+      console.error('[hata]', error?.message);
+      return secure(Response.json({ error: 'Sunucu hatası. Lütfen tekrar deneyin.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } }), undefined, true);
     }
-    // Yalnızca site dosyaları sunulur; kaynak kod, yapılandırma ve test dosyaları asla (.assetsignore eksik olsa bile).
-    if (!PUBLIC_PATH.test(pathname)) return secure(notFound(), undefined, true);
-    return secure(await env.ASSETS.fetch(request));
   }
 };
+
+async function route(request, env) {
+  const { pathname } = new URL(request.url);
+  const tooMany = await limited(request, env, pathname);
+  if (tooMany) return secure(tooMany, undefined, true);
+  if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env), undefined, true);
+  if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
+  if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
+  if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
+  if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    return secure(await handleModerator(request, env, nonce), nonce, true);
+  }
+  // Yalnızca site dosyaları sunulur; kaynak kod, yapılandırma ve test dosyaları asla (.assetsignore eksik olsa bile).
+  if (!PUBLIC_PATH.test(pathname)) return secure(notFound(), undefined, true);
+  return secure(await env.ASSETS.fetch(request));
+}
