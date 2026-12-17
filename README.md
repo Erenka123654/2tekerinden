@@ -15,6 +15,7 @@ src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
 src/limit.js            IP başına istek sınırı (KV)
+src/vault.js            KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
 src/util.js             boyut sınırlı JSON okuma
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
 kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
@@ -31,6 +32,7 @@ test/                   testler
 3. Zero Trust > Access controls > Applications > yeni **Self-hosted** uygulama: hostname `2tekerinden.erenkaraca2005.workers.dev`, path `moderator`. Yalnızca kendi e-postanıza izin verin. Worker'ın tamamı için "Enable Access" açmayın; site de kilitlenir.
 4. `npx wrangler secret put TEAM_DOMAIN` ve `npx wrangler secret put POLICY_AUD`
 5. iyzico sandbox anahtarları: `npx wrangler secret put IYZICO_API_KEY` ve `npx wrangler secret put IYZICO_SECRET_KEY`
+6. **Veri şifreleme anahtarı:** `openssl rand -base64 32` çıktısını `npx wrangler secret put DATA_KEY` ile ekleyin (ya da Cloudflare panelinde Worker > Settings > Variables and Secrets > Add > *Secret*). Anahtarı bir şifre yöneticisine **yedekleyin**: kaybolursa veri geri alınamaz. Eklendikten sonra moderatör panelini bir kez açın; mevcut kayıtlar şifrelenir.
 
 Anahtarları hiçbir dosyaya yazmayın ve GitHub'a yüklemeyin.
 
@@ -39,6 +41,8 @@ Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylan
 Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldırı senaryoları) vb.
 
 **Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin.
+
+**Şifreleme:** başvurular, ilanlar, rezervasyonlar, moderasyon durumu ve satıcı oturumları KV'ye AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
 Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifresini unutan satıcı için: moderatör > Satıcılar > **Şifreyi sıfırla**; geçici şifre yalnızca o anda görünür, satıcı girişte yeni şifre belirlemek zorundadır.
 

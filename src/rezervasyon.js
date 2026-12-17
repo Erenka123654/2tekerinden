@@ -3,6 +3,8 @@ import { CATALOG } from './odeme.js';
 import { findApprovedRental } from './ilan.js';
 import { readJson } from './util.js';
 
+import { getJson, putJson } from './vault.js';
+
 const KEY = 'reservations';
 const MAX_RECORDS = 5000;
 const MAX_ACTIVE_PER_EMAIL = 3;
@@ -21,9 +23,9 @@ const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) =
 const overlaps = (a, b) => a.start < b.end && a.end > b.start;
 
 export async function listReservations(env) {
-  return (await env.MODERATION.get(KEY, 'json'))?.list || [];
+  return (await getJson(env, KEY))?.list || [];
 }
-const save = (env, list) => env.MODERATION.put(KEY, JSON.stringify({ list }));
+const save = (env, list) => putJson(env, KEY, { list });
 const isActive = (r) => r.status === 'confirmed';
 
 const rentable = async (env, id) => (Object.hasOwn(CATALOG, id) && CATALOG[id].rent ? CATALOG[id] : await findApprovedRental(env, id));
@@ -64,7 +66,7 @@ async function create(request, env) {
   const item = await rentable(env, String(input?.listingId ?? ''));
   if (!item) return json({ error: 'Bu ilan kiralanamaz.' }, 404);
 
-  const saved = (await env.MODERATION.get('state', 'json')) || {};
+  const saved = (await getJson(env, 'state')) || {};
   if (saved.listings?.[input.listingId]?.status === 'suspended' || (saved.stolenSerials || []).includes(item.serial)) {
     return json({ error: 'Bu ilan askıya alınmış.' }, 409);
   }

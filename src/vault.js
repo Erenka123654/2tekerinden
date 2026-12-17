@@ -1,0 +1,74 @@
+// KV'ye yazılan kişisel veriyi AES-256-GCM ile şifreler (uygulama düzeyinde, Cloudflare'in disk şifrelemesine ek olarak).
+//
+// Anahtar: Worker secret'ı DATA_KEY (base64, 32 bayt). Eski anahtardan geçiş için DATA_KEY_PREV okunur, yazma hep DATA_KEY ile yapılır.
+// Şifreli kayıt: { enc: 1, iv, ct }. KV anahtarı AAD olarak bağlanır; bir kaydı başka anahtarın altına kopyalamak çözülmez.
+// DATA_KEY tanımlı değilse veri eskisi gibi düz yazılır (site çalışmaya devam eder). Anahtar yanlışsa hata verir ve ASLA boş veriyle ezmez.
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+const keyCache = new Map();
+async function importKey(secret) {
+  if (!secret) return null;
+  if (!keyCache.has(secret)) {
+    const raw = fromB64(String(secret).trim());
+    if (raw.length !== 32) throw new Error('DATA_KEY 32 baytlık (base64) olmalı.');
+    keyCache.set(secret, await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']));
+  }
+  return keyCache.get(secret);
+}
+
+export const encryptionEnabled = (env) => Boolean(env.DATA_KEY);
+
+async function open(stored, key, secret) {
+  const cryptoKey = await importKey(secret);
+  if (!cryptoKey) return undefined;
+  try {
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(stored.iv), additionalData: enc.encode(key) }, cryptoKey, fromB64(stored.ct));
+    return JSON.parse(dec.decode(plain));
+  } catch {
+    return undefined;
+  }
+}
+
+export async function getJson(env, key) {
+  const stored = await env.MODERATION.get(key, 'json');
+  if (!stored || stored.enc !== 1) return stored; // yok ya da henüz şifrelenmemiş eski kayıt
+  for (const secret of [env.DATA_KEY, env.DATA_KEY_PREV]) {
+    const value = await open(stored, key, secret);
+    if (value !== undefined) return value;
+  }
+  throw new Error(`"${key}" kaydı çözülemedi: DATA_KEY eksik ya da yanlış.`);
+}
+
+export async function putJson(env, key, value, options) {
+  const text = JSON.stringify(value);
+  const cryptoKey = await importKey(env.DATA_KEY);
+  if (!cryptoKey) return env.MODERATION.put(key, text, options);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(key) }, cryptoKey, enc.encode(text)));
+  return env.MODERATION.put(key, JSON.stringify({ enc: 1, iv: toB64(iv), ct: toB64(ct) }), options);
+}
+
+// Moderatör paneli açılınca çalışır: (1) DATA_KEY yeni eklendiyse düz kayıtları şifreler, (2) anahtar değiştirildiyse
+// DATA_KEY_PREV ile şifreli kayıtları yeni anahtara taşır. Sonrasında DATA_KEY_PREV silinebilir.
+export async function encryptAll(env) {
+  if (!env.DATA_KEY) return 0;
+  let done = 0;
+  for (const key of ['sellerApps', 'submissions', 'reservations', 'state']) {
+    const stored = await env.MODERATION.get(key, 'json');
+    if (!stored) continue;
+    if (stored.enc !== 1) {
+      await putJson(env, key, stored);
+      done += 1;
+    } else if ((await open(stored, key, env.DATA_KEY)) === undefined && env.DATA_KEY_PREV) {
+      const old = await open(stored, key, env.DATA_KEY_PREV);
+      if (old !== undefined) {
+        await putJson(env, key, old);
+        done += 1;
+      }
+    }
+  }
+  return done;
+}

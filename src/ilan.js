@@ -2,6 +2,8 @@
 import { readJson } from './util.js';
 import { approvedSellerEmails, sellerFromRequest } from './satici.js';
 
+import { getJson, putJson } from './vault.js';
+
 const KEY = 'submissions';
 const MAX_RECORDS = 1000;
 const MAX_PENDING = 200;
@@ -11,9 +13,9 @@ const CITIES = ['İzmir', 'İstanbul', 'Ankara', 'Antalya'];
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function listSubmissions(env) {
-  return (await env.MODERATION.get(KEY, 'json'))?.list || [];
+  return (await getJson(env, KEY))?.list || [];
 }
-const save = (env, list) => env.MODERATION.put(KEY, JSON.stringify({ list }));
+const save = (env, list) => putJson(env, KEY, { list });
 
 // Vitrine giden alanlar. E-posta ve telefon asla dahil edilmez.
 const publicItem = (s, verified) => ({
@@ -60,7 +62,7 @@ async function submit(request, env) {
   const { value, error } = readInput({ ...input, seller: (account.shop || account.name).slice(0, 60), email: account.email, phone: account.phone });
   if (error) return json({ error }, 400);
 
-  const saved = (await env.MODERATION.get('state', 'json')) || {};
+  const saved = (await getJson(env, 'state')) || {};
   if (value.serial && (saved.stolenSerials || []).includes(value.serial)) {
     return json({ error: 'Bu seri numarası çalıntı sicilinde olduğu için ilan açılamaz.' }, 409);
   }
@@ -79,7 +81,7 @@ async function submit(request, env) {
 export async function handleSubmissions(request, env) {
   const url = new URL(request.url);
   if (request.method === 'GET' && url.pathname === '/api/ilan/onayli') {
-    const stolen = ((await env.MODERATION.get('state', 'json')) || {}).stolenSerials || [];
+    const stolen = ((await getJson(env, 'state')) || {}).stolenSerials || [];
     const items = (await listSubmissions(env)).filter((s) => s.status === 'approved' && !(s.serial && stolen.includes(s.serial)));
     const verified = await approvedSellerEmails(env);
     return json({ listings: items.map((s) => publicItem(s, verified.has(s.email))) });
@@ -98,7 +100,7 @@ export async function reviewSubmission(env, id, decision) {
   if (!found) return 'İlan başvurusu bulunamadı.';
   if (!['approve', 'reject'].includes(decision)) return 'Karar geçersiz.';
   if (decision === 'approve') {
-    const stolen = ((await env.MODERATION.get('state', 'json')) || {}).stolenSerials || [];
+    const stolen = ((await getJson(env, 'state')) || {}).stolenSerials || [];
     if (found.serial && stolen.includes(found.serial)) return 'Seri numarası çalıntı sicilinde; onaylanamaz.';
   }
   found.status = decision === 'approve' ? 'approved' : 'rejected';

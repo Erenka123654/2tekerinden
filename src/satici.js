@@ -2,6 +2,8 @@
 // Şifreler PBKDF2-SHA256 ile özetlenir; oturum anahtarı yalnızca özet halinde saklanır.
 import { readJson } from './util.js';
 
+import { getJson, putJson } from './vault.js';
+
 const KEY = 'sellerApps';
 const MAX_RECORDS = 1000;
 const MAX_PENDING = 200;
@@ -15,9 +17,9 @@ const LOCK_SECONDS = 15 * 60;
 const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...extra } });
 
 export async function listSellerApps(env) {
-  return (await env.MODERATION.get(KEY, 'json'))?.list || [];
+  return (await getJson(env, KEY))?.list || [];
 }
-const save = (env, list) => env.MODERATION.put(KEY, JSON.stringify({ list }));
+const save = (env, list) => putJson(env, KEY, { list });
 
 // Moderatör ekranına ve dışarıya şifre bilgisi asla gitmez.
 export const publicApp = ({ pw, ...rest }) => rest;
@@ -70,7 +72,8 @@ function readCookie(request) {
 export async function sellerFromRequest(request, env) {
   const token = readCookie(request);
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
-  const session = await env.MODERATION.get(await sessionKey(token), 'json');
+  // Çözülemeyen oturum kaydı (anahtar değişimi) = oturum yok; kullanıcı yeniden giriş yapar.
+  const session = await getJson(env, await sessionKey(token)).catch(() => null);
   if (!session || !(session.exp > Date.now())) return null;
   const found = (await listSellerApps(env)).find((s) => s.email === session.email && s.status === 'approved');
   // Şifre değişince / sıfırlanınca eski oturumlar geçersiz olur.
@@ -152,7 +155,7 @@ async function login(request, env) {
 async function startSession(env, email) {
   const token = b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
   const now = Date.now();
-  await env.MODERATION.put(await sessionKey(token), JSON.stringify({ email, iat: now, exp: now + SESSION_SECONDS * 1000 }), { expirationTtl: SESSION_SECONDS });
+  await putJson(env, await sessionKey(token), { email, iat: now, exp: now + SESSION_SECONDS * 1000 }, { expirationTtl: SESSION_SECONDS });
   return token;
 }
 
