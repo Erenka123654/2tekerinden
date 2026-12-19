@@ -295,6 +295,7 @@ function applyLanguage() {
   document.getElementById('tabSale').textContent = t.tabs.sale;
   document.getElementById('tabRent').textContent = t.tabs.rent;
   document.getElementById('tabService').textContent = t.tabs.service;
+  document.getElementById('tabPart').textContent = t.tabs.part || (state.lang === 'TR' ? 'Yedek Parça' : 'Spare Parts');
   document.getElementById('tabEvents').textContent = t.tabs.events;
   document.getElementById('tabFrame').textContent = t.tabs.frame;
   document.getElementById('tabSos').textContent = t.tabs.sos;
@@ -308,7 +309,7 @@ function renderListings() {
   const grid = document.getElementById('listingsGrid');
   const filtered = state.listings.filter((item) => {
     if (item.status !== 'active') return false;
-    if (['sale', 'rent', 'service'].includes(state.activeTab) && item.type !== state.activeTab) return false;
+    if (['sale', 'rent', 'service', 'part'].includes(state.activeTab) && item.type !== state.activeTab) return false;
     if (state.city && item.city !== state.city) return false;
     if (state.search) {
       const q = state.search.toLowerCase();
@@ -333,8 +334,8 @@ function renderListings() {
   }
 
   grid.innerHTML = pageItems.map((item) => {
-    const visClass = item.type === 'rent' ? 'vis-rent' : item.type === 'service' ? 'vis-service' : 'vis-sale';
-    const typeLabel = item.type === 'rent' ? 'Kiralık' : item.type === 'service' ? 'Servis & Bikefit' : 'Satılık';
+    const visClass = item.type === 'rent' ? 'vis-rent' : item.type === 'service' || item.type === 'part' ? 'vis-service' : 'vis-sale';
+    const typeLabel = item.type === 'rent' ? 'Kiralık' : item.type === 'service' ? 'Servis & Bikefit' : item.type === 'part' ? 'Yedek Parça' : 'Satılık';
     return `
       <article class="card">
         <div style="display:grid;gap:10px;">
@@ -350,6 +351,7 @@ function renderListings() {
             ${item.verified === false ? '' : '<span class="tag tag-sage">🛡️ Onaylı Satıcı</span>'}
             ${item.founder ? '<span class="tag tag-peach">🏅 Kurucu Üye</span>' : ''}
             ${item.weightKg ? `<span class="tag tag-sky">⚖️ ${Number(item.weightKg)} kg</span>` : ''}
+            ${uyumBadges(item)}
           </div>
 
           <h3 class="card-title">${escapeHtml(item.title)}</h3>
@@ -434,7 +436,7 @@ function renderAll() {
     b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
   });
 
-  const isListingsTab = ['all', 'sale', 'rent', 'service'].includes(state.activeTab);
+  const isListingsTab = ['all', 'sale', 'rent', 'service', 'part'].includes(state.activeTab);
   document.getElementById('listingFilters').classList.toggle('hidden', !isListingsTab);
   document.getElementById('listingsGrid').classList.toggle('hidden', !isListingsTab);
   document.getElementById('paginationBar').classList.toggle('hidden', !isListingsTab);
@@ -547,6 +549,8 @@ function openListingDetail(id) {
     });
   }
 
+  body.insertAdjacentHTML('afterbegin', uyumDetail(item));
+  uyumBindDetail();
   document.getElementById('detailModal').classList.add('open');
 }
 
@@ -896,6 +900,7 @@ document.getElementById('btnOpenNewListing').addEventListener('click', () => {
     return document.getElementById('loginModal').classList.add('open');
   }
   document.getElementById('nlWho').textContent = `Satıcı: ${sellerName}. İlk 3 ay ücretsiz lansman kapsamında kotanızdan düşülmez.`;
+  uyumRenderNewListing();
   document.getElementById('newListingModal').classList.add('open');
 });
 document.getElementById('btnSubmitListing').addEventListener('click', () => {
@@ -913,12 +918,15 @@ document.getElementById('btnSubmitListing').addEventListener('click', () => {
     return showToast('🚨 Bu kadro seri numarası çalıntı sicilinde olduğu için ilan açılamaz!');
   }
 
+  const payload = uyumListingPayload(type);
+  if (payload.error) return showToast(payload.error);
+
   const button = document.getElementById('btnSubmitListing');
   button.disabled = true;
   fetch(`${window.PAYMENT_API || ''}/api/ilan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, title, price, city, serial, note })
+    body: JSON.stringify({ type, title, price, city, serial, note, ...payload.extra })
   }).then(async (response) => {
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) {
@@ -930,6 +938,7 @@ document.getElementById('btnSubmitListing').addEventListener('click', () => {
     if (!response.ok) return showToast(data.error || 'İlan gönderilemedi.');
     document.getElementById('newListingModal').classList.remove('open');
     ['nlTitle', 'nlPrice', 'nlSerial', 'nlNote'].forEach((id) => { document.getElementById(id).value = ''; });
+    uyumRenderNewListing();
     showToast('İlanınız moderatör onayına gönderildi. Onaylanınca yayınlanır.');
   }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
 });

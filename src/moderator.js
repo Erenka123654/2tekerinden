@@ -3,7 +3,7 @@ import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
 import { getJson, putJson, encryptAll } from './vault.js';
-import { listSubmissions, reviewSubmission, removeSubmission } from './ilan.js';
+import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
 import { readJson } from './util.js';
 
@@ -119,6 +119,10 @@ export async function handleModerator(request, env, nonce = '') {
     }
     if (action?.type === 'approveListing' || action?.type === 'rejectListing') {
       const failed = await reviewSubmission(env, action.id, action.type === 'approveListing' ? 'approve' : 'reject');
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'expertise') {
+      const failed = await updateExpertise(env, action.id, action);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeListing') {

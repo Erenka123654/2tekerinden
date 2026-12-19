@@ -143,7 +143,7 @@ function el(tag, props, ...children) {
   node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
   return node;
 }
-const TYPE = { sale: 'Satılık', rent: 'Kiralık', service: 'Servis' };
+const TYPE = { sale: 'Satılık', rent: 'Kiralık', service: 'Servis', part: 'Yedek Parça' };
 const SUB_STATUS = { pending: ['Onay bekliyor', 'b-warn'], approved: ['Onaylandı', 'b-ok'], rejected: ['Reddedildi', 'b-bad'] };
 const money = (n) => Number(n || 0).toLocaleString('tr-TR') + ' ₺';
 const when = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : ''; };
@@ -246,6 +246,7 @@ function searchBox(placeholder) {
 function subRow(s, compact) {
   const [label, cls] = SUB_STATUS[s.status] || [s.status, 'b-mute'];
   const actions = el('div', { class: 'acts' },
+    (s.type === 'sale' || s.type === 'rent') ? el('button', { class: 'btn sm', type: 'button', text: 'Ekspertiz', onclick: () => editExpertise(s) }) : null,
     s.status !== 'approved' ? el('button', { class: 'btn sm primary', type: 'button', text: 'Onayla', onclick: () => call({ type: 'approveListing', id: s.id }, 'İlan onaylandı.') }) : null,
     s.status === 'pending' ? el('button', { class: 'btn sm danger', type: 'button', text: 'Reddet', onclick: () => confirmBox('İlanı reddet', '"' + s.title + '" başvurusu reddedilecek. Devam edilsin mi?', 'Reddet', () => call({ type: 'rejectListing', id: s.id }, 'İlan reddedildi.'), true) }) : null,
     el('button', { class: 'btn sm danger', type: 'button', text: s.status === 'approved' ? 'Yayından kaldır' : 'Sil', onclick: () => confirmBox(s.status === 'approved' ? 'İlanı yayından kaldır' : 'İlanı sil', '"' + s.title + '" ilanı kalıcı olarak silinecek ve geri alınamaz. Devam edilsin mi?', s.status === 'approved' ? 'Kaldır' : 'Sil', () => call({ type: 'removeListing', id: s.id }, 'İlan kaldırıldı.'), true) }));
@@ -299,6 +300,27 @@ function drawRes(root) {
 function fillRes(body) {
   const rows = data.reservations.filter((r) => (filters.res === 'all' || (filters.res === 'cancelled') === (r.status === 'cancelled')) && matches(filters.q, r.code, r.name, r.email, r.title));
   body.replaceChildren(...(rows.length ? rows.map((r) => resRow(r)) : [empty('Rezervasyon bulunamadı', 'Filtreyi değiştirmeyi deneyin.')]));
+}
+
+function editExpertise(s) {
+  const geo = s.geo || {};
+  const num = (value, placeholder, step) => el('input', { class: 'field', type: 'number', step: step || '1', min: '0', placeholder, value: value ?? '' });
+  const weight = num(s.weightKg, 'Gerçek ağırlık (kg), örn. 7.18', '0.01');
+  const bar = num(geo.handlebarMm, 'Gidon genişliği (mm)');
+  const stem = num(geo.stemMm, 'Gidon boğazı (mm)');
+  const crank = el('select', { class: 'field' }, el('option', { value: '', text: 'Krank boyu (ölçülmedi)' }), ...[165, 167.5, 170, 172.5, 175].map((c) => el('option', { value: String(c), text: c + ' mm' })));
+  crank.value = geo.crankMm ? String(geo.crankMm) : '';
+  const note = el('textarea', { class: 'field', maxlength: '300', placeholder: 'Ekspertiz / bike fit notu' }); note.value = s.expertNote || '';
+  const verified = el('input', { type: 'checkbox' }); verified.checked = Boolean(s.geoVerified);
+  const dlg = $('dlg');
+  $('dlgTitle').textContent = 'Ekspertiz: ' + s.title;
+  $('dlgBody').replaceChildren(el('div', { class: 'form', style: 'padding:0' },
+    el('label', {}, 'Gerçek ağırlık (kg)', weight), el('label', {}, 'Gidon genişliği (mm)', bar), el('label', {}, 'Gidon boğazı (mm)', stem), el('label', {}, 'Krank boyu', crank), el('label', {}, 'Ekspertiz / bike fit notu', note),
+    el('label', {}, el('span', {}, verified, ' Geometri (stack/reach) ölçüldü ve doğrulandı'))));
+  $('dlgFoot').replaceChildren(
+    el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }),
+    el('button', { class: 'btn primary', type: 'button', text: 'Kaydet', onclick: async () => { if (await call({ type: 'expertise', id: s.id, weightKg: weight.value, handlebarMm: bar.value, stemMm: stem.value, crankMm: crank.value, expertNote: note.value, geoVerified: verified.checked }, 'Ekspertiz kaydedildi.')) dlg.close(); } }));
+  dlg.showModal();
 }
 
 function editListing(l) {

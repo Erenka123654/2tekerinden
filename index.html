@@ -106,6 +106,7 @@
       <button type="button" class="tab-btn" data-tab="sale" id="tabSale">Satılık</button>
       <button type="button" class="tab-btn" data-tab="rent" id="tabRent">Kiralık</button>
       <button type="button" class="tab-btn" data-tab="service" id="tabService">Servis &amp; Bikefit</button>
+      <button type="button" class="tab-btn" data-tab="part" id="tabPart">Yedek Parça</button>
       <button type="button" class="tab-btn" data-tab="events" id="tabEvents">Sürüş Grupları &amp; Etkinlikler</button>
       <button type="button" class="tab-btn" data-tab="frame" id="tabFrame">Kadro Seri No Sorgu</button>
       <button type="button" class="tab-btn" data-tab="sos" id="tabSos">Peloton SOS</button>
@@ -124,6 +125,7 @@
         <option value="Muğla">Muğla</option>
       </select>
       <button type="button" class="btn-sky" id="btnResetFilters">Filtreyi Temizle</button>
+      <button type="button" class="btn-peach" id="btnOpenProfile">🎯 Bike Fit &amp; Bisikletim</button>
     </section>
 
     <!-- Listings Grid -->
@@ -297,6 +299,29 @@
     </div>
   </div>
 
+  <!-- BIKE FIT PROFILE MODAL -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🎯 Bike Fit &amp; Bisikletim</h3>
+        <button type="button" class="btn-pill" data-close-modal="profileModal">✕</button>
+      </div>
+      <p class="card-meta">Bilgiler yalnızca bu tarayıcıda saklanır, sunucuya gönderilmez. İlanlarda uyum etiketi ve parça uyumluluğu bu bilgilere göre hesaplanır. Sonuçlar yaklaşıktır; bike fit uzmanının ölçümünün yerine geçmez.</p>
+      <strong>Sürücü</strong>
+      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <input type="number" id="pfHeight" placeholder="Boy (cm)" min="140" max="210" />
+        <input type="number" id="pfInseam" placeholder="İç bacak (cm)" min="60" max="100" />
+        <select id="pfStyle"><option value="race">Yarış</option><option value="endurance">Endurance</option><option value="gravel">Gravel</option></select>
+      </div>
+      <strong>Bisikletim / kadrom (parça uyumluluğu için)</strong>
+      <div id="pfBike"></div>
+      <div class="badge-row">
+        <button type="button" class="btn-primary" id="btnSaveProfile">Kaydet</button>
+        <button type="button" class="btn-pill" id="btnClearProfile">Profili temizle</button>
+      </div>
+    </div>
+  </div>
+
   <!-- NEW LISTING MODAL -->
   <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -311,6 +336,7 @@
           <option value="sale">Satılık</option>
           <option value="rent">Kiralık (Günlük)</option>
           <option value="service">Servis &amp; Bikefit</option>
+          <option value="part">Yedek Parça</option>
         </select>
         <input type="number" id="nlPrice" placeholder="Fiyat (₺)" />
         <select id="nlCity">
@@ -321,6 +347,7 @@
         </select>
       </div>
       <input type="text" id="nlSerial" placeholder="Kadro Seri Numarası (opsiyonel, çalıntı sicili kontrol edilir)" />
+      <div id="nlExtra"></div>
       <textarea id="nlNote" rows="2" maxlength="300" placeholder="Açıklama ve bakım geçmişi"></textarea>
       <p class="card-meta">İlanınız moderatör onayından sonra yayınlanır.</p>
       <button type="button" class="btn-primary" id="btnSubmitListing">Onaya Gönder</button>
@@ -356,7 +383,9 @@
 
   <p class="site-footer"><a href="kvkk.html">KVKK Aydınlatma Metni</a></p>
 
+  <script type="module" src="assets/js/uyum.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/uyum-ui.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/payment.js"></script>
   <script src="assets/js/moderation.js"></script>

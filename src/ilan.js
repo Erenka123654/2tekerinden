@@ -3,6 +3,7 @@ import { readJson } from './util.js';
 import { approvedSellerEmails, sellerFromRequest } from './satici.js';
 
 import { getJson, putJson } from './vault.js';
+import { validateGeometry, validateBike, validatePart, checkAuthenticity } from '../assets/js/uyum.js';
 
 const KEY = 'submissions';
 const MAX_RECORDS = 1000;
@@ -20,7 +21,8 @@ const save = (env, list) => putJson(env, KEY, { list });
 // Vitrine giden alanlar. E-posta ve telefon asla dahil edilmez.
 const publicItem = (s, verified) => ({
   id: s.id, type: s.type, title: s.title, brand: s.title.split(' ')[0], city: s.city, price: s.price,
-  unit: s.type === 'rent' ? '₺ / gün' : '₺', seller: s.seller, serial: s.serial, expertise: s.note, verified
+  unit: s.type === 'rent' ? '₺ / gün' : '₺', seller: s.seller, serial: s.serial, expertise: s.note, verified,
+  weightKg: s.weightKg ?? null, expertNote: s.expertNote || '', geo: s.geo || null, geoVerified: Boolean(s.geoVerified), bike: s.bike || null, part: s.part || null
 });
 
 // Kiralama rezervasyonu için onaylı kiralık ilanı bulur.
@@ -31,7 +33,7 @@ export async function findApprovedRental(env, id) {
 
 function readInput(input) {
   const text = (v, min, max) => { const t = String(v ?? '').trim(); return t.length >= min && t.length <= max ? t : null; };
-  const type = ['sale', 'rent', 'service'].includes(input?.type) ? input.type : null;
+  const type = ['sale', 'rent', 'service', 'part'].includes(input?.type) ? input.type : null;
   const title = text(input?.title, 5, 100);
   const seller = text(input?.seller, 2, 60);
   const note = text(input?.note || 'Açıklama girilmedi.', 1, 300);
@@ -49,7 +51,22 @@ function readInput(input) {
   if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)) return { error: 'E-posta geçersiz.' };
   if (!/^\+?\d{10,14}$/.test(phone)) return { error: 'Telefon geçersiz.' };
   if (!note) return { error: 'Açıklama en fazla 300 karakter olabilir.' };
-  return { value: { type, title, seller, note, email, phone, serial, price, city } };
+
+  // Bike fit geometrisi ve kadro standartları yalnızca bisiklet ilanlarında; parça bilgisi yalnızca parça ilanında.
+  const isBike = type === 'sale' || type === 'rent';
+  const geoResult = isBike ? validateGeometry(input?.geo) : { value: null };
+  if (geoResult.error) return { error: geoResult.error };
+  const bikeResult = isBike ? validateBike(input?.bike) : { value: null };
+  if (bikeResult.error) return { error: bikeResult.error };
+  let part = null;
+  if (type === 'part') {
+    const partResult = validatePart(input?.part);
+    if (partResult.error) return { error: partResult.error };
+    const fake = checkAuthenticity(title, partResult.value.authenticity);
+    if (fake) return { error: fake };
+    part = partResult.value;
+  }
+  return { value: { type, title, seller, note, email, phone, serial, price, city, geo: geoResult.value, bike: bikeResult.value, part } };
 }
 
 async function submit(request, env) {
@@ -115,5 +132,26 @@ export async function removeSubmission(env, id) {
   const next = list.filter((s) => s.id !== String(id));
   if (next.length === list.length) return 'İlan bulunamadı.';
   await save(env, next);
+  return null;
+}
+
+// Moderatör ekspertizi: gerçek ağırlık, not ve sahadan ölçülen gidon/krank/boğaz. Hata metni ya da null döner.
+export async function updateExpertise(env, id, input) {
+  const list = await listSubmissions(env);
+  const found = list.find((s) => s.id === String(id));
+  if (!found) return 'İlan bulunamadı.';
+  if (found.type !== 'sale' && found.type !== 'rent') return 'Ekspertiz yalnızca bisiklet ilanları içindir.';
+  const weightKg = input?.weightKg === '' || input?.weightKg == null ? null : Number(input.weightKg);
+  if (weightKg !== null && !(weightKg > 0 && weightKg < 200)) return 'Ağırlık geçersiz.';
+  const measured = {};
+  for (const key of ['handlebarMm', 'stemMm', 'crankMm']) if (input?.[key] !== '' && input?.[key] != null) measured[key] = input[key];
+  const merged = validateGeometry({ ...(found.geo || {}), ...measured });
+  if (merged.error) return merged.error;
+  found.geo = merged.value;
+  found.weightKg = weightKg;
+  found.expertNote = String(input?.expertNote ?? '').trim().slice(0, 300);
+  found.geoVerified = input?.geoVerified === true && Boolean(found.geo?.stackMm);
+  found.reviewedAt = new Date().toISOString();
+  await save(env, list);
   return null;
 }

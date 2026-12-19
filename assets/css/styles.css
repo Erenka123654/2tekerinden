@@ -669,6 +669,7 @@ input:focus, select:focus, textarea:focus {
 .category-nav .tab-btn[data-tab="sale"]::before    { content: "🏷️"; }
 .category-nav .tab-btn[data-tab="rent"]::before    { content: "📅"; }
 .category-nav .tab-btn[data-tab="service"]::before { content: "🔧"; }
+.category-nav .tab-btn[data-tab="part"]::before    { content: "⚙️"; }
 .category-nav .tab-btn[data-tab="events"]::before  { content: "👥"; }
 .category-nav .tab-btn[data-tab="frame"]::before   { content: "🔍"; }
 .category-nav .tab-btn[data-tab="sos"]::before     { content: "🆘"; }

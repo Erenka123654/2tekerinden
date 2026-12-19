@@ -17,6 +17,9 @@ src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirm
 src/limit.js            IP başına istek sınırı (KV)
 src/vault.js            KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
 src/util.js             boyut sınırlı JSON okuma
+assets/js/uyum.js       Bike Fit skoru ve parça uyumluluğu: doğrulama + hesap (tarayıcı ve Worker ortak)
+assets/js/uyum-ui.js    uyum arayüzü: profil penceresi, kart rozetleri, detay, ilan formu
+schema.sql              D1 hedef şeması (şimdilik Worker'a bağlı değil)
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
 kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
 src/page.js, data.js    konsol arayüzü ve örnek veri
@@ -45,6 +48,14 @@ Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldı
 **Şifreleme:** başvurular, ilanlar, rezervasyonlar, moderasyon durumu ve satıcı oturumları KV'ye AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
 Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifresini unutan satıcı için: moderatör > Satıcılar > **Şifreyi sıfırla**; geçici şifre yalnızca o anda görünür, satıcı girişte yeni şifre belirlemek zorundadır.
+
+## Bike Fit ve Yedek Parça Uyumluluğu
+
+- **Yedek Parça** sekmesi ve `part` ilan türü. Parça türleri: orta göbek, aynakol, fren kaliperi, rotor, kaset, tekerlek, lastik, vites grubu. Orijinallik beyanı (orijinal / yan sanayi) zorunludur; yan sanayi ilan başlığında üretici markasını "orijinalmiş" gibi kullanamaz ("… ile uyumlu" yazılır).
+- **Kadro standartları** (BB, fren montajı, rotor, aks, freehub, vites sayısı, lastik boşluğu, Di2/eTap, direct mount): bisiklet ilanına ya da ziyaretçinin kendi profiline girilir. Parça detayında 5 alan için ✅/⚠️/⛔/❔ sonucu çıkar. Bilgi yoksa "uyar" denmez, "bilinmiyor" denir.
+- **Bike Fit**: ziyaretçi 🎯 *Bike Fit & Bisikletim* düğmesinden boy, iç bacak ve sürüş stilini girer (yalnızca tarayıcıda saklanır, sunucuya gitmez). Geometrisi girilmiş ilanlarda *Tam Uyum / Boğazla Uyarlanabilir / Uyumsuz* etiketi çıkar. Hesap boy ve stile göre kaba oranlara dayanır, standover payı ve krank boyu da kontrol edilir; **yaklaşık**tır, bike fit uzmanının ölçümünün yerine geçmez.
+- **Geometriyi satıcı girer.** Üretici tablosundan otomatik doldurma için `GEOMETRY_CATALOG` (assets/js/uyum.js) hazırdır ama bilerek boştur; doğrulanmamış üretici değeri uydurulmaz. Moderatör > İlan başvuruları > **Ekspertiz** ile gerçek ağırlık, gidon genişliği, boğaz, krank ve not girer; geometriyi doğrularsa ilanda "Moderatör doğruladı" rozeti görünür.
+- Testler: `node test/uyum.test.mjs` (hesap kuralları), `node test/uyum-ilan.test.mjs` (uçtan uca).
 
 ## Canlıya almadan önce eksikler
 

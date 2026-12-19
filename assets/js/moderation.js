@@ -18,7 +18,7 @@
     const approved = await fetch(`${window.PAYMENT_API}/api/ilan/onayli`).then((r) => (r.ok ? r.json() : { listings: [] }));
     approved.listings.forEach((x) => {
       if (state.listings.some((l) => l.id === x.id)) return;
-      state.listings.unshift({ ...x, founder: false, weightKg: null, marketComp: 'Moderatör onaylı ilan', status: x.serial && state.stolenSerials.has(x.serial) ? 'suspended' : 'active', bookings: [] });
+      state.listings.unshift({ ...x, founder: false, weightKg: x.weightKg ?? null, marketComp: 'Moderatör onaylı ilan', status: x.serial && state.stolenSerials.has(x.serial) ? 'suspended' : 'active', bookings: [] });
     });
     renderAll();
   } catch (error) {
