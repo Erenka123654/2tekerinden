@@ -1,5 +1,5 @@
 // Bike Fit ve parça uyumluluğu arayüzü. Hesap ve doğrulama assets/js/uyum.js içindedir.
-// Sürücü ve bisiklet profili yalnızca bu tarayıcının localStorage'ında durur (sunucuya gitmez).
+// Profil bu tarayıcının localStorage'ında durur; kullanıcı onay verirse /api/bikefit ile sunucuya da kaydedilir (fitId = kaydın anahtarı).
 const PROFILE_KEY = '2t_profil_v1';
 const uyumLib = () => globalThis.Uyum || null;
 let uyumProfile = (() => {
@@ -208,6 +208,9 @@ function uyumOpenProfile(section) {
   const U = uyumLib();
   if (!U) return showToast('Uyum modülü yüklenemedi, sayfayı yenileyin.');
   const r = uyumProfile.rider || {};
+  $u('pfName').value = uyumProfile.name || '';
+  $u('pfConsent').checked = Boolean(uyumProfile.fitId);
+  pfSetError('pfName', 'pfNameErr');
   $u('pfHeight').value = r.heightCm ?? '';
   $u('pfInseam').value = r.inseamCm ?? '';
   pfSetError('pfHeight', 'pfHeightErr');
@@ -215,7 +218,7 @@ function uyumOpenProfile(section) {
   $u('pfStyle').innerHTML = segHtml('radio', 'pfStyleOpt', U.STYLES, (k) => k === (r.style || 'race'));
   $u('pfBike').innerHTML = bikeFormHtml('pf', uyumProfile.bike);
   bindBikeForm('pf', $u('pfBike'), pfRenderBikeState);
-  $u('btnClearProfile').hidden = !uyumProfile.rider && !uyumProfile.bike;
+  $u('btnClearProfile').hidden = !uyumProfile.rider && !uyumProfile.bike && !uyumProfile.name && !uyumProfile.fitId;
   pfRenderResult();
   $u('profileModal').classList.add('open');
   pfShowTab(section === 'bike');
@@ -234,7 +237,7 @@ $u('profileModal').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return pfClose();
   if (e.key !== 'Tab') return;
   // Odak pencerenin içinde kalır
-  const items = [...$u('pfForm').querySelectorAll('button, input, select')].filter((el) => el.offsetParent && el.tabIndex >= 0);
+  const items = [...$u('pfForm').querySelectorAll('button, input, select, a[href]')].filter((el) => el.offsetParent && el.tabIndex >= 0);
   const edge = e.shiftKey ? items[0] : items[items.length - 1];
   if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? items[items.length - 1] : items[0]).focus(); }
 });
@@ -244,10 +247,22 @@ for (const [id, err, min, max, text] of [['pfHeight', 'pfHeightErr', 140, 210, '
   $u(id).addEventListener('blur', () => pfSetError(id, err, pfInvalid(id, min, max) ? text : ''));
   $u(id).addEventListener('input', () => { if (!pfInvalid(id, min, max)) pfSetError(id, err); });
 }
-$u('pfForm').addEventListener('submit', (e) => {
+$u('pfName').addEventListener('input', () => pfSetError('pfName', 'pfNameErr'));
+async function pfPost(path, body) {
+  const response = await fetch(`${window.PAYMENT_API || ''}/api/bikefit${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Sunucuya kaydedilemedi.');
+  return data;
+}
+const pfReason = (error) => (error instanceof TypeError ? 'Sunucuya ulaşılamadı.' : error.message);
+$u('pfForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const U = uyumLib();
   if (!U) return;
+  const name = $u('pfName').value.trim();
+  const consent = $u('pfConsent').checked;
+  pfSetError('pfName', 'pfNameErr', consent && name.length < 2 ? 'Kaydetmek için adınızı ve soyadınızı girin.' : '');
+  if (consent && name.length < 2) { pfShowTab(false); $u('pfName').focus(); return; }
   const height = $u('pfHeight').value;
   const inseam = $u('pfInseam').value;
   const badHeight = pfInvalid('pfHeight', 140, 210);
@@ -268,13 +283,32 @@ $u('pfForm').addEventListener('submit', (e) => {
   if (badTire) { pfShowTab(true); $u(tire).focus(); return; }
   const bikeRes = U.validateBike(readBikeForm('pf'));
   if (bikeRes.error) return showToast(bikeRes.error);
-  uyumProfile = { rider, bike: bikeRes.value };
+  const bike = bikeRes.value;
+  if (consent && !rider && !bike) return showToast('Ölçülerinizi veya bisiklet bilgilerinizi girin.');
+  let fitId = uyumProfile.fitId;
+  uyumProfile = { rider, bike, name, fitId };
+  uyumSaveProfile(); // sunucu yanıt vermese de bu tarayıcıda kalır
+  renderAll();
+  const button = $u('btnSaveProfile');
+  button.disabled = true;
+  try {
+    if (consent) fitId = (await pfPost('', { id: fitId, name, rider, bike, consent: true })).id;
+    else if (fitId) { await pfPost('/sil', { id: fitId }); fitId = undefined; } // onay geri alındı
+  } catch (error) {
+    showToast(`${pfReason(error)} ${consent ? 'Bilgiler şimdilik yalnızca bu tarayıcıda.' : 'Sunucudaki kayıt silinemedi, tekrar deneyin.'}`);
+    return;
+  } finally {
+    button.disabled = false;
+  }
+  uyumProfile = { rider, bike, name, fitId };
   uyumSaveProfile();
   pfClose();
-  showToast(rider || bikeRes.value ? 'Profil kaydedildi. Uyum etiketleri güncellendi.' : 'Profil boş kaydedildi.');
-  renderAll();
+  showToast(consent ? 'Bilgileriniz kaydedildi. Uyum etiketleri güncellendi.' : 'Profil yalnızca bu tarayıcıya kaydedildi.');
 });
-$u('btnClearProfile').addEventListener('click', () => {
+$u('btnClearProfile').addEventListener('click', async () => {
+  if (uyumProfile.fitId) {
+    try { await pfPost('/sil', { id: uyumProfile.fitId }); } catch (error) { showToast(`${pfReason(error)} Kayıt silinemedi, tekrar deneyin.`); return; }
+  }
   uyumProfile = { rider: null, bike: null };
   uyumSaveProfile();
   pfClose();

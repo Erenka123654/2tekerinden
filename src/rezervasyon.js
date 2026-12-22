@@ -1,6 +1,7 @@
 // Kiralama rezervasyonları. Kayıtlar KV'de tek anahtarda tutulur.
 import { CATALOG } from './odeme.js';
 import { findApprovedRental } from './ilan.js';
+import { fitRefFor } from './bikefit.js';
 import { readJson } from './util.js';
 
 import { getJson, putJson } from './vault.js';
@@ -87,10 +88,11 @@ async function create(request, env) {
   if (mine.length >= MAX_ACTIVE_PER_EMAIL) return json({ error: `Bir e-posta ile en fazla ${MAX_ACTIVE_PER_EMAIL} aktif rezervasyon yapılabilir.` }, 429);
   if (list.length >= MAX_RECORDS) return json({ error: 'Rezervasyon şu an alınamıyor.' }, 503);
 
+  const fitRef = await fitRefFor(env, input.fitId).catch(() => null); // profil sorunu rezervasyonu engellemez
   const reservation = {
     code: makeCode(), listingId: input.listingId, title: item.name, start, end, days,
     total: item.price * days, name: person.name, email: person.email, phone: person.phone,
-    status: 'confirmed', createdAt: new Date().toISOString()
+    status: 'confirmed', createdAt: new Date().toISOString(), ...(fitRef ? { fitRef } : {})
   };
   await save(env, [...list, reservation]);
   return json(reservation, 201);

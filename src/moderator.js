@@ -2,6 +2,7 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
+import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
@@ -94,7 +95,14 @@ function apply(state, action) {
 
 const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
-const fullView = async (env, state) => ({ ...view(state), reservations: (await listReservations(env)).slice().reverse().slice(0, 200), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
+async function reservationsWithFits(env) {
+  const reservations = (await listReservations(env)).slice().reverse().slice(0, 200);
+  const linked = new Set(reservations.map((r) => r.fitRef).filter(Boolean));
+  const all = (await listFits(env)).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // Son 200 kayıt + listedeki rezervasyonlara bağlı olanlar
+  return { reservations, fits: all.filter((f, i) => i < 200 || linked.has(f.ref)).map(fitView) };
+}
+const fullView = async (env, state) => ({ ...view(state), ...(await reservationsWithFits(env)), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {
@@ -115,6 +123,10 @@ export async function handleModerator(request, env, nonce = '') {
     const state = await load(env);
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'removeFit') {
+      const failed = await removeFit(env, action.ref);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'approveListing' || action?.type === 'rejectListing') {

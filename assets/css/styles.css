@@ -734,7 +734,10 @@ body { padding-bottom: 76px; }
 .pf-tabs span { margin-left: 4px; font-weight: 500; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px; }
 .pf-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--border); }
-.pf-foot p { margin: 0 auto 0 0; font-size: 13px; color: var(--muted); }
+.pf-consent { display: flex; gap: 10px; align-items: flex-start; flex: 1 1 0; margin-right: 10px; font-size: 13px; line-height: 1.45; color: var(--muted); cursor: pointer; }
+.pf-consent input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; padding: 0; accent-color: var(--accent); }
+.pf-consent a { color: var(--accent-text); }
+.pf-field input[type="text"] { min-height: 44px; font-size: 16px; }
 .pf-foot .btn-primary { min-height: 42px; padding-inline: 26px; }
 .pf-clear { min-height: 42px; padding: 0 12px; background: none; color: var(--danger-text); font-size: 14px; }
 .pf-clear:hover { background: var(--danger-soft); }
@@ -792,6 +795,6 @@ body { padding-bottom: 76px; }
   .pf-body { padding: 18px 16px; }
   .pf-rider { grid-template-columns: minmax(0, 1fr); }
   .pf-foot { flex-wrap: wrap; padding: 12px 16px; }
-  .pf-foot p { flex: 1 0 100%; }
+  .pf-consent { flex: 1 0 100%; margin-right: 0; }
   .pf-foot .btn-primary { flex: 1 1 auto; }
 }

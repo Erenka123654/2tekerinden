@@ -488,6 +488,10 @@ function openListingDetail(id) {
       document.getElementById('bookedList').innerHTML = ranges.map((r) => `<li>${escapeHtml(r.start)} → ${escapeHtml(r.end)} (Dolu)</li>`).join('') || '<li>Henüz dolu tarih yok</li>';
     };
     renderBooked(item.bookings || []);
+    if (uyumProfile.fitId) {
+      document.getElementById('rentName').value = uyumProfile.name || '';
+      document.getElementById('rentFeedback').textContent += ' Kayıtlı Bike Fit ölçüleriniz de rezervasyona eklenir.';
+    }
     fetch(`${window.PAYMENT_API || ''}/api/rezervasyon/musaitlik?listingId=${encodeURIComponent(id)}`)
       .then((r) => r.json()).then((d) => { if (Array.isArray(d.booked)) renderBooked(d.booked); }).catch(() => {});
 
@@ -509,7 +513,8 @@ function openListingDetail(id) {
             listingId: id, start: s, end: e,
             name: document.getElementById('rentName').value,
             email: document.getElementById('rentEmail').value,
-            phone: document.getElementById('rentPhone').value
+            phone: document.getElementById('rentPhone').value,
+            fitId: uyumProfile.fitId
           })
         });
         const data = await response.json();

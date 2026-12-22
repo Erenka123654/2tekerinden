@@ -56,7 +56,7 @@ export async function putJson(env, key, value, options) {
 export async function encryptAll(env) {
   if (!env.DATA_KEY) return 0;
   let done = 0;
-  for (const key of ['sellerApps', 'submissions', 'reservations', 'state']) {
+  for (const key of ['sellerApps', 'submissions', 'reservations', 'fits', 'state']) {
     const stored = await env.MODERATION.get(key, 'json');
     if (!stored) continue;
     if (stored.enc !== 1) {

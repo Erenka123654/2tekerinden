@@ -15,6 +15,7 @@ src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
 src/limit.js            IP başına istek sınırı (KV)
+src/bikefit.js          onaylı Bike Fit kayıtları (/api/bikefit), moderatör > Rezervasyonlar'da görünür
 src/vault.js            KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
 src/util.js             boyut sınırlı JSON okuma
 assets/js/uyum.js       Bike Fit skoru ve parça uyumluluğu: doğrulama + hesap (tarayıcı ve Worker ortak)
