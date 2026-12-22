@@ -2,7 +2,7 @@
 // Hesaplar YAKLAŞIKTIR; bike fit uzmanının ölçümünün yerine geçmez. Üretici geometri değerleri
 // bu dosyada YOKTUR: geometriyi satıcı girer, moderatör ekspertizle doğrular (geoVerified).
 
-export const STYLES = { race: 'Yarış', endurance: 'Endurance', gravel: 'Gravel' };
+export const STYLES = { race: 'Yarış', endurance: 'Enduro', gravel: 'Gravel' };
 export const BB_SHELLS = { bsa: 'BSA (dişli, 68/73 mm)', t47: 'T47', bb86_92: 'BB86/92 (PressFit)', pf30: 'PF30', bb30: 'BB30' };
 export const SPINDLES = { shimano_24: 'Shimano 24 mm', dub_28_99: 'SRAM DUB 28.99 mm', spindle_30: '30 mm (BB30 / özel)' };
 // Aynakol: bisiklet türü → o türde yaygın ön dişli kombinasyonları
