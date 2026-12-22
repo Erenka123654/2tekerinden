@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { fitScore, checkPart, validateGeometry, validateBike, validatePart, validateRider, checkAuthenticity } from '../assets/js/uyum.js';
+import { fitScore, fitTargets, checkPart, validateGeometry, validateBike, validatePart, validateRider, checkAuthenticity } from '../assets/js/uyum.js';
 
 // ---- Geometri doğrulama ----
 assert.deepEqual(validateGeometry({ frameSize: '54', stackMm: '540', reachMm: 385 }).value, { frameSize: '54', stackMm: 540, reachMm: 385 });
@@ -39,6 +39,18 @@ assert.equal(fitScore(rider, { reachMm: 388, stackMm: 543, crankMm: 170 }).notes
 assert.equal(fitScore(rider, { reachMm: 388, stackMm: 543, crankMm: 175 }).notes.length, 0);
 const short = fitScore({ ...rider, inseamCm: 74 }, { reachMm: 388, stackMm: 543, crankMm: 175 });
 assert.equal(short.notes.length, 1); assert.match(short.notes[0], /160|165/);
+
+// ---- Profil penceresindeki hedefler skorla aynı kaynaktan gelir ----
+const target = fitTargets(rider);
+assert.equal(target.seatHeightMm, 698);                                                      // 790 × 0,883
+assert.equal(target.standoverMaxMm, 770);
+assert.equal(target.crankMm, 170);
+for (const style of ['race', 'endurance', 'gravel']) {
+  const t = fitTargets({ ...rider, style });
+  assert.equal(fitScore({ ...rider, style }, { reachMm: t.reachMm, stackMm: t.stackMm }).score, 100);
+}
+assert.equal(fitTargets(null), null);
+assert.equal(validateBike({ directMount: 'false' }).value.directMount, false);               // "Yok" seçimi bilinmiyor sayılmaz
 
 // ---- Parça doğrulama ----
 assert.ok(validatePart({ kind: 'bb', shell: 'bsa', spindle: 'shimano_24' }).error);              // orijinallik beyanı yok
@@ -84,6 +96,40 @@ assert.equal(status({ kind: 'groupset', electronic: 'mechanical', directMount: t
 assert.equal(status({ kind: 'bb', shell: 'bsa', spindle: 'shimano_24' }, {}).overall, 'unknown');
 assert.equal(status({ kind: 'bb', shell: 'bsa', spindle: 'shimano_24' }, { bb: 'bsa' }).overall, 'unknown');
 assert.equal(checkPart(null, bike).overall, 'unknown');
+
+// ---- Fren tipi ve jant ölçüsü ----
+assert.equal(validateBike({ brakeType: 'rim' }).value.brake, 'rim');
+assert.equal(validateBike({ brake: 'rim' }).value.brakeType, 'rim');                               // eski kayıt
+assert.ok(validateBike({ brakeType: 'hydraulic', brake: 'rim' }).error);
+assert.ok(validateBike({ brakeType: 'x' }).error);
+assert.ok(validateBike({ wheelSize: '29' }).error);
+const wheel = { kind: 'wheel', position: 'front', brakeType: 'disc', axleFront: 'thru_12x100', wheelSize: 'w29' };
+for (const brakeType of ['hydraulic', 'mechanical']) assert.equal(status(wheel, { brakeType, wheelSize: 'w29' }).checks[0].status, 'ok');
+assert.equal(status(wheel, { brakeType: 'rim', brake: 'rim', wheelSize: 'w29' }).overall, 'bad');
+assert.equal(status(wheel, { brakeType: 'hydraulic', wheelSize: 'w29' }).overall, 'warn');         // aks bilinmiyor: "uyar" denmez, uyarılır
+assert.equal(status(wheel, { brakeType: 'hydraulic', wheelSize: 'w275' }).overall, 'bad');
+assert.equal(status({ kind: 'tire', widthMm: 28, wheelSize: 'w26' }, { ...bike, wheelSize: 'w29' }).overall, 'bad');
+assert.equal(status({ kind: 'tire', widthMm: 28, wheelSize: 'w29' }, { ...bike, wheelSize: 'w29' }).overall, 'ok');
+assert.equal(status({ kind: 'tire', widthMm: 28 }, { ...bike, wheelSize: 'w29' }).overall, 'unknown');
+assert.ok(validatePart({ kind: 'tire', authenticity: 'original', widthMm: 28, wheelSize: 'w24' }).error);
+
+// ---- Kaliper bağlantısı ve direct mount profilde sorulmaz: bilinmiyorsa uyarı, "uyar" değil ----
+assert.equal(status({ kind: 'brake', mount: 'flat_mount' }, { brakeType: 'hydraulic' }).overall, 'warn');
+assert.equal(status({ kind: 'brake', mount: 'rim' }, { brakeType: 'hydraulic' }).overall, 'bad');
+assert.equal(status({ kind: 'brake', mount: 'post_mount' }, { brakeType: 'rim', brake: 'rim' }).overall, 'bad');
+assert.equal(status({ kind: 'brake', mount: 'rim' }, { brakeType: 'rim', brake: 'rim' }).overall, 'ok');
+assert.equal(status({ kind: 'brake', mount: 'flat_mount' }, {}).overall, 'unknown');
+assert.equal(status({ kind: 'groupset', electronic: 'mechanical', directMount: true }, { brakeType: 'rim' }).overall, 'warn');
+
+// ---- Aynakol türü ve diş sayısı ----
+assert.deepEqual(validateBike({ crankType: 'road', chainring: '52/36T' }).value, { crankType: 'road', chainring: '52/36T' });
+assert.ok(validateBike({ crankType: 'mtb1', chainring: '52/36T' }).error);                         // tür ile diş uyuşmuyor
+assert.ok(validateBike({ chainring: '99T' }).error);
+const crank = (chainring) => ({ kind: 'crank', spindle: 'shimano_24', chainring });
+assert.equal(status(crank('50/34T'), { ...bike, chainring: '50/34T' }).overall, 'ok');
+assert.equal(status(crank('50/34T'), { ...bike, chainring: '52/36T' }).overall, 'ok');             // ikisi de 2'li
+assert.equal(status(crank('32T'), { ...bike, chainring: '42/32/22T' }).overall, 'warn');           // 3'lü → tekli
+assert.ok(validatePart({ ...crank('99T'), authenticity: 'original' }).error);
 
 // ---- Bisiklet standardı doğrulama ----
 assert.ok(validateBike({ bb: 'uydurma' }).error);

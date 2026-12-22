@@ -300,26 +300,59 @@
   </div>
 
   <!-- BIKE FIT PROFILE MODAL -->
-  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>🎯 Bike Fit &amp; Bisikletim</h3>
-        <button type="button" class="btn-pill" data-close-modal="profileModal">✕</button>
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+    <form class="modal-card pf-card" id="pfForm" novalidate>
+      <header class="pf-head">
+        <div>
+          <h3 id="pfTitle">Bike Fit &amp; Bisikletim</h3>
+          <p>Ölçülerinizi bir kez girin; ilanlarda size ve bisikletinize uyanları gösterelim.</p>
+        </div>
+        <button type="button" class="pf-close" data-close-modal="profileModal" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="pf-tabs" role="tablist" aria-label="Profil bölümleri">
+        <button type="button" role="tab" id="pfTabRider" aria-controls="pfPanelRider" aria-selected="true">Sürücü <span id="pfRiderState"></span></button>
+        <button type="button" role="tab" id="pfTabBike" aria-controls="pfPanelBike" aria-selected="false" tabindex="-1">Bisikletim <span id="pfBikeState"></span></button>
       </div>
-      <p class="card-meta">Bilgiler yalnızca bu tarayıcıda saklanır, sunucuya gönderilmez. İlanlarda uyum etiketi ve parça uyumluluğu bu bilgilere göre hesaplanır. Sonuçlar yaklaşıktır; bike fit uzmanının ölçümünün yerine geçmez.</p>
-      <strong>Sürücü</strong>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
-        <input type="number" id="pfHeight" placeholder="Boy (cm)" min="140" max="210" />
-        <input type="number" id="pfInseam" placeholder="İç bacak (cm)" min="60" max="100" />
-        <select id="pfStyle"><option value="race">Yarış</option><option value="endurance">Endurance</option><option value="gravel">Gravel</option></select>
+
+      <div class="pf-body">
+        <section id="pfPanelRider" role="tabpanel" aria-labelledby="pfTabRider">
+          <div class="pf-rider">
+            <div class="pf-fields">
+              <div class="pf-field">
+                <label for="pfHeight">Boy</label>
+                <div class="pf-unit"><input type="number" inputmode="decimal" step="any" id="pfHeight" min="140" max="210" placeholder="175" aria-describedby="pfHeightErr" /><span>cm</span></div>
+                <p class="pf-error" id="pfHeightErr" hidden></p>
+              </div>
+              <div class="pf-field">
+                <label for="pfInseam">İç bacak</label>
+                <div class="pf-unit"><input type="number" inputmode="decimal" step="any" id="pfInseam" min="60" max="100" placeholder="80" aria-describedby="pfInseamErr pfInseamHelp" /><span>cm</span></div>
+                <p class="pf-error" id="pfInseamErr" hidden></p>
+                <p class="pf-help" id="pfInseamHelp">Çıplak ayakla duvara yaslanın, bir kitabı bacak aranıza sele gibi yerleştirin ve kitabın üst kenarından yere kadar ölçün.</p>
+              </div>
+              <fieldset class="pf-field">
+                <legend>Sürüş stili</legend>
+                <div class="pf-seg" id="pfStyle"></div>
+                <p class="pf-help" id="pfStyleHelp"></p>
+              </fieldset>
+            </div>
+            <div class="pf-result" id="pfResult" aria-live="polite"></div>
+          </div>
+        </section>
+        <section id="pfPanelBike" role="tabpanel" aria-labelledby="pfTabBike" hidden>
+          <p class="pf-intro">Bildiklerinizi seçin, bilmediklerinizi boş bırakın. Boş kalan alanlar parça kontrolünde "bilgi eksik" olarak gösterilir.</p>
+          <div id="pfBike"></div>
+        </section>
       </div>
-      <strong>Bisikletim / kadrom (parça uyumluluğu için)</strong>
-      <div id="pfBike"></div>
-      <div class="badge-row">
-        <button type="button" class="btn-primary" id="btnSaveProfile">Kaydet</button>
-        <button type="button" class="btn-pill" id="btnClearProfile">Profili temizle</button>
-      </div>
-    </div>
+
+      <footer class="pf-foot">
+        <p>Bilgiler yalnızca bu tarayıcıda saklanır.</p>
+        <button type="button" class="pf-clear" id="btnClearProfile">Profili temizle</button>
+        <button type="submit" class="btn-primary" id="btnSaveProfile">Kaydet</button>
+      </footer>
+    </form>
   </div>
 
   <!-- NEW LISTING MODAL -->

@@ -712,3 +712,86 @@ body { padding-bottom: 76px; }
 .legal h2 { font-size: 17px; margin-top: 26px; }
 .legal a, .site-footer a { color: var(--sky); }
 .site-footer { text-align: center; padding: 16px; font-size: 13px; opacity: .85; }
+
+/* ---- Bike Fit & Bisikletim penceresi (alan stilleri yeni ilan formunda da kullanılır) ---- */
+.modal-card.pf-card {
+  max-width: 780px;
+  height: min(690px, 90dvh);
+  padding: 0;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pf-head { display: flex; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; }
+.pf-head h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.pf-head p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.pf-close { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; background: transparent; color: var(--muted); }
+.pf-close:hover { background: var(--surface-alt); color: var(--ink); }
+.pf-tabs { display: flex; gap: 24px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+.pf-tabs button { padding: 10px 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; background: none; color: var(--muted); font-size: 14px; }
+.pf-tabs button[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.pf-tabs span { margin-left: 4px; font-weight: 500; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px; }
+.pf-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--border); }
+.pf-foot p { margin: 0 auto 0 0; font-size: 13px; color: var(--muted); }
+.pf-foot .btn-primary { min-height: 42px; padding-inline: 26px; }
+.pf-clear { min-height: 42px; padding: 0 12px; background: none; color: var(--danger-text); font-size: 14px; }
+.pf-clear:hover { background: var(--danger-soft); }
+.pf-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pf-rider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.pf-fields { display: grid; gap: 20px; }
+.pf-field { border: 0; margin: 0; padding: 0; }
+.pf-field > label, .pf-field > legend { display: block; padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.pf-help { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.pf-error { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--danger-text); }
+.pf-warn { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: 13px; }
+.pf-intro { margin: 0 0 18px; font-size: 14px; color: var(--muted); max-width: 62ch; }
+.pf-field input[type="number"], .pf-field select { min-height: 44px; font-size: 16px; }
+.pf-field [aria-invalid="true"] { border-color: var(--danger); }
+.pf-unit { position: relative; }
+.pf-unit input { padding-right: 46px; appearance: textfield; -moz-appearance: textfield; }
+.pf-unit input::-webkit-inner-spin-button, .pf-unit input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pf-unit input::placeholder { color: var(--muted); opacity: .55; }
+.pf-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--muted); pointer-events: none; }
+
+.pf-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-seg label { position: relative; flex: 1 1 auto; cursor: pointer; }
+.pf-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.pf-seg span { display: grid; place-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); font-size: 14px; font-weight: 500; text-align: center; white-space: nowrap; }
+.pf-seg label:hover span { border-color: var(--accent); }
+.pf-seg input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.pf-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pf-result { padding: 18px; border-radius: var(--radius-lg); background: var(--surface-alt); }
+.pf-result h4 { margin: 0 0 8px; font-size: 14px; }
+.pf-result dl { margin: 10px 0 0; }
+.pf-result dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.pf-result dt { color: var(--muted); }
+.pf-result dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-frame { display: block; width: 100%; }
+.pf-frame g { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pf-frame .w { stroke: #cfc7ba; stroke-width: 3; }
+.pf-frame .f { stroke: var(--ink); stroke-width: 5; }
+.pf-frame .d { stroke: var(--accent); stroke-width: 1.5; }
+.pf-frame .b { fill: var(--accent); stroke: var(--surface-alt); stroke-width: 2; }
+.pf-frame text { font: 700 12px 'Inter', system-ui, sans-serif; fill: var(--accent-text); paint-order: stroke; stroke: var(--surface-alt); stroke-width: 5px; stroke-linejoin: round; }
+
+.pf-group + .pf-group { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.pf-group h4 { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px 24px; align-items: start; }
+.pf-field .pf-help { max-width: 52ch; }
+.pf-wide { grid-column: 1 / -1; }
+#nbBike { padding-top: 12px; }
+
+@media (max-width: 680px) {
+  .modal-card.pf-card { height: 94dvh; max-height: 100%; }
+  .pf-head { padding: 18px 16px 12px; }
+  .pf-tabs { padding: 0 16px; }
+  .pf-body { padding: 18px 16px; }
+  .pf-rider { grid-template-columns: minmax(0, 1fr); }
+  .pf-foot { flex-wrap: wrap; padding: 12px 16px; }
+  .pf-foot p { flex: 1 0 100%; }
+  .pf-foot .btn-primary { flex: 1 1 auto; }
+}
