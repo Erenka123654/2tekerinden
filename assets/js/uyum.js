@@ -5,7 +5,23 @@
 export const STYLES = { race: 'Yarış', endurance: 'Endurance', gravel: 'Gravel' };
 export const BB_SHELLS = { bsa: 'BSA (dişli, 68/73 mm)', t47: 'T47', bb86_92: 'BB86/92 (PressFit)', pf30: 'PF30', bb30: 'BB30' };
 export const SPINDLES = { shimano_24: 'Shimano 24 mm', dub_28_99: 'SRAM DUB 28.99 mm', spindle_30: '30 mm (BB30 / özel)' };
+// Aynakol: bisiklet türü → o türde yaygın ön dişli kombinasyonları
+export const CRANK_TYPES = { road: 'Yol (standart)', road_compact: 'Yol (kompakt)', mtb3: 'Dağ (3’lü)', mtb1: 'Dağ (tekli)', city: 'Şehir / Tur' };
+export const CRANK_USE = {
+  road: 'Yüksek hız, düz yol ve yarış temposu.',
+  road_compact: 'Yokuş ağırlıklı sürüşler ve dayanıklılık.',
+  mtb3: 'Dik arazi tırmanışları ve geniş vites aralığı.',
+  mtb1: 'Basit vites geçişi, zincir atma riski az.',
+  city: 'Yüklü uzun turlar, asfalt ve hafif arazi.'
+};
+export const CHAINRINGS_BY_TYPE = {
+  road: ['53/39T', '52/36T'], road_compact: ['50/34T'], mtb3: ['42/32/22T', '44/32/22T'], mtb1: ['30T', '32T', '34T'], city: ['48/38/28T', '46/30T']
+};
+export const CHAINRINGS = Object.fromEntries(Object.entries(CHAINRINGS_BY_TYPE).flatMap(([type, list]) => list.map((c) => [c, `${c} · ${CRANK_TYPES[type]}`])));
 export const BRAKES = { flat_mount: 'Flat Mount (disk)', post_mount: 'Post Mount (disk)', rim: 'Jant freni (rim)' };
+export const BRAKE_TYPES = { hydraulic: 'Hidrolik disk fren', mechanical: 'Mekanik disk fren', rim: 'Jant freni' };
+// 29″ ve 700C aynı jant çapıdır (ETRTO 622).
+export const WHEEL_SIZES = { w29: '29″ / 700C', w275: '27,5″', w26: '26″' };
 export const ROTORS = [140, 160, 180];
 export const AXLES_FRONT = { thru_12x100: 'Thru-Axle 12×100', qr_100: 'QR 100 mm' };
 export const AXLES_REAR = { thru_12x142: 'Thru-Axle 12×142', qr_130: 'QR 130 mm' };
@@ -67,10 +83,15 @@ export function validateBike(raw) {
     out[key] = raw[key];
     return null;
   };
-  for (const [key, table] of [['bb', BB_SHELLS], ['crankSpindle', SPINDLES], ['brake', BRAKES], ['axleFront', AXLES_FRONT], ['axleRear', AXLES_REAR], ['freehub', FREEHUBS]]) {
+  for (const [key, table] of [['bb', BB_SHELLS], ['crankSpindle', SPINDLES], ['brake', BRAKES], ['brakeType', BRAKE_TYPES], ['wheelSize', WHEEL_SIZES], ['crankType', CRANK_TYPES], ['chainring', CHAINRINGS], ['axleFront', AXLES_FRONT], ['axleRear', AXLES_REAR], ['freehub', FREEHUBS]]) {
     const error = pick(key, table);
     if (error) return { error };
   }
+  if (out.chainring && out.crankType && !CHAINRINGS_BY_TYPE[out.crankType].includes(out.chainring)) return { error: 'Aynakol diş sayısı seçilen türe ait değil.' };
+  // Fren tipi ile kaliper bağlantısı çelişemez; jant freni tek başına iki alanı da belirler.
+  if (out.brakeType === 'rim') out.brake = 'rim';
+  else if (out.brakeType && out.brake === 'rim') return { error: 'Disk frenli kadroda bağlantı "jant freni" olamaz.' };
+  else if (out.brake === 'rim') out.brakeType = 'rim';
   if (has(raw.maxRotorMm)) { const n = Number(raw.maxRotorMm); if (!ROTORS.includes(n)) return { error: 'maxRotorMm geçersiz.' }; out.maxRotorMm = n; }
   if (has(raw.speeds)) { const n = Number(raw.speeds); if (!SPEEDS.includes(n)) return { error: 'Vites sayısı 10, 11 ya da 12 olmalı.' }; out.speeds = n; }
   if (has(raw.tireClearanceMm)) { const n = Number(raw.tireClearanceMm); if (!(n >= 23 && n <= 70)) return { error: 'Lastik boşluğu 23–70 mm olmalı.' }; out.tireClearanceMm = n; }
@@ -93,7 +114,7 @@ export function validatePart(raw) {
   let error = null;
   switch (raw.kind) {
     case 'bb': error = need('shell', BB_SHELLS, 'Kadro (BB kovanı) standardı') || need('spindle', SPINDLES, 'Mil standardı'); break;
-    case 'crank': error = need('spindle', SPINDLES, 'Mil standardı'); if (!error && has(raw.crankMm)) error = needNum('crankMm', CRANKS, 'Krank boyu'); break;
+    case 'crank': error = need('spindle', SPINDLES, 'Mil standardı'); if (!error && has(raw.crankMm)) error = needNum('crankMm', CRANKS, 'Krank boyu'); if (!error && has(raw.chainring)) error = need('chainring', CHAINRINGS, 'Diş sayısı'); break;
     case 'brake': error = need('mount', BRAKES, 'Montaj tipi'); break;
     case 'rotor': error = needNum('rotorMm', ROTORS, 'Rotor çapı'); break;
     case 'cassette': error = need('freehub', FREEHUBS, 'Freehub') || needNum('speeds', SPEEDS, 'Vites sayısı'); break;
@@ -102,11 +123,12 @@ export function validatePart(raw) {
       out.position = raw.position;
       if (!['disc', 'rim'].includes(raw.brakeType)) { error = 'Disk / jant freni seçin.'; break; }
       out.brakeType = raw.brakeType;
+      if (has(raw.wheelSize)) error = need('wheelSize', WHEEL_SIZES, 'Jant ölçüsü');
       if (raw.position !== 'rear') error = error || need('axleFront', AXLES_FRONT, 'Ön aks');
       if (!error && raw.position !== 'front') error = need('axleRear', AXLES_REAR, 'Arka aks') || need('freehub', FREEHUBS, 'Freehub');
       break;
     }
-    case 'tire': { const n = Number(raw.widthMm); if (!(n >= 23 && n <= 70)) error = 'Lastik genişliği 23–70 mm olmalı.'; else out.widthMm = n; break; }
+    case 'tire': { const n = Number(raw.widthMm); if (!(n >= 23 && n <= 70)) error = 'Lastik genişliği 23–70 mm olmalı.'; else out.widthMm = n; if (!error && has(raw.wheelSize)) error = need('wheelSize', WHEEL_SIZES, 'Jant ölçüsü'); break; }
     case 'groupset': error = need('electronic', ELECTRONIC, 'Vites tipi'); if (!error && has(raw.speeds)) error = needNum('speeds', SPEEDS, 'Vites sayısı'); if (!error) out.directMount = raw.directMount === true || raw.directMount === 'true'; break;
     default: error = 'Parça türü geçersiz.';
   }
@@ -137,18 +159,32 @@ export function validateRider(raw) {
 // Hedefler boy ve stile göre kaba oranlardır (yol bisikleti için tipik reach/stack ≈ boy × 2.215 / 3.10).
 const STYLE_OFFSET = { race: { reach: 0, stack: 0 }, endurance: { reach: -10, stack: 25 }, gravel: { reach: -5, stack: 30 } };
 
+// Sürücü ölçülerinden yaklaşık hedefler. Skor da profil penceresindeki öneri de buradan hesaplanır.
+// Sele yüksekliği (orta göbek merkezi → sele üstü): iç bacak × 0,883 (LeMond yöntemi).
+export function fitTargets(rider) {
+  if (!rider) return null;
+  const off = STYLE_OFFSET[rider.style] || STYLE_OFFSET.race;
+  const inseamMm = rider.inseamCm * 10;
+  const crankIdeal = inseamMm * 0.216;
+  return {
+    reachMm: rider.heightCm * 2.215 + off.reach,
+    stackMm: rider.heightCm * 3.10 + off.stack,
+    seatHeightMm: Math.round(inseamMm * 0.883),
+    standoverMaxMm: Math.round(inseamMm - 20),
+    crankIdeal,
+    crankMm: CRANKS.reduce((a, b) => (Math.abs(b - crankIdeal) < Math.abs(a - crankIdeal) ? b : a))
+  };
+}
+
 export function fitScore(rider, geo) {
   if (!rider || !geo || !geo.reachMm || !geo.stackMm) return { label: 'unknown', score: null, text: 'Geometri ya da profil eksik.' };
-  const off = STYLE_OFFSET[rider.style] || STYLE_OFFSET.race;
-  const reachT = rider.heightCm * 2.215 + off.reach;
-  const stackT = rider.heightCm * 3.10 + off.stack;
-  const dr = Math.round(geo.reachMm - reachT);
-  const ds = Math.round(geo.stackMm - stackT);
+  const target = fitTargets(rider);
+  const dr = Math.round(geo.reachMm - target.reachMm);
+  const ds = Math.round(geo.stackMm - target.stackMm);
   const score = Math.max(0, Math.round(100 - Math.abs(dr) - Math.max(0, Math.abs(ds) - 20) * 0.5));
   const notes = [];
   if (geo.crankMm) {
-    const ideal = rider.inseamCm * 10 * 0.216;
-    if (Math.abs(geo.crankMm - ideal) >= 5) notes.push(`Krank ${geo.crankMm} mm; bacak boyunuza göre yaklaşık ${CRANKS.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a))} mm daha uygun olabilir.`);
+    if (Math.abs(geo.crankMm - target.crankIdeal) >= 5) notes.push(`Krank ${geo.crankMm} mm; bacak boyunuza göre yaklaşık ${target.crankMm} mm daha uygun olabilir.`);
   }
   if (geo.standoverMm) {
     const clearance = Math.round(rider.inseamCm * 10 - geo.standoverMm);
@@ -175,6 +211,34 @@ function eq(a, b, okText, badText, unkText) {
   return a === b ? { status: OK, text: okText } : { status: BAD, text: badText };
 }
 
+// Jant ölçüsü: bisiklette girilmişse karşılaştırılır; ilan belirtmemişse "uyar" denmez.
+function sizeCheck(part, b) {
+  if (!has(part.wheelSize) && !has(b.wheelSize)) return null;
+  if (!has(part.wheelSize)) return { status: UNK, text: 'İlanda jant ölçüsü belirtilmemiş; satıcıya sorun.' };
+  return eq(part.wheelSize, b.wheelSize, `${WHEEL_SIZES[part.wheelSize]} ölçüsü uyuyor.`, `Bisikletiniz ${WHEEL_SIZES[b.wheelSize]}; bu parça ${WHEEL_SIZES[part.wheelSize]}.`, 'Jant ölçünüzü girin.');
+}
+// Diş sayısı tek başına "uymaz" yapmaz; ön dişli adedi değişirse vites kolu ve aktarıcı da değişebilir.
+function chainringCheck(mine, theirs) {
+  const count = (c) => c.split('/').length;
+  if (mine === theirs) return { status: OK, text: `${theirs}, mevcut aynakolunuzla aynı.` };
+  if (count(mine) !== count(theirs)) return { status: WARN, text: `Sizinki ${count(mine)} dişlili (${mine}), bu aynakol ${count(theirs)} dişlili (${theirs}); ön vites kolu ve aktarıcı değişimi gerekebilir.` };
+  return { status: OK, text: `Sizinki ${mine}, bu aynakol ${theirs}. Zincir boyu ve varsa ön aktarıcı yeniden ayarlanmalı.` };
+}
+// Kaliper bağlantısı profilde sorulmaz: disk / jant freni ayrımı kesin söylenir, bağlantı tipi için alıcı uyarılır.
+function mountCheck(mount, b) {
+  const type = b.brakeType || b.brake;
+  if (!has(type)) return { status: UNK, text: 'Kadronuzun fren tipini girin.' };
+  if ((mount === 'rim') !== (type === 'rim')) return { status: BAD, text: mount === 'rim' ? 'Bu kaliper jant freni içindir; kadronuz diskli.' : 'Bu kaliper disk freni içindir; kadronuz jant frenli.' };
+  if (mount === 'rim') return { status: OK, text: 'Jant freni uyuyor.' };
+  if (!has(b.brake)) return { status: WARN, text: `Bu kaliper ${BRAKES[mount]} bağlantılıdır; kadronuzun bağlantısının aynı olduğunu satın almadan önce kontrol edin.` };
+  return eq(mount, b.brake, 'Montaj tipi uyuyor.', `Kadro ${BRAKES[b.brake]}; bu kaliper ${BRAKES[mount]}.`, '');
+}
+// Aks profilde sorulmaz: bilinmiyorsa alıcıya neyi kontrol edeceği söylenir.
+function axleCheck(partAxle, bikeAxle, table, okText) {
+  if (!has(bikeAxle)) return { status: WARN, text: `Tekerlek ${table[partAxle]} aks ister; kadronuzun aksının aynı olduğunu satın almadan önce kontrol edin.` };
+  return eq(partAxle, bikeAxle, okText, `Kadro ${table[bikeAxle]}; tekerlek ${table[partAxle]}.`, '');
+}
+
 export function checkPart(part, bike) {
   const checks = [];
   const add = (area, result) => checks.push({ area, ...result });
@@ -190,9 +254,10 @@ export function checkPart(part, bike) {
     }
     case 'crank':
       add('Orta göbek (mil)', eq(part.spindle, b.crankSpindle, 'Mil standardı uyuyor.', `Sizin standardınız ${name(SPINDLES, b.crankSpindle)}; bu aynakol ${name(SPINDLES, part.spindle)}. Uygun BB gerekir.`, 'Mil standardınızı girin.'));
+      if (part.chainring && b.chainring) add('Diş sayısı', chainringCheck(b.chainring, part.chainring));
       break;
     case 'brake':
-      add('Fren & montaj', eq(part.mount, b.brake, 'Montaj tipi uyuyor.', `Kadro ${name(BRAKES, b.brake)}; bu kaliper ${name(BRAKES, part.mount)}.`, 'Kadronuzun fren montajını girin.'));
+      add('Fren & montaj', mountCheck(part.mount, b));
       break;
     case 'rotor':
       if (b.brake === 'rim') add('Fren & montaj', { status: BAD, text: 'Kadronuz jant frenli; disk rotor takılamaz.' });
@@ -205,25 +270,31 @@ export function checkPart(part, bike) {
       break;
     case 'wheel': {
       const wantsDisc = part.brakeType === 'disc';
-      if (!has(b.brake)) add('Fren & montaj', { status: UNK, text: 'Kadronuzun fren tipini girin.' });
-      else add('Fren & montaj', wantsDisc === (b.brake !== 'rim') ? { status: OK, text: wantsDisc ? 'Disk freni uyuyor.' : 'Jant freni uyuyor.' } : { status: BAD, text: wantsDisc ? 'Tekerlek diskli; kadronuz jant frenli.' : 'Tekerlek jant frenli; kadronuz diskli.' });
-      if (part.axleFront) add('Aks (ön)', eq(part.axleFront, b.axleFront, 'Ön aks uyuyor.', `Kadro ${name(AXLES_FRONT, b.axleFront)}; tekerlek ${name(AXLES_FRONT, part.axleFront)}.`, 'Ön aks standardınızı girin.'));
-      if (part.axleRear) add('Aks (arka)', eq(part.axleRear, b.axleRear, 'Arka aks uyuyor.', `Kadro ${name(AXLES_REAR, b.axleRear)}; tekerlek ${name(AXLES_REAR, part.axleRear)}.`, 'Arka aks standardınızı girin.'));
+      const brakeKnown = b.brakeType || b.brake;
+      if (!has(brakeKnown)) add('Fren & montaj', { status: UNK, text: 'Kadronuzun fren tipini girin.' });
+      else add('Fren & montaj', wantsDisc === (brakeKnown !== 'rim') ? { status: OK, text: wantsDisc ? 'Disk freni uyuyor.' : 'Jant freni uyuyor.' } : { status: BAD, text: wantsDisc ? 'Tekerlek diskli; kadronuz jant frenli.' : 'Tekerlek jant frenli; kadronuz diskli.' });
+      if (part.axleFront) add('Aks (ön)', axleCheck(part.axleFront, b.axleFront, AXLES_FRONT, 'Ön aks uyuyor.'));
+      if (part.axleRear) add('Aks (arka)', axleCheck(part.axleRear, b.axleRear, AXLES_REAR, 'Arka aks uyuyor.'));
+      const size = sizeCheck(part, b);
+      if (size) add('Jant ölçüsü', size);
       if (part.freehub) add('Freehub & vites', eq(part.freehub, b.freehub, 'Freehub gövdesi uyuyor.', `Mevcut kasetiniz ${name(FREEHUBS, b.freehub)}; tekerlek ${name(FREEHUBS, part.freehub)} gövdeli (gövde değişimi gerekebilir).`, 'Freehub tipinizi girin.'));
       break;
     }
-    case 'tire':
-      if (!has(b.tireClearanceMm)) add('Aks & lastik boşluğu', { status: UNK, text: 'Kadronuzun azami lastik boşluğunu girin.' });
-      else if (part.widthMm <= b.tireClearanceMm - 4) add('Aks & lastik boşluğu', { status: OK, text: `${part.widthMm} mm lastik, ${b.tireClearanceMm} mm boşluğa rahat sığar.` });
-      else if (part.widthMm <= b.tireClearanceMm) add('Aks & lastik boşluğu', { status: WARN, text: `${part.widthMm} mm lastik sınırda (boşluk ${b.tireClearanceMm} mm); çamurluk/şişme payı kalmaz.` });
-      else add('Aks & lastik boşluğu', { status: BAD, text: `Kadro en fazla ${b.tireClearanceMm} mm alır; bu lastik ${part.widthMm} mm.` });
+    case 'tire': {
+      const size = sizeCheck(part, b);
+      if (size) add('Jant ölçüsü', size);
+      if (!has(b.tireClearanceMm)) add('Lastik boşluğu', { status: UNK, text: 'Kadronuzun azami lastik boşluğunu girin.' });
+      else if (part.widthMm <= b.tireClearanceMm - 4) add('Lastik boşluğu', { status: OK, text: `${part.widthMm} mm lastik, ${b.tireClearanceMm} mm boşluğa rahat sığar.` });
+      else if (part.widthMm <= b.tireClearanceMm) add('Lastik boşluğu', { status: WARN, text: `${part.widthMm} mm lastik sınırda (boşluk ${b.tireClearanceMm} mm); çamurluk/şişme payı kalmaz.` });
+      else add('Lastik boşluğu', { status: BAD, text: `Kadro en fazla ${b.tireClearanceMm} mm alır; bu lastik ${part.widthMm} mm.` });
       break;
+    }
     case 'groupset': {
       const list = Array.isArray(b.electronic) ? b.electronic : [];
       if (!list.length && part.electronic !== 'mechanical') add('Vites grubu & elektronik', { status: UNK, text: 'Kadronuzun desteklediği elektronik grubu girin.' });
       else add('Vites grubu & elektronik', part.electronic === 'mechanical' || list.includes(part.electronic) ? { status: OK, text: `${name(ELECTRONIC, part.electronic)} ile uyumlu.` } : { status: BAD, text: `Kadro ${list.map((e) => name(ELECTRONIC, e)).join(' / ')} için hazır; bu grup ${name(ELECTRONIC, part.electronic)}.` });
       if (has(part.speeds)) add('Vites sayısı', eq(part.speeds, b.speeds, `${part.speeds} vites uyuyor.`, `Mevcut kaset/kol ${b.speeds} vites; bu grup ${part.speeds} vites.`, 'Vites sayınızı girin.'));
-      if (part.directMount) add('Direct mount', b.directMount === true ? { status: OK, text: 'Direct mount kulakçık var.' } : b.directMount === false ? { status: BAD, text: 'Kadroda direct mount kulakçık yok.' } : { status: UNK, text: 'Kadronuzda direct mount olup olmadığını girin.' });
+      if (part.directMount) add('Direct mount', b.directMount === true ? { status: OK, text: 'Direct mount kulakçık var.' } : b.directMount === false ? { status: BAD, text: 'Kadroda direct mount kulakçık yok.' } : { status: WARN, text: 'Bu arka attırıcı direct mount kulakçık ister; kadronuzda olduğunu satın almadan önce kontrol edin.' });
       break;
     }
     default: break;
@@ -245,14 +316,16 @@ export const PART_SUMMARY = (part) => {
   if (part.speeds) bits.push(`${part.speeds} vites`);
   if (part.axleFront) bits.push(t(AXLES_FRONT, part.axleFront));
   if (part.axleRear) bits.push(t(AXLES_REAR, part.axleRear));
+  if (part.wheelSize) bits.push(t(WHEEL_SIZES, part.wheelSize));
   if (part.widthMm) bits.push(`${part.widthMm} mm lastik`);
   if (part.electronic) bits.push(t(ELECTRONIC, part.electronic));
   if (part.directMount) bits.push('Direct mount');
+  if (part.chainring) bits.push(part.chainring);
   if (part.crankMm) bits.push(`${part.crankMm} mm krank`);
   return bits.join(' · ');
 };
 
 globalThis.Uyum = {
-  STYLES, BB_SHELLS, SPINDLES, BRAKES, ROTORS, AXLES_FRONT, AXLES_REAR, FREEHUBS, SPEEDS, ELECTRONIC, CRANKS, PART_KINDS, AUTHENTICITY,
-  lookupGeometry, validateGeometry, validateBike, validatePart, validateRider, checkAuthenticity, fitScore, checkPart, PART_SUMMARY
+  STYLES, BB_SHELLS, SPINDLES, BRAKES, BRAKE_TYPES, WHEEL_SIZES, CRANK_TYPES, CRANK_USE, CHAINRINGS_BY_TYPE, CHAINRINGS, ROTORS, AXLES_FRONT, AXLES_REAR, FREEHUBS, SPEEDS, ELECTRONIC, CRANKS, PART_KINDS, AUTHENTICITY,
+  lookupGeometry, validateGeometry, validateBike, validatePart, validateRider, checkAuthenticity, fitTargets, fitScore, checkPart, PART_SUMMARY
 };
