@@ -61,6 +61,11 @@ textarea.field{resize:vertical;min-height:70px}
 .row .m a{color:var(--info);text-decoration:none}
 .row .m a:hover{text-decoration:underline}
 .row .n{font-size:13px;margin-top:4px;color:var(--ink)}
+.fit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin:8px 0 0}
+.fit dt{color:var(--muted);font-size:12px}
+.fit dd{margin:0;font-size:13px;font-weight:600}
+.fitbox{margin-top:8px}
+.fitbox summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
 .b-warn{background:var(--warn-soft);color:var(--warn)}.b-ok{background:var(--ok-soft);color:var(--ok)}.b-bad{background:var(--danger-soft);color:var(--danger)}.b-info{background:var(--info-soft);color:var(--info)}.b-mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
@@ -160,7 +165,7 @@ const filters = { subs: 'pending', res: 'confirmed', sel: 'pending', q: '' };
 const VIEWS = {
   overview: ['Genel Bakış', 'Bekleyen işler ve platformun anlık durumu.'],
   subs: ['İlan Başvuruları', 'Kullanıcıların gönderdiği ilanları inceleyip onaylayın veya reddedin.'],
-  res: ['Rezervasyonlar', 'Kiralama rezervasyonlarını görüntüleyin ve gerekirse iptal edin.'],
+  res: ['Rezervasyonlar', 'Kiralama rezervasyonları ve müşterilerin kaydettiği Bike Fit ölçüleri.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
   sellers: ['Satıcılar', 'Satıcı başvurularını inceleyin; onaylanan satıcıların ilanları Onaylı Satıcı rozeti alır.']
@@ -257,12 +262,24 @@ function subRow(s, compact) {
     compact ? null : el('div', { class: 'm' }, el('span', { text: s.seller }), safeMail(s.email), safeTel(s.phone))), actions);
 }
 
+const fitList = (f) => el('dl', { class: 'fit' }, f.rows.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
+function fitRow(f) {
+  const linked = data.reservations.filter((r) => r.fitRef === f.ref);
+  return el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't', text: f.name }),
+    el('div', { class: 'm' }, el('span', { text: 'Güncelleme: ' + when(f.updatedAt) }), el('span', { text: linked.length ? 'Rezervasyon: ' + linked.map((r) => r.code).join(', ') : 'Rezervasyonu yok' })),
+    fitList(f)),
+    el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Bike Fit kaydını sil', f.name + ' adlı kişinin ölçüleri kalıcı olarak silinecek ve geri alınamaz.', 'Sil', () => call({ type: 'removeFit', ref: f.ref }, 'Bike Fit kaydı silindi.'), true) })));
+}
+
 function resRow(r, compact) {
+  const fit = compact || !r.fitRef ? null : (data.fits || []).find((f) => f.ref === r.fitRef);
   const cancelled = r.status === 'cancelled';
   return el('div', { class: 'row' }, el('div', {},
     el('div', { class: 't' }, r.title, badge(cancelled ? 'İptal' : 'Onaylı', cancelled ? 'b-mute' : 'b-ok')),
     el('div', { class: 'm' }, el('span', { text: day(r.start) + ' → ' + day(r.end) }), el('span', { text: money(r.total) }), el('span', { text: 'Kod: ' + r.code })),
-    compact ? null : el('div', { class: 'm' }, el('span', { text: r.name }), safeMail(r.email), safeTel(r.phone))),
+    compact ? null : el('div', { class: 'm' }, el('span', { text: r.name }), safeMail(r.email), safeTel(r.phone)),
+    fit ? el('details', { class: 'fitbox' }, el('summary', { text: 'Bike Fit ölçüleri (' + fit.name + ')' }), fitList(fit)) : null),
     el('div', { class: 'acts' }, cancelled ? null : el('button', { class: 'btn sm danger', type: 'button', text: 'İptal et', onclick: () => confirmBox('Rezervasyonu iptal et', r.code + ' kodlu rezervasyon iptal edilecek ve tarihler tekrar müsait olacak.', 'İptal et', () => call({ type: 'cancelReservation', code: r.code }, 'Rezervasyon iptal edildi.'), true) })));
 }
 
@@ -295,11 +312,13 @@ function fillSubs(body) {
 function drawRes(root) {
   const all = data.reservations;
   root.append(el('div', { class: 'toolbar' }, chipsRow('res', [['confirmed', 'Aktif (' + counts().activeRes + ')'], ['cancelled', 'İptal (' + (all.length - counts().activeRes) + ')'], ['all', 'Tümü (' + all.length + ')']]), searchBox('Kod, ad veya ilan ara')));
-  const body = el('section', { class: 'card', id: 'body' }); root.append(body); fillRes(body);
+  const body = el('section', { class: 'card', id: 'body' }); root.append(body, el('section', { class: 'card', id: 'fits' })); fillRes(body);
 }
 function fillRes(body) {
   const rows = data.reservations.filter((r) => (filters.res === 'all' || (filters.res === 'cancelled') === (r.status === 'cancelled')) && matches(filters.q, r.code, r.name, r.email, r.title));
   body.replaceChildren(...(rows.length ? rows.map((r) => resRow(r)) : [empty('Rezervasyon bulunamadı', 'Filtreyi değiştirmeyi deneyin.')]));
+  const fits = (data.fits || []).filter((f) => matches(filters.q, f.name, ...data.reservations.filter((r) => r.fitRef === f.ref).map((r) => r.code)));
+  $('fits').replaceChildren(el('h2', { text: 'Bike Fit kayıtları (' + fits.length + ')' }), ...(fits.length ? fits.map(fitRow) : [empty('Bike Fit kaydı yok', 'Müşteriler ölçülerini onay vererek kaydettiğinde burada görünür.')]));
 }
 
 function editExpertise(s) {

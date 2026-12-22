@@ -19,7 +19,7 @@ const everything = [];
 const seen = async (res) => { everything.push(await res.clone().text()); return res; };
 
 const goodApp = { name: 'Ali Veli', shop: 'Veli Bisiklet', city: 'İzmir', email: 'ali@example.com', phone: '+905000000000', about: 'On yıldır bisiklet satıyorum.', password: 'cok-gizli-sifre-1', adult: true, consent: true };
-const POSTS = ['/api/satici', '/api/satici/giris', '/api/satici/sifre', '/api/satici/cikis', '/api/ilan', '/api/rezervasyon', '/api/rezervasyon/iptal'];
+const POSTS = ['/api/satici', '/api/satici/giris', '/api/satici/sifre', '/api/satici/cikis', '/api/ilan', '/api/rezervasyon', '/api/rezervasyon/iptal', '/api/bikefit', '/api/bikefit/sil'];
 
 // 1) Bozuk, devasa ve tuhaf gövdeler: asla 5xx, asla çökme
 const weird = ['', '{', 'null', '[]', '"x"', '123', '{"a":'.repeat(2000), JSON.stringify({ x: 'A'.repeat(200_000) }), '\u0000\u0001', JSON.stringify({ email: ['a'], password: { $ne: 1 } }), JSON.stringify({ __proto__: { admin: true }, constructor: { prototype: { admin: true } } })];

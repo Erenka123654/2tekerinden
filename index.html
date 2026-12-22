@@ -322,6 +322,11 @@
           <div class="pf-rider">
             <div class="pf-fields">
               <div class="pf-field">
+                <label for="pfName">Ad soyad</label>
+                <input type="text" id="pfName" autocomplete="name" maxlength="60" aria-describedby="pfNameErr" />
+                <p class="pf-error" id="pfNameErr" hidden></p>
+              </div>
+              <div class="pf-field">
                 <label for="pfHeight">Boy</label>
                 <div class="pf-unit"><input type="number" inputmode="decimal" step="any" id="pfHeight" min="140" max="210" placeholder="175" aria-describedby="pfHeightErr" /><span>cm</span></div>
                 <p class="pf-error" id="pfHeightErr" hidden></p>
@@ -348,7 +353,7 @@
       </div>
 
       <footer class="pf-foot">
-        <p>Bilgiler yalnızca bu tarayıcıda saklanır.</p>
+        <label class="pf-consent"><input type="checkbox" id="pfConsent" /> <span>Adımın, ölçülerimin ve bisiklet bilgilerimin kaydedilip 2 Tekerinden yöneticisi tarafından görülmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK</a>). Onaysız bilgiler yalnızca bu tarayıcıda kalır.</span></label>
         <button type="button" class="pf-clear" id="btnClearProfile">Profili temizle</button>
         <button type="submit" class="btn-primary" id="btnSaveProfile">Kaydet</button>
       </footer>

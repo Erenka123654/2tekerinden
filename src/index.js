@@ -4,6 +4,7 @@ import { handleModerator } from './moderator.js';
 import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
+import { handleBikeFit } from './bikefit.js';
 import { rateLimit } from './limit.js';
 
 const CSP = (nonce) => [
@@ -48,6 +49,7 @@ const LIMITS = [
   ['/api/satici', 'kayit', 5, 3600],
   ['/api/ilan', 'ilan', 10, 3600],
   ['/api/rezervasyon', 'rez', 15, 3600],
+  ['/api/bikefit', 'bikefit', 20, 3600],
   ['/api/callback', null],
   ['/api/', 'odeme', 20, 3600]
 ];
@@ -76,6 +78,7 @@ async function route(request, env) {
   if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env), undefined, true);
   if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
   if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
+  if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
