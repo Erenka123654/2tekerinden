@@ -931,3 +931,5 @@ body { padding-bottom: 76px; }
   .pf-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; border-radius: var(--radius-md); }
 }
+
+a.btn-peach { display: inline-block; text-decoration: none; }

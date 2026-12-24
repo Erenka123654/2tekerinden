@@ -6,10 +6,10 @@ const I18N = {
     back: '← 1 Adım Geri',
     menuBtn: '☰ Menü',
     heroHeading: 'Güvenli Bisiklet Pazaryeri, Kiralama, Servis & Sürüş Topluluğu',
-    heroSub: 'Yalnızca moderatör onaylı satıcılar, kadro seri no doğrulaması, satıcı ödemeli kargo ve Tüketici Hakem Heyeti korumalı güvenli alışveriş.',
+    heroSub: 'Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu ve kartla ödenen ürünlerde 14 gün cayma hakkı.',
     founderBtn: '🏅 Kurucu Üye Kodu',
     newListingBtn: '+ Yeni İlan Aç',
-    tabs: { all: 'Tüm İlanlar', sale: 'Satılık', rent: 'Kiralık', service: 'Servis & Bikefit', events: 'Sürüş Grupları & Etkinlikler', frame: 'Kadro Seri No Sorgu', sos: 'Peloton SOS' }
+    tabs: { all: 'Tüm İlanlar', sale: 'Satılık', rent: 'Kiralık', service: 'Servis & Bikefit', events: 'Sürüş Grupları & Etkinlikler', frame: 'Kadro Seri No Sorgu', sos: 'Acil Durum' }
   },
   EN: {
     brand: '2WheelHub',
@@ -17,10 +17,10 @@ const I18N = {
     back: '← 1 Step Back',
     menuBtn: '☰ Menu',
     heroHeading: 'Trusted Cycling Marketplace, Rentals, Service & Ride Groups',
-    heroSub: 'Moderator-approved sellers only, frame serial check, seller-paid shipping, and buyer protection.',
+    heroSub: 'Moderator-approved sellers only, frame serial check, seller-paid shipping.',
     founderBtn: '🏅 Founding Member Code',
     newListingBtn: '+ Post Listing',
-    tabs: { all: 'All Listings', sale: 'For Sale', rent: 'Rentals', service: 'Service & Bikefit', events: 'Ride Groups & Events', frame: 'Frame Serial Check', sos: 'Peloton SOS' }
+    tabs: { all: 'All Listings', sale: 'For Sale', rent: 'Rentals', service: 'Service & Bikefit', events: 'Ride Groups & Events', frame: 'Frame Serial Check', sos: 'Emergency' }
   },
   DE: {
     brand: '2WheelHub',
@@ -28,10 +28,10 @@ const I18N = {
     back: '← 1 Schritt Zurück',
     menuBtn: '☰ Menü',
     heroHeading: 'Sicherer Fahrrad-Marktplatz, Verleih, Service & Gruppenfahrten',
-    heroSub: 'Nur moderierte Verkäufer, Rahmennummern-Prüfung und Käuferschutz.',
+    heroSub: 'Nur moderierte Verkäufer, Rahmennummern-Prüfung.',
     founderBtn: '🏅 Gründer-Code',
     newListingBtn: '+ Inserat erstellen',
-    tabs: { all: 'Alle Inserate', sale: 'Verkauf', rent: 'Verleih', service: 'Service & Bikefit', events: 'Gruppenfahrten', frame: 'Rahmennummer', sos: 'Peloton SOS' }
+    tabs: { all: 'Alle Inserate', sale: 'Verkauf', rent: 'Verleih', service: 'Service & Bikefit', events: 'Gruppenfahrten', frame: 'Rahmennummer', sos: 'Notfall' }
   },
   FR: {
     brand: '2WheelHub',
@@ -39,10 +39,10 @@ const I18N = {
     back: '← 1 Étape Arrière',
     menuBtn: '☰ Menu',
     heroHeading: 'Marché Vélo Sécurisé, Location, Atelier & Sorties Groupe',
-    heroSub: 'Vendeurs approuvés par modérateur, contrôle numéro de cadre et protection acheteur.',
+    heroSub: 'Vendeurs approuvés par modérateur, contrôle numéro de cadre.',
     founderBtn: '🏅 Code Membre Fondateur',
     newListingBtn: '+ Publier',
-    tabs: { all: 'Toutes les annonces', sale: 'À vendre', rent: 'Location', service: 'Atelier & Bikefit', events: 'Sorties Groupe', frame: 'N° de Cadre', sos: 'Peloton SOS' }
+    tabs: { all: 'Toutes les annonces', sale: 'À vendre', rent: 'Location', service: 'Atelier & Bikefit', events: 'Sorties Groupe', frame: 'N° de Cadre', sos: 'Urgence' }
   },
   ES: {
     brand: '2WheelHub',
@@ -50,10 +50,10 @@ const I18N = {
     back: '← 1 Paso Atrás',
     menuBtn: '☰ Menú',
     heroHeading: 'Mercado Seguro de Ciclismo, Alquiler, Taller y Rutas',
-    heroSub: 'Solo vendedores aprobados, verificación de número de cuadro y protección al comprador.',
+    heroSub: 'Solo vendedores aprobados, verificación de número de cuadro.',
     founderBtn: '🏅 Código Fundador',
     newListingBtn: '+ Publicar',
-    tabs: { all: 'Todos', sale: 'En Venta', rent: 'Alquiler', service: 'Taller y Bikefit', events: 'Rutas Grupales', frame: 'N° de Cuadro', sos: 'Peloton SOS' }
+    tabs: { all: 'Todos', sale: 'En Venta', rent: 'Alquiler', service: 'Taller y Bikefit', events: 'Rutas Grupales', frame: 'N° de Cuadro', sos: 'Emergencia' }
   },
   IT: {
     brand: '2WheelHub',
@@ -61,10 +61,10 @@ const I18N = {
     back: '← 1 Passo Indietro',
     menuBtn: '☰ Menu',
     heroHeading: 'Marketplace Ciclismo Sicuro, Noleggio, Officina & Uscite',
-    heroSub: 'Solo venditori approvati, controllo numero telaio e tutela acquirente.',
+    heroSub: 'Solo venditori approvati, controllo numero telaio.',
     founderBtn: '🏅 Codice Fondatore',
     newListingBtn: '+ Nuova Inserzione',
-    tabs: { all: 'Tutti', sale: 'In Vendita', rent: 'Noleggio', service: 'Officina & Bikefit', events: 'Uscite di Gruppo', frame: 'Numero Telaio', sos: 'Peloton SOS' }
+    tabs: { all: 'Tutti', sale: 'In Vendita', rent: 'Noleggio', service: 'Officina & Bikefit', events: 'Uscite di Gruppo', frame: 'Numero Telaio', sos: 'Emergenza' }
   },
   NL: {
     brand: '2WheelHub',
@@ -72,10 +72,10 @@ const I18N = {
     back: '← 1 Stap Terug',
     menuBtn: '☰ Menu',
     heroHeading: 'Veilige Fietsmarktplaats, Verhuur, Service & Groepsritten',
-    heroSub: 'Alleen goedgekeurde verkopers, framenummercontrole en kopersbescherming.',
+    heroSub: 'Alleen goedgekeurde verkopers, framenummercontrole.',
     founderBtn: '🏅 Oprichterscode',
     newListingBtn: '+ Advertentie',
-    tabs: { all: 'Alles', sale: 'Te Koop', rent: 'Verhuur', service: 'Service & Bikefit', events: 'Groepsritten', frame: 'Framenummer', sos: 'Peloton SOS' }
+    tabs: { all: 'Alles', sale: 'Te Koop', rent: 'Verhuur', service: 'Service & Bikefit', events: 'Groepsritten', frame: 'Framenummer', sos: 'Noodgeval' }
   },
   JA: {
     brand: '2WheelHub',
@@ -83,10 +83,10 @@ const I18N = {
     back: '← 1つ戻る',
     menuBtn: '☰ メニュー',
     heroHeading: '安心の自転車マーケット・レンタル・整備・グループライド',
-    heroSub: 'モデレーター承認済み出品者のみ掲載、フレーム番号照会と購入者保護付き。',
+    heroSub: 'モデレーター承認済み出品者のみ掲載、フレーム番号照会付き。',
     founderBtn: '🏅 創設メンバーコード',
     newListingBtn: '+ 出品する',
-    tabs: { all: 'すべて', sale: '販売', rent: 'レンタル', service: '整備・バイクフィット', events: 'グループライド', frame: 'フレーム番号照会', sos: 'ペロトンSOS' }
+    tabs: { all: 'すべて', sale: '販売', rent: 'レンタル', service: '整備・バイクフィット', events: 'グループライド', frame: 'フレーム番号照会', sos: '緊急時' }
   },
   AR: {
     brand: '2WheelHub',
@@ -94,7 +94,7 @@ const I18N = {
     back: '→ خطوة للخلف',
     menuBtn: '☰ القائمة',
     heroHeading: 'سوق دراجات آمن، تأجير، صيانة وفعاليات ركوب جماعية',
-    heroSub: 'بائعون معتمدون فقط، فحص الرقم التسلسلي للإطار وحماية المشتري.',
+    heroSub: 'بائعون معتمدون فقط، فحص الرقم التسلسلي للإطار.',
     founderBtn: '🏅 رمز العضو المؤسس',
     newListingBtn: '+ إضافة إعلان',
     tabs: { all: 'الكل', sale: 'للبيع', rent: 'للإيجار', service: 'صيانة وقياس', events: 'مجموعات الركوب', frame: 'فحص الإطار', sos: 'نداء طوارئ' }
@@ -204,14 +204,6 @@ const state = {
       max: 20,
       joined: 14,
       userJoined: false
-    }
-  ],
-  sosAlerts: [
-    {
-      id: 'sos-1',
-      type: '🔧 Mekanik Arıza',
-      note: 'İnciraltı Kent Ormanı çıkışı — yedek iç lastik / pompa desteği.',
-      time: '12 dk önce · Aktif'
     }
   ]
 };
@@ -417,19 +409,6 @@ function renderEvents() {
   });
 }
 
-function renderSos() {
-  const grid = document.getElementById('sosLog');
-  grid.innerHTML = state.sosAlerts.map((a) => `
-    <article class="card">
-      <div class="badge-row">
-        <span class="tag tag-danger">${escapeHtml(a.type)}</span>
-        <span class="tag tag-warn">${escapeHtml(a.time)}</span>
-      </div>
-      <p class="card-meta u-vurgu">${escapeHtml(a.note)}</p>
-    </article>
-  `).join('');
-}
-
 function renderAll() {
   applyLanguage();
   document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => {
@@ -447,12 +426,11 @@ function renderAll() {
 
   if (isListingsTab) renderListings();
   if (state.activeTab === 'events') renderEvents();
-  if (state.activeTab === 'sos') renderSos();
 
   runLayoutOverflowAudit();
 }
 
-// 5. LISTING DETAIL, ESCROW & RENTAL CONFLICT SIMULATION
+// 5. LISTING DETAIL & RENTAL
 function openListingDetail(id) {
   const item = state.listings.find((x) => x.id === id);
   if (!item) return;
@@ -527,31 +505,12 @@ function openListingDetail(id) {
   } else {
     body.innerHTML = `
       <div class="trust-pill">
-        <strong>Escrow Güvence &amp; İade Akışı</strong>
-        <div>• Kargo satıcıya aittir. Teslimattan sonra <strong>2–3 iş günü</strong> içinde ödeme satıcıya aktarılır.</div>
-        <div>• Ürün beyana uygun olduğu halde beğenmezseniz, teslimattan sonraki <strong>ilk iş günü</strong> içinde kargo ücretlerini karşılayarak iade edebilirsiniz.</div>
-        <div>• Beyana aykırı ürün gönderilirse ödeme dondurulur ve deliller <strong>Tüketici Hakem Heyeti</strong> için kilitlenir.</div>
+        <strong>Haklarınız</strong>
+        <div>• Bu sitede kartla ödediğiniz üründen, teslimattan itibaren <strong>14 gün</strong> içinde gerekçe göstermeden cayabilirsiniz.</div>
+        <div>• Başka bir ticari satıcıdan aldığınızda aynı hakkı ona karşı kullanırsınız. Bireysel satıcıda cayma hakkı uygulanmaz.</div>
+        <div>• Sorun çözülmezse tüketici hakem heyetine başvurabilirsiniz.</div>
       </div>
-      <div class="badge-row">
-        <button type="button" class="btn-primary" id="btnSimBuy">1. Güvenli Ödeme &amp; Teslimat Simüle Et</button>
-        <button type="button" class="btn-sky" id="btnSimReturn">2. İlk İş Günü İade Talebi</button>
-        <button type="button" class="btn-peach" id="btnSimDispute">3. Beyana Aykırı Ürün (Hakem Heyeti)</button>
-      </div>
-      <div id="escrowFeedback" class="result-banner res-neutral">Escrow durum simülasyonu hazır.</div>
     `;
-    const fb = document.getElementById('escrowFeedback');
-    document.getElementById('btnSimBuy').addEventListener('click', () => {
-      fb.className = 'result-banner res-clean';
-      fb.textContent = 'Kargo teslim edildi (CARGO_DELIVERED). Satıcı ödemesi 3 iş günü sonrası (Europe/Istanbul) için planlandı.';
-    });
-    document.getElementById('btnSimReturn').addEventListener('click', () => {
-      fb.className = 'result-banner res-neutral';
-      fb.textContent = 'return_requested_first_biz_day: İlk iş günü iade penceresi açıldı. İade kargo ücreti alıcıya aittir; satıcı ödemesi durduruldu.';
-    });
-    document.getElementById('btnSimDispute').addEventListener('click', () => {
-      fb.className = 'result-banner res-stolen';
-      fb.textContent = 'disputed_consumer_board: Ödeme bloke edildi ve ilan/sipariş kanıtları Tüketici Hakem Heyeti dosyasına mühürlendi.';
-    });
   }
 
   body.insertAdjacentHTML('afterbegin', uyumDetail(item));
@@ -585,9 +544,9 @@ function generateAssistantReply(prompt) {
     return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
   }
   if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
-    return 'Kargoyu satıcı öder ve teslimattan 2–3 iş günü sonra ödeme satıcıya aktarılır. Ürün beyana uygunsa alıcı teslimattan sonraki ilk iş günü kargo ücretini ödeyerek iade edebilir. Beyana aykırı üründe ise ödeme dondurulur ve kayıtlar Tüketici Hakem Heyetine sunulur.';
+    return 'Kartla ödenen ürünlerde kargoyu satıcı öder ve teslimattan itibaren 14 gün içinde gerekçe göstermeden cayabilirsin. Sorun çözülmezse tüketici hakem heyetine başvurabilirsin.';
   }
-  return '2 Tekerinden & 2WheelHub üzerinde yalnızca moderatör onaylı güvenli satıcılar yer alır. İlk 3 ay ücretsizdir, sonrasında aylık 10 ilan ücretsizdir. Hangi kategoriye geçmek istersin?';
+  return '2 Tekerinden & 2WheelHub üzerinde yalnızca moderatör onaylı satıcılar ilan açabilir. İlk 3 ay ücretsizdir, sonrasında aylık 10 ilan ücretsizdir. Hangi kategoriye geçmek istersin?';
 }
 
 function sendGeminiMessage(customText) {
@@ -711,16 +670,16 @@ function checkFrameSerial(serialRaw) {
   }
   if (state.stolenSerials.has(serial)) {
     box.className = 'result-banner res-stolen';
-    box.textContent = `🚨 UYARI (${serial}): Bu kadro seri numarası ÇALINTI SİCİLİ ile işaretlenmiştir! İlan açılması ve satışı engellenmiştir.`;
+    box.textContent = `🚨 UYARI (${serial}): Bu kadro seri numarası bu siteye ÇALINTI olarak bildirilmiştir! İlan açılması ve satışı engellenmiştir.`;
     return;
   }
   const found = state.listings.find((l) => l.serial === serial);
   if (found) {
     box.className = 'result-banner res-clean';
-    box.textContent = `✅ TEMİZ KAYIT (${serial}): "${found.title}" ilanıyla eşleşti. Çalıntı kaydı bulunmuyor.`;
+    box.textContent = `✅ (${serial}): "${found.title}" ilanıyla eşleşti. Bu siteye yapılmış çalıntı bildirimi yok. Resmî kayıt sorgusu değildir.`;
   } else {
     box.className = 'result-banner res-neutral';
-    box.textContent = `ℹ️ KAYIT BULUNAMADI (${serial}): Platform çalıntı sicilinde olumsuz kayıt yok.`;
+    box.textContent = `ℹ️ KAYIT BULUNAMADI (${serial}): Bu siteye yapılmış çalıntı bildirimi yok. Resmî kayıt sorgusu değildir.`;
   }
 }
 
@@ -732,29 +691,13 @@ document.getElementById('btnSampleStolen').addEventListener('click', () => {
   checkFrameSerial('SN-2026-STOLEN');
 });
 
-// Peloton SOS
-document.getElementById('btnSendSos').addEventListener('click', () => {
-  const sel = document.getElementById('sosType');
-  const label = sel.options[sel.selectedIndex].text;
-  const note = document.getElementById('sosNote').value.trim() || 'Konum paylaşıldı · Yakın peloton desteği bekleniyor.';
-  state.sosAlerts.unshift({
-    id: `sos-${Date.now()}`,
-    type: label,
-    note,
-    time: 'Az önce · Canlı SOS'
-  });
-  document.getElementById('sosNote').value = '';
-  renderSos();
-  showToast('Peloton SOS çağrısı yakındaki sürüş gruplarına iletildi!');
-});
-
 // Menu Drawer Content
 const MENU_DOCS = {
-  account: '<strong>Hesabım:</strong> Moderatör Onaylı Güvenli Satıcı · 18+ Yaş Doğrulandı · Kimlik/Pasaport: U1*****78 (AES-256-GCM Kasada Korumalı).',
-  permissions: '<strong>İzinler:</strong> Peloton SOS için konum izni, ilan fotoğrafları için EXIF temizlemeli kamera/galeri izni kullanılır.',
-  privacy: '<strong>Gizlilik:</strong> Pasaport ve IBAN verileri sürümlemeli AES-256-GCM şifreleme ile saklanır; fotoğraf konum (EXIF) verileri yükleme anında silinir.',
-  about: '<strong>Hakkımızda:</strong> Türkiye\'de 2 Tekerinden ("mutluluk 2 bacak arasında 😅"), dünyada 2WheelHub adıyla bisiklet alım-satım, kiralama, servis ve sürüş gruplarını tek güvenli çatıda buluşturur.',
-  terms: '<strong>Satıcı Şartları:</strong> Yalnızca moderatör onaylı satıcılar ilan açabilir. Kargoyu satıcı öder; ödeme teslimattan 2–3 iş günü sonra aktarılır. İlk iş günü alıcı kargolu iade ve beyana aykırı üründe Tüketici Hakem Heyeti delil kilidi geçerlidir.'
+  account: '<strong>Hesabım:</strong> İlan açmak için satıcı başvurusu yapıp onay almanız gerekir. Rezervasyonunuzu kodunuzla görüntüleyebilir ve iptal edebilirsiniz.',
+  permissions: '<strong>İzinler:</strong> Site konum, kamera veya mikrofon izni istemez.',
+  privacy: '<strong>Gizlilik:</strong> Kimlik belgesi ve kart bilgisi bu sitede alınmaz. Ayrıntı: <a href="kvkk.html">KVKK Aydınlatma Metni</a>.',
+  about: '<strong>Hakkımızda:</strong> 2 Tekerinden ("mutluluk 2 bacak arasında 😅"), 2WheelHub adıyla da bisiklet alım-satım, kiralama, servis ve sürüş gruplarını bir araya getirir.',
+  terms: '<strong>Satıcı Şartları:</strong> Yalnızca moderatör onaylı satıcılar ilan açabilir. Ticari satıcılar tüketiciye 14 gün cayma hakkı tanımak zorundadır.'
 };
 
 function openMenuSection(key) {
