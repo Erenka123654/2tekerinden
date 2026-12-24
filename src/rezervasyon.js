@@ -1,13 +1,14 @@
-// Kiralama rezervasyonları. Kayıtlar KV'de tek anahtarda tutulur.
+// Kiralama rezervasyonları (D1). Tarih çakışması ekleme sorgusunun içinde denetlenir; aynı tarih iki kişiye verilemez.
 import { CATALOG } from './odeme.js';
 import { findApprovedRental } from './ilan.js';
 import { fitRefFor } from './bikefit.js';
 import { readJson } from './util.js';
 
-import { getJson, putJson } from './vault.js';
+import { getJson } from './vault.js';
+import { change, database, getById, hash, insertIf, panelRows, underCap } from './db.js';
+import { rowOf } from './satirlar.js';
 
-const KEY = 'reservations';
-const MAX_RECORDS = 5000;
+const MAX_RECORDS = 50_000;
 const MAX_ACTIVE_PER_EMAIL = 3;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -23,11 +24,11 @@ function validDate(text) {
 const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPHABET[b & 31]).join('');
 const overlaps = (a, b) => a.start < b.end && a.end > b.start;
 
-export async function listReservations(env) {
-  return (await getJson(env, KEY))?.list || [];
+// Panel: son 200 rezervasyon ve aramaya uyanlar (tam kod ya da e-posta).
+export async function listReservations(env, q = '') {
+  return panelRows(env, 'reservations', q ? { match: '(id = ? OR email_hash = ?)', params: [await hash(q.toUpperCase()), await hash(q.toLowerCase())] } : {});
 }
-const save = (env, list) => putJson(env, KEY, { list });
-const isActive = (r) => r.status === 'confirmed';
+const findByCode = async (env, code) => getById(env, 'reservations', await hash(code));
 
 const rentable = async (env, id) => (Object.hasOwn(CATALOG, id) && CATALOG[id].rent ? CATALOG[id] : await findApprovedRental(env, id));
 
@@ -36,19 +37,15 @@ function seedBookings(listingId) {
 }
 
 async function busyRanges(env, listingId) {
-  const reserved = (await listReservations(env)).filter((r) => r.listingId === listingId && isActive(r) && r.end >= today());
-  return [...seedBookings(listingId), ...reserved.map(({ start, end }) => ({ start, end }))].sort((a, b) => a.start.localeCompare(b.start));
+  const db = await database(env);
+  const { results } = await db.prepare("SELECT start_date AS start, end_date AS end FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date >= ?").bind(listingId, today()).all();
+  return [...seedBookings(listingId), ...results.map(({ start, end }) => ({ start, end }))].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 export async function cancelReservation(env, code) {
-  const list = await listReservations(env);
-  const found = list.find((r) => r.code === code);
-  if (!found) return 'Rezervasyon bulunamadı.';
-  if (found.status === 'cancelled') return null;
-  found.status = 'cancelled';
-  found.cancelledAt = new Date().toISOString();
-  await save(env, list);
-  return null;
+  return change(env, 'reservations', await hash(code), 'Rezervasyon bulunamadı.', (found) => ({
+    record: found.status === 'cancelled' ? found : { ...found, status: 'cancelled', cancelledAt: new Date().toISOString() }
+  }));
 }
 
 function readInput(input) {
@@ -79,23 +76,24 @@ async function create(request, env) {
   const person = readInput(input);
   if (person.error) return json({ error: person.error }, 400);
 
-  const list = await listReservations(env);
-  const wanted = { start, end };
-  if ([...seedBookings(input.listingId), ...list.filter((r) => r.listingId === input.listingId && isActive(r))].some((b) => overlaps(wanted, b))) {
-    return json({ error: 'Seçilen tarih aralığı dolu.' }, 409);
-  }
-  const mine = list.filter((r) => r.email === person.email && isActive(r) && r.end >= today());
-  if (mine.length >= MAX_ACTIVE_PER_EMAIL) return json({ error: `Bir e-posta ile en fazla ${MAX_ACTIVE_PER_EMAIL} aktif rezervasyon yapılabilir.` }, 429);
-  if (list.length >= MAX_RECORDS) return json({ error: 'Rezervasyon şu an alınamıyor.' }, 503);
-
   const fitRef = await fitRefFor(env, input.fitId).catch(() => null); // profil sorunu rezervasyonu engellemez
   const reservation = {
     code: makeCode(), listingId: input.listingId, title: item.name, start, end, days,
     total: item.price * days, name: person.name, email: person.email, phone: person.phone,
     status: 'confirmed', createdAt: new Date().toISOString(), ...(fitRef ? { fitRef } : {})
   };
-  await save(env, [...list, reservation]);
-  return json(reservation, 201);
+  const taken = "EXISTS (SELECT 1 FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date > ? AND start_date < ?)";
+  const active = "(SELECT COUNT(*) FROM reservations WHERE email_hash = ? AND status = 'confirmed' AND end_date >= ?)";
+  const row = await rowOf.reservations(env, reservation);
+  const params = [input.listingId, start, end, row.email_hash, today()];
+  const free = !seedBookings(input.listingId).some((b) => overlaps({ start, end }, b));
+  if (free && await insertIf(env, 'reservations', row, `NOT ${taken} AND ${active} < ${MAX_ACTIVE_PER_EMAIL} AND ${underCap('reservations', MAX_RECORDS)}`, params)) {
+    return json(reservation, 201);
+  }
+  const why = await (await database(env)).prepare(`SELECT ${taken} AS taken, ${active} AS active`).bind(...params).first();
+  if (!free || why.taken) return json({ error: 'Seçilen tarih aralığı dolu.' }, 409);
+  if (why.active >= MAX_ACTIVE_PER_EMAIL) return json({ error: `Bir e-posta ile en fazla ${MAX_ACTIVE_PER_EMAIL} aktif rezervasyon yapılabilir.` }, 429);
+  return json({ error: 'Rezervasyon şu an alınamıyor.' }, 503);
 }
 
 const publicView = ({ code, title, start, end, days, total, name, status, createdAt }) => ({ code, title, start, end, days, total, name, status, createdAt });
@@ -117,7 +115,7 @@ export async function handleReservation(request, env) {
 
   const code = String(rest[0] ?? '').toUpperCase();
   if (!/^[A-Z2-9]{12}$/.test(code)) return json({ error: 'Rezervasyon kodu geçersiz.' }, 400);
-  const found = (await listReservations(env)).find((r) => r.code === code);
+  const found = await findByCode(env, code);
   if (!found) return json({ error: 'Rezervasyon bulunamadı.' }, 404);
 
   if (request.method === 'GET' && rest.length === 1) return json(publicView(found));

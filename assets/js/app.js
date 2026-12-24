@@ -297,7 +297,13 @@ function applyLanguage() {
   renderSellerState();
 }
 
+let vitrinTimer;
 function renderListings() {
+  const more = Boolean(window.vitrin?.hasMore());
+  if (window.vitrin?.needsFirst()) {
+    clearTimeout(vitrinTimer);
+    vitrinTimer = setTimeout(() => window.vitrin.more().then(renderListings, () => showToast('İlanların devamı yüklenemedi.')), 300);
+  }
   const grid = document.getElementById('listingsGrid');
   const filtered = state.listings.filter((item) => {
     if (item.status !== 'active') return false;
@@ -312,13 +318,14 @@ function renderListings() {
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+  state.totalPages = totalPages;
   if (state.page > totalPages) state.page = totalPages;
   const start = (state.page - 1) * state.pageSize;
   const pageItems = filtered.slice(start, start + state.pageSize);
 
-  document.getElementById('pageInfo').textContent = `Sayfa ${state.page} / ${totalPages} (${filtered.length} kayıt)`;
+  document.getElementById('pageInfo').textContent = `Sayfa ${state.page} / ${totalPages} (${filtered.length}${more ? '+' : ''} kayıt)`;
   document.getElementById('btnPrevPage').disabled = state.page <= 1;
-  document.getElementById('btnNextPage').disabled = state.page >= totalPages;
+  document.getElementById('btnNextPage').disabled = state.page >= totalPages && !more;
 
   if (pageItems.length === 0) {
     grid.innerHTML = `<div class="panel-box u-tam-genislik"><p class="card-meta">Aramanıza uygun aktif ilan bulunamadı.</p></div>`;
@@ -653,14 +660,18 @@ document.getElementById('btnPrevPage').addEventListener('click', () => {
   }
 });
 
-document.getElementById('btnNextPage').addEventListener('click', () => {
+document.getElementById('btnNextPage').addEventListener('click', async () => {
   pushHistorySnapshot();
+  // Son sayfadaysak ilanların devamını sunucudan iste (renderListings, sayfa yoksa sonuncuya döner).
+  if (state.page >= state.totalPages && window.vitrin?.hasMore()) {
+    try { await window.vitrin.more(); } catch { showToast('İlanların devamı yüklenemedi.'); return; }
+  }
   state.page++;
   renderListings();
 });
 
 // Frame Checker
-function checkFrameSerial(serialRaw) {
+async function checkFrameSerial(serialRaw) {
   const serial = String(serialRaw || '').trim().toUpperCase();
   const box = document.getElementById('frameCheckResult');
   if (serial.length < 4) {
@@ -673,6 +684,7 @@ function checkFrameSerial(serialRaw) {
     box.textContent = `🚨 UYARI (${serial}): Bu kadro seri numarası bu siteye ÇALINTI olarak bildirilmiştir! İlan açılması ve satışı engellenmiştir.`;
     return;
   }
+  await window.vitrin?.findSerial(serial).catch(() => {});
   const found = state.listings.find((l) => l.serial === serial);
   if (found) {
     box.className = 'result-banner res-clean';

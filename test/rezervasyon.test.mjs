@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
+import { fakeD1 } from './d1.mjs';
 
 const store = new Map();
 const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v) };
-const env = { MODERATION, ASSETS: { fetch: async () => new Response('x') } };
+const DB = fakeD1();
+const env = { DB, MODERATION, ASSETS: { fetch: async () => new Response('x') } };
 const rent = '11111111-1111-4111-8111-111111111102';
 const day = (n) => new Date(Date.now() + (3 * 24 + n * 24) * 3600_000).toISOString().slice(0, 10);
 const person = { name: 'Test Kisi', email: 'Test@Example.com', phone: '+90 500 000 00 00' };
