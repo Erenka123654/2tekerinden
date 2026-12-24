@@ -20,7 +20,7 @@ const good = { type: "sale", title: "Specialized Tarmac SL7", price: 120000, cit
 
 // Onaylı satıcı hesabı: başvur, moderatör onaylasın, giriş yap
 const PASSWORD = 'dogru-sifre-2026';
-await pub('/api/satici', { method: 'POST', body: { name: 'Ali Veli', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: PASSWORD, adult: true, consent: true } });
+await pub('/api/satici', { method: 'POST', body: { name: 'Ali Veli', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: PASSWORD, adult: true, consent: true, terms: true } });
 const appId = (await (await mod('/moderator/api/state')).json()).sellerApps[0].id;
 await mod('/moderator/api/action', { type: 'approveSellerApp', id: appId });
 const loginRes = await pub('/api/satici/giris', { method: 'POST', body: { email: 'ali@example.com', password: PASSWORD } });

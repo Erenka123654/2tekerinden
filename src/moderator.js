@@ -1,11 +1,12 @@
 // Moderatör konsolu. Cloudflare Access arkasında çalışır ve her istekte Access JWT'sini doğrular.
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
-import { listReservations, cancelReservation } from './rezervasyon.js';
+import { listReservations, cancelReservation, markRefunded } from './rezervasyon.js';
 import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
+import { listRequests, closeRequest } from './talep.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -102,7 +103,7 @@ async function reservationsWithFits(env) {
   // Son 200 kayıt + listedeki rezervasyonlara bağlı olanlar
   return { reservations, fits: all.filter((f, i) => i < 200 || linked.has(f.ref)).map(fitView) };
 }
-const fullView = async (env, state) => ({ ...view(state), ...(await reservationsWithFits(env)), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
+const fullView = async (env, state) => ({ ...view(state), requests: (await listRequests(env)).slice().reverse().slice(0, 200), ...(await reservationsWithFits(env)), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {
@@ -123,6 +124,10 @@ export async function handleModerator(request, env, nonce = '') {
     const state = await load(env);
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'markRefunded' || action?.type === 'closeRequest') {
+      const failed = await (action.type === 'markRefunded' ? markRefunded : closeRequest)(env, String(action.code ?? ''));
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeFit') {

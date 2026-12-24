@@ -20,7 +20,7 @@ const good = { type: 'sale', title: 'Specialized Tarmac SL7', price: 120000, cit
 
 // Onaylı satıcı hesabı: başvur, moderatör onaylasın, giriş yap
 const PASSWORD = 'dogru-sifre-2026';
-await pub('/api/satici', { method: 'POST', body: { name: 'Ali Veli', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: PASSWORD, adult: true, consent: true } });
+await pub('/api/satici', { method: 'POST', body: { name: 'Ali Veli', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: PASSWORD, adult: true, consent: true, terms: true } });
 const appId = (await (await mod('/moderator/api/state')).json()).sellerApps[0].id;
 await mod('/moderator/api/action', { type: 'approveSellerApp', id: appId });
 const loginRes = await pub('/api/satici/giris', { method: 'POST', body: { email: 'ali@example.com', password: PASSWORD } });
@@ -51,6 +51,7 @@ assert.equal(state.submissions.length, 3);
 assert.equal(state.submissions[0].email, 'ali@example.com');
 assert.equal((await mod('/moderator/api/action', { type: 'approveListing', id })).status, 200);
 const open = await (await pub('/api/ilan/onayli')).json();
+assert.deepEqual(open.listings[0].sellerInfo, { kind: 'bireysel', name: 'Ali Veli' });
 assert.equal(open.listings.length, 1);
 assert.equal(open.listings[0].id, id);
 assert.equal(JSON.stringify(open).includes('example.com'), false);                  // kişisel veri sızmaz
@@ -71,7 +72,7 @@ await mod('/moderator/api/action', { type: 'stolen', serial: 'ZZ-1234-AA', remov
 // Onaylı kiralık ilan rezerve edilebilir
 const rentSent = await send({ type: 'rent', title: 'Kiralik Gravel Bisiklet', price: 900, serial: '' });
 const rentId = (await rentSent.json()).id;
-const rentBook = (extra = {}) => pub('/api/rezervasyon', { method: 'POST', body: { listingId: rentId, start: '2099-01-10', end: '2099-01-12', name: 'Test Kisi', email: 'k@example.com', phone: '+905000000001', ...extra } });
+const rentBook = (extra = {}) => pub('/api/rezervasyon', { method: 'POST', body: { listingId: rentId, start: '2099-01-10', end: '2099-01-12', name: 'Test Kisi', email: 'k@example.com', phone: '+905000000001', terms: true, ...extra } });
 assert.equal((await rentBook()).status, 404);                                       // onaylanmadan kiralanamaz
 await mod('/moderator/api/action', { type: 'approveListing', id: rentId });
 const made = await rentBook();

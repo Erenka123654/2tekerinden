@@ -5,6 +5,7 @@ import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
 import { handleBikeFit } from './bikefit.js';
+import { handleRequests } from './talep.js';
 import { rateLimit } from './limit.js';
 
 const CSP = (nonce) => [
@@ -12,8 +13,8 @@ const CSP = (nonce) => [
   "manifest-src 'self'",
   "worker-src 'self'",
   `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}`,
-  `style-src 'self' https://fonts.googleapis.com ${nonce ? `'nonce-${nonce}'` : "'unsafe-inline'"}`,
-  "font-src https://fonts.gstatic.com",
+  `style-src 'self' ${nonce ? `'nonce-${nonce}'` : "'unsafe-inline'"}`,
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   // PayTR ödeme ekranı ve içinde açılan banka 3D Secure sayfaları (banka adresleri önceden bilinemez).
@@ -38,7 +39,7 @@ function secure(response, nonce, noindex = false) {
   return out;
 }
 
-const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
+const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|(?:kvkk|kosullar|sozlesme|iade|iletisim)(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
 
 function notFound() {
   const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı · 2 Tekerinden</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f4ef;color:#2b3a47;text-align:center}a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#3d5a73;color:#fff;text-decoration:none;font-weight:700}</style></head><body><main><div style="font-size:56px">🚲</div><h1>Bu sayfa bulunamadı</h1><p>Aradığınız adres yok ya da taşınmış olabilir.</p><a href="/">Ana sayfaya dön</a></main></body></html>';
@@ -54,8 +55,9 @@ const LIMITS = [
   ['/api/ilan', 'ilan', 10, 3600],
   ['/api/rezervasyon', 'rez', 15, 3600],
   ['/api/bikefit', 'bikefit', 20, 3600],
+  ['/api/talep', 'talep', 10, 3600],
   ['/api/callback', null],
-  ['/api/', 'odeme', 20, 3600]
+  ['/api/', 'odeme', 40, 3600] // her sipariş iki istek: metinler, sonra ödeme
 ];
 async function limited(request, env, pathname) {
   if (request.method !== 'POST') return null;
@@ -83,6 +85,7 @@ async function route(request, env) {
   if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
   if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
   if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
+  if (pathname === '/api/talep') return secure(await handleRequests(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));

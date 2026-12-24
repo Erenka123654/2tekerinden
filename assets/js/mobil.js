@@ -2,15 +2,15 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TEXT = {
-    TR: { explore: 'Keşfet', booking: 'Rezervasyon', add: 'İlan ver', fit: 'Bike Fit', account: 'Hesap', assistant: '✨ Gemini Asistan', rules: '📄 Bilgi ve kurallar', admin: '🛠️ Yönetici', nav: 'Alt gezinme' },
-    EN: { explore: 'Explore', booking: 'Booking', add: 'Sell', fit: 'Bike Fit', account: 'Account', assistant: '✨ Gemini Assistant', rules: '📄 Info and rules', admin: '🛠️ Admin', nav: 'Bottom navigation' },
-    DE: { explore: 'Entdecken', booking: 'Buchung', add: 'Inserieren', fit: 'Bike Fit', account: 'Konto', assistant: '✨ Gemini-Assistent', rules: '📄 Infos und Regeln', admin: '🛠️ Admin', nav: 'Untere Navigation' },
-    FR: { explore: 'Explorer', booking: 'Réservation', add: 'Publier', fit: 'Bike Fit', account: 'Compte', assistant: '✨ Assistant Gemini', rules: '📄 Infos et règles', admin: '🛠️ Admin', nav: 'Navigation du bas' },
-    ES: { explore: 'Explorar', booking: 'Reserva', add: 'Publicar', fit: 'Bike Fit', account: 'Cuenta', assistant: '✨ Asistente Gemini', rules: '📄 Información y reglas', admin: '🛠️ Admin', nav: 'Navegación inferior' },
-    IT: { explore: 'Esplora', booking: 'Prenotazione', add: 'Pubblica', fit: 'Bike Fit', account: 'Account', assistant: '✨ Assistente Gemini', rules: '📄 Info e regole', admin: '🛠️ Admin', nav: 'Navigazione inferiore' },
-    NL: { explore: 'Ontdek', booking: 'Reservering', add: 'Plaatsen', fit: 'Bike Fit', account: 'Account', assistant: '✨ Gemini-assistent', rules: '📄 Info en regels', admin: '🛠️ Beheer', nav: 'Navigatie onderaan' },
-    JA: { explore: '探す', booking: '予約', add: '出品', fit: 'Bike Fit', account: 'アカウント', assistant: '✨ Geminiアシスタント', rules: '📄 情報とルール', admin: '🛠️ 管理者', nav: '下部ナビゲーション' },
-    AR: { explore: 'استكشف', booking: 'الحجز', add: 'أضف إعلانًا', fit: 'Bike Fit', account: 'الحساب', assistant: '✨ مساعد Gemini', rules: '📄 معلومات وقواعد', admin: '🛠️ المشرف', nav: 'التنقل السفلي' }
+    TR: { explore: 'Keşfet', booking: 'Rezervasyon', add: 'İlan ver', fit: 'Bike Fit', account: 'Hesap', assistant: '✨ Asistan', rules: '📄 Bilgi ve kurallar', admin: '🛠️ Yönetici', nav: 'Alt gezinme' },
+    EN: { explore: 'Explore', booking: 'Booking', add: 'Sell', fit: 'Bike Fit', account: 'Account', assistant: '✨ Assistant', rules: '📄 Info and rules', admin: '🛠️ Admin', nav: 'Bottom navigation' },
+    DE: { explore: 'Entdecken', booking: 'Buchung', add: 'Inserieren', fit: 'Bike Fit', account: 'Konto', assistant: '✨ Assistent', rules: '📄 Infos und Regeln', admin: '🛠️ Admin', nav: 'Untere Navigation' },
+    FR: { explore: 'Explorer', booking: 'Réservation', add: 'Publier', fit: 'Bike Fit', account: 'Compte', assistant: '✨ Assistant', rules: '📄 Infos et règles', admin: '🛠️ Admin', nav: 'Navigation du bas' },
+    ES: { explore: 'Explorar', booking: 'Reserva', add: 'Publicar', fit: 'Bike Fit', account: 'Cuenta', assistant: '✨ Asistente', rules: '📄 Información y reglas', admin: '🛠️ Admin', nav: 'Navegación inferior' },
+    IT: { explore: 'Esplora', booking: 'Prenotazione', add: 'Pubblica', fit: 'Bike Fit', account: 'Account', assistant: '✨ Assistente', rules: '📄 Info e regole', admin: '🛠️ Admin', nav: 'Navigazione inferiore' },
+    NL: { explore: 'Ontdek', booking: 'Reservering', add: 'Plaatsen', fit: 'Bike Fit', account: 'Account', assistant: '✨ Assistent', rules: '📄 Info en regels', admin: '🛠️ Beheer', nav: 'Navigatie onderaan' },
+    JA: { explore: '探す', booking: '予約', add: '出品', fit: 'Bike Fit', account: 'アカウント', assistant: '✨ アシスタント', rules: '📄 情報とルール', admin: '🛠️ 管理者', nav: '下部ナビゲーション' },
+    AR: { explore: 'استكشف', booking: 'الحجز', add: 'أضف إعلانًا', fit: 'Bike Fit', account: 'الحساب', assistant: '✨ مساعد', rules: '📄 معلومات وقواعد', admin: '🛠️ المشرف', nav: 'التنقل السفلي' }
   };
   const text = () => TEXT[state.lang] || TEXT.TR;
 
@@ -54,7 +54,7 @@
       });
       list.appendChild(row);
     });
-    [['kvkk.html', '🔐 KVKK'], ['moderator', t.admin]].forEach(([href, label]) => {
+    [['iletisim.html', '✉️ İletişim ve başvuru'], ['iade.html', '↩️ Cayma ve iade'], ['kvkk.html', '🔐 KVKK'], ['moderator', t.admin]].forEach(([href, label]) => {
       const row = document.createElement('a');
       row.className = 'account-row';
       row.href = href;

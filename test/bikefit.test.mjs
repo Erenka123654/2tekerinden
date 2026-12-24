@@ -42,7 +42,7 @@ assert.notEqual((await (await post('/api/bikefit', { ...good, name: 'Başka Kiş
 
 // Rezervasyona bağlanır; panelde görünür ama gizli id sızmaz
 const day = (n) => new Date(Date.now() + n * 24 * 3600_000).toISOString().slice(0, 10);
-const book = (start, end, fitId) => post('/api/rezervasyon', { listingId: '11111111-1111-4111-8111-111111111102', start, end, name: 'Ayşe Yılmaz', email: 'a@example.com', phone: '+905000000000', fitId });
+const book = (start, end, fitId) => post('/api/rezervasyon', { listingId: '11111111-1111-4111-8111-111111111102', start, end, name: 'Ayşe Yılmaz', email: 'a@example.com', phone: '+905000000000', terms: true, fitId });
 const res = await book(day(20), day(22), id);
 assert.equal(res.status, 201);
 assert.equal((await res.text()).includes(id), false);

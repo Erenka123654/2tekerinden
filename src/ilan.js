@@ -1,6 +1,6 @@
 // Kullanıcı ilanları: gönderilir, moderatör onaylar, onaylananlar vitrinde görünür.
 import { readJson } from './util.js';
-import { approvedSellerEmails, sellerFromRequest } from './satici.js';
+import { approvedSellerEmails, publicSellers, sellerFromRequest } from './satici.js';
 
 import { getJson, putJson } from './vault.js';
 import { validateGeometry, validateBike, validatePart, checkAuthenticity } from '../assets/js/uyum.js';
@@ -19,7 +19,8 @@ export async function listSubmissions(env) {
 const save = (env, list) => putJson(env, KEY, { list });
 
 // Vitrine giden alanlar. E-posta ve telefon asla dahil edilmez.
-const publicItem = (s, verified) => ({
+const publicItem = (s, verified, sellerInfo) => ({
+  sellerInfo,
   id: s.id, type: s.type, title: s.title, brand: s.title.split(' ')[0], city: s.city, price: s.price,
   unit: s.type === 'rent' ? '₺ / gün' : '₺', seller: s.seller, serial: s.serial, expertise: s.note, verified,
   weightKg: s.weightKg ?? null, expertNote: s.expertNote || '', geo: s.geo || null, geoVerified: Boolean(s.geoVerified), bike: s.bike || null, part: s.part || null
@@ -101,7 +102,8 @@ export async function handleSubmissions(request, env) {
     const stolen = ((await getJson(env, 'state')) || {}).stolenSerials || [];
     const items = (await listSubmissions(env)).filter((s) => s.status === 'approved' && !(s.serial && stolen.includes(s.serial)));
     const verified = await approvedSellerEmails(env);
-    return json({ listings: items.map((s) => publicItem(s, verified.has(s.email))) });
+    const sellers = await publicSellers(env);
+    return json({ listings: items.map((s) => publicItem(s, verified.has(s.email), sellers.get(s.email) || null)) });
   }
   if (request.method === 'POST' && url.pathname === '/api/ilan') {
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });
