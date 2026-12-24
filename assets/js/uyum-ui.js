@@ -352,7 +352,7 @@ function uyumDetail(item) {
   if (item.geo) {
     const rows = GEO_LABELS.filter(([k]) => item.geo[k] !== undefined).map(([k, label, unit]) => `<li>${label}: <strong>${escapeHtml(item.geo[k])}${unit}</strong></li>`).join('');
     html += `<div class="trust-pill"><strong>📐 Geometri</strong> <span class="tag ${item.geoVerified ? 'tag-sage' : 'tag-warn'}">${item.geoVerified ? '✅ Moderatör doğruladı' : 'Satıcı beyanı, doğrulanmadı'}</span>
-      <ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul></div>`;
+      <ul class="u-liste">${rows}</ul></div>`;
     if (uyumProfile.rider) {
       const fit = U.fitScore(uyumProfile.rider, item.geo);
       const notes = (fit.notes || []).map((n) => `<div>• ${escapeHtml(n)}</div>`).join('');
@@ -383,7 +383,7 @@ function uyumDetail(item) {
       const res = U.checkPart(part, uyumProfile.bike);
       const rows = res.checks.map((c) => `<li>${STATUS_ICON[c.status]} <strong>${escapeHtml(c.area)}:</strong> ${escapeHtml(c.text)}</li>`).join('');
       const head = { ok: 'Bu parça bisikletinize uyar.', bad: 'Bu parça bisikletinize uymaz.', warn: 'Uyar ama dikkat edilecek nokta var.', unknown: 'Kesin sonuç için eksik bilgi var.' }[res.overall];
-      html += `<div class="result-banner ${BANNER[res.overall]}"><strong>${head}</strong><ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul></div>`;
+      html += `<div class="result-banner ${BANNER[res.overall]}"><strong>${head}</strong><ul class="u-liste">${rows}</ul></div>`;
     } else {
       html += `<div class="result-banner res-neutral">Aldığınız parça kadronuza uyar mı? Bisiklet standartlarınızı bir kez girin. <button type="button" class="btn-pill" data-open-profile="bike">Bisikletimi gir</button></div>`;
     }
@@ -409,18 +409,18 @@ function uyumRenderNewListing() {
   if (type === 'sale' || type === 'rent') {
     box.innerHTML = `<details><summary class="card-meta">📐 Geometri (Bike Fit için, isteğe bağlı)</summary>
         <p class="card-meta">Üretici tablosundan kadro boyunuza ait değerleri girin. Moderatör ölçüp doğrularsa ilanda "doğrulandı" rozeti görünür.</p>
-        <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+        <div class="filter-bar u-cercevesiz">
           ${GEO_INPUTS.map(([k, ph, t]) => `<input type="${t || 'number'}" id="ng_${k}" placeholder="${ph}" aria-label="${ph}" />`).join('')}
           ${fieldHtml('ng', 'crankMm')}
         </div></details>
       <details><summary class="card-meta">🔩 Kadro / bisiklet standartları (parça uyumu için, isteğe bağlı)</summary><div id="nbBike">${bikeFormHtml('nb')}</div></details>`;
     bindBikeForm('nb', $u('nbBike'));
   } else if (type === 'part') {
-    box.innerHTML = `<div class="filter-bar" style="padding:0;border:none;background:transparent;">
+    box.innerHTML = `<div class="filter-bar u-cercevesiz">
         <select id="np_kind" aria-label="Parça türü">${asOptions(U.PART_KINDS, '', 'Parça türü')}</select>
         <select id="np_authenticity" aria-label="Orijinallik beyanı">${asOptions(U.AUTHENTICITY, '', 'Orijinallik beyanı (zorunlu)')}</select>
       </div>
-      <div id="npFields" class="filter-bar" style="padding:0;border:none;background:transparent;"></div>`;
+      <div id="npFields" class="filter-bar u-cercevesiz"></div>`;
     $u('np_kind').addEventListener('change', () => {
       const kind = $u('np_kind').value;
       $u('npFields').innerHTML = (PART_FIELDS[kind] || []).map((k) => fieldHtml('np', k)).join('') + (kind === 'groupset' ? '<label class="card-meta"><input type="checkbox" id="np_directMount" /> Direct mount arka attırıcı</label>' : '');

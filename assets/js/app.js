@@ -329,7 +329,7 @@ function renderListings() {
   document.getElementById('btnNextPage').disabled = state.page >= totalPages;
 
   if (pageItems.length === 0) {
-    grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1;"><p class="card-meta">Aramanıza uygun aktif ilan bulunamadı.</p></div>`;
+    grid.innerHTML = `<div class="panel-box u-tam-genislik"><p class="card-meta">Aramanıza uygun aktif ilan bulunamadı.</p></div>`;
     return;
   }
 
@@ -338,11 +338,11 @@ function renderListings() {
     const typeLabel = item.type === 'rent' ? 'Kiralık' : item.type === 'service' ? 'Servis & Bikefit' : item.type === 'part' ? 'Yedek Parça' : 'Satılık';
     return `
       <article class="card">
-        <div style="display:grid;gap:10px;">
+        <div class="u-izgara-10">
           <div class="card-visual ${visClass}">
             <div>
               <span class="tag tag-sage">${typeLabel}</span>
-              <div class="card-meta" style="margin-top:4px;">📍 ${escapeHtml(item.city)} · ${escapeHtml(item.brand)}</div>
+              <div class="card-meta u-ust-bosluk">📍 ${escapeHtml(item.city)} · ${escapeHtml(item.brand)}</div>
             </div>
             <div class="card-price">${item.price.toLocaleString('tr-TR')} ${escapeHtml(item.unit)}</div>
           </div>
@@ -355,8 +355,8 @@ function renderListings() {
           </div>
 
           <h3 class="card-title">${escapeHtml(item.title)}</h3>
-          <p class="card-meta" style="margin:0;">${escapeHtml(item.expertise)}</p>
-          <div class="tag tag-warn" style="border-radius:10px;">📊 ${escapeHtml(item.marketComp)}</div>
+          <p class="card-meta u-bosluksuz">${escapeHtml(item.expertise)}</p>
+          <div class="tag tag-warn u-kose-10">📊 ${escapeHtml(item.marketComp)}</div>
         </div>
 
         <div class="card-footer">
@@ -380,7 +380,7 @@ function renderEvents() {
     const full = ev.joined >= ev.max && !ev.userJoined;
     return `
       <article class="card">
-        <div style="display:grid;gap:8px;">
+        <div class="u-izgara-8">
           <div class="badge-row">
             <span class="tag tag-sky">🚴 ${escapeHtml(ev.club)}</span>
             <span class="tag tag-sage">Kontenjan: ${ev.joined} / ${ev.max}</span>
@@ -425,7 +425,7 @@ function renderSos() {
         <span class="tag tag-danger">${escapeHtml(a.type)}</span>
         <span class="tag tag-warn">${escapeHtml(a.time)}</span>
       </div>
-      <p class="card-meta" style="margin:0;color:var(--ink);font-weight:600;">${escapeHtml(a.note)}</p>
+      <p class="card-meta u-vurgu">${escapeHtml(a.note)}</p>
     </article>
   `).join('');
 }
@@ -464,9 +464,9 @@ function openListingDetail(id) {
       <div class="trust-pill">
         <strong>Kiralama Takvimi &amp; Çakışma Kilidi (1–365 Gün)</strong>
         <span>Mevcut dolu aralıklar:</span>
-        <ul id="bookedList" style="margin:6px 0 0;padding-left:18px;"></ul>
+        <ul class="u-liste" id="bookedList"></ul>
       </div>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+      <div class="filter-bar u-cercevesiz">
         <div>
           <label class="card-meta">Başlangıç Tarihi</label>
           <input type="date" id="rentStart" value="2026-12-20" />
@@ -476,7 +476,7 @@ function openListingDetail(id) {
           <input type="date" id="rentEnd" value="2026-12-23" />
         </div>
       </div>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+      <div class="filter-bar u-cercevesiz">
         <input id="rentName" autocomplete="name" placeholder="Ad Soyad" aria-label="Ad Soyad" maxlength="60" />
         <input id="rentEmail" type="email" autocomplete="email" placeholder="E-posta" aria-label="E-posta" />
         <input id="rentPhone" type="tel" autocomplete="tel" placeholder="Telefon (+905XXXXXXXXX)" aria-label="Telefon" />

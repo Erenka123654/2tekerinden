@@ -7,26 +7,30 @@ import { handleSellerApplications } from './satici.js';
 import { handleBikeFit } from './bikefit.js';
 import { rateLimit } from './limit.js';
 
-const CSP = (nonce) => [
+// offline.html içindeki <style> bloğunun özeti. Blok değişirse test/guvenlik.test.mjs yeni değeri söyler.
+const OFFLINE_STYLE = "'sha256-Qvh//MD9kW/e1FwUHvDLw5KPVe/cBEI/DtG745KrT2c='";
+
+const CSP = ({ nonce, payment, offline }) => [
   "default-src 'none'",
   "manifest-src 'self'",
   "worker-src 'self'",
   `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}`,
-  `style-src 'self' https://fonts.googleapis.com ${nonce ? `'nonce-${nonce}'` : "'unsafe-inline'"}`,
-  "font-src https://fonts.gstatic.com",
+  `style-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}${offline ? ` ${OFFLINE_STYLE}` : ''}`,
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   // PayTR ödeme ekranı ve içinde açılan banka 3D Secure sayfaları (banka adresleri önceden bilinemez).
-  'frame-src https:',
+  // Yalnızca ödemenin yapıldığı ana sayfada açıktır.
+  `frame-src ${payment ? 'https:' : "'none'"}`,
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'"
 ].join('; ');
 
-function secure(response, nonce, noindex = false) {
+function secure(response, nonce, noindex = false, page = {}) {
   const out = new Response(response.body, response);
-  out.headers.set('Content-Security-Policy', CSP(nonce));
+  out.headers.set('Content-Security-Policy', CSP({ nonce, ...page }));
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('X-Frame-Options', 'DENY');
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -40,9 +44,11 @@ function secure(response, nonce, noindex = false) {
 
 const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
 
-function notFound() {
-  const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı · 2 Tekerinden</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f4ef;color:#2b3a47;text-align:center}a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#3d5a73;color:#fff;text-decoration:none;font-weight:700}</style></head><body><main><div style="font-size:56px">🚲</div><h1>Bu sayfa bulunamadı</h1><p>Aradığınız adres yok ya da taşınmış olabilir.</p><a href="/">Ana sayfaya dön</a></main></body></html>';
-  return new Response(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+const newNonce = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+
+function notFound(nonce) {
+  const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı · 2 Tekerinden</title><style nonce="NONCE">body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f4ef;color:#2b3a47;text-align:center}a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#3d5a73;color:#fff;text-decoration:none;font-weight:700}.simge{font-size:56px}</style></head><body><main><div class="simge">🚲</div><h1>Bu sayfa bulunamadı</h1><p>Aradığınız adres yok ya da taşınmış olabilir.</p><a href="/">Ana sayfaya dön</a></main></body></html>';
+  return new Response(html.replace('NONCE', nonce), { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
 // Yazma isteklerinde IP başına sınır. PayTR bildirimi sunucudan geldiği için sınırlanmaz.
@@ -76,7 +82,13 @@ export default {
 };
 
 async function route(request, env) {
-  const { pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname } = url;
+  // Şifresiz bağlantı HTTPS'e yönlendirilir (yerel geliştirme hariç).
+  if (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+    url.protocol = 'https:';
+    return secure(new Response(null, { status: 308, headers: { Location: url.href } }));
+  }
   const tooMany = await limited(request, env, pathname);
   if (tooMany) return secure(tooMany, undefined, true);
   if (pathname === '/api/rezervasyon' || pathname.startsWith('/api/rezervasyon/')) return secure(await handleReservation(request, env), undefined, true);
@@ -85,10 +97,16 @@ async function route(request, env) {
   if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
-    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    const nonce = newNonce();
     return secure(await handleModerator(request, env, nonce), nonce, true);
   }
   // Yalnızca site dosyaları sunulur; kaynak kod, yapılandırma ve test dosyaları asla (.assetsignore eksik olsa bile).
-  if (!PUBLIC_PATH.test(pathname)) return secure(notFound(), undefined, true);
-  return secure(await env.ASSETS.fetch(request));
+  if (!PUBLIC_PATH.test(pathname)) {
+    const nonce = newNonce();
+    return secure(notFound(nonce), nonce, true);
+  }
+  return secure(await env.ASSETS.fetch(request), undefined, false, {
+    payment: pathname === '/' || pathname === '/index.html',
+    offline: pathname === '/offline'
+  });
 }
