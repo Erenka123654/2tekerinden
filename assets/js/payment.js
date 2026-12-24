@@ -74,13 +74,13 @@
         <div class="trust-pill siparis-ozet"><span>${escapeHtml(listing.title)}</span>
           ${rent ? `<span>${escapeHtml(order.start)} → ${escapeHtml(order.end)}</span>` : ''}
           <strong>Toplam: ${Number(texts.total).toLocaleString('tr-TR')} ₺ (vergiler ve teslimat dahil)</strong></div>
-        <h4 style="margin:0;">Ön Bilgilendirme Formu</h4>
+        <h4 class="u-bosluksuz">Ön Bilgilendirme Formu</h4>
         <div class="metin metin-kutu" tabindex="0" data-text="preInfo"></div>
-        <h4 style="margin:0;">Mesafeli Satış Sözleşmesi</h4>
+        <h4 class="u-bosluksuz">Mesafeli Satış Sözleşmesi</h4>
         <div class="metin metin-kutu" tabindex="0" data-text="contract"></div>
         <label class="onay"><input type="checkbox" data-ok="preInfo" /> <span>Ön Bilgilendirme Formu'nu okudum, bilgilendirildim.</span></label>
         <label class="onay"><input type="checkbox" data-ok="contract" /> <span>Mesafeli Satış Sözleşmesi'ni okudum ve kabul ediyorum.</span></label>
-        <p class="card-meta" style="margin:0;">Siparişi onayladığınızda ödeme yükümlülüğü altına girersiniz.</p>
+        <p class="card-meta u-bosluksuz">Siparişi onayladığınızda ödeme yükümlülüğü altına girersiniz.</p>
         <button type="button" class="btn-primary" data-act="pay">Siparişi onayla ve öde</button>
         <button type="button" class="btn-pill" data-act="back">Bilgileri değiştir</button>`;
       review.querySelectorAll('[data-text]').forEach((box) => { box.textContent = texts[box.dataset.text]; });

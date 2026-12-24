@@ -716,6 +716,27 @@ input:focus, select:focus, textarea:focus {
 body { padding-bottom: 76px; }
 .trust-pill { display: grid; gap: 6px; }
 
+/* HTML içine style="" yazılmaz (CSP engeller); yerine bu sınıflar kullanılır. [hidden] kuralından önce kalmalı. */
+.u-vurgu { margin: 0 !important; color: var(--ink) !important; font-weight: 600 !important; }
+.u-sade-link { text-decoration: none !important; }
+.u-cercevesiz { padding: 0 !important; border: none !important; background: transparent !important; }
+.u-izgara-12 { display: grid !important; gap: 12px !important; }
+.u-izgara-10 { display: grid !important; gap: 10px !important; }
+.u-izgara-8 { display: grid !important; gap: 8px !important; }
+.u-menu-metni { font-size: 13.5px !important; line-height: 1.6 !important; }
+.u-satir { display: flex !important; gap: 8px !important; }
+.u-onay-kutusu { flex: none !important; width: 16px !important; height: 16px !important; margin: 2px 0 0 !important; padding: 0 !important; }
+.u-dar-sayfa { max-width: 640px !important; margin: 24px auto !important; display: grid !important; gap: 14px !important; padding: 0 16px !important; }
+.u-ayrintilar { display: grid !important; grid-template-columns: auto 1fr !important; gap: 6px 14px !important; margin: 12px 0 !important; }
+.u-liste { margin: 6px 0 0 !important; padding-left: 18px !important; }
+.u-tam-genislik { grid-column: 1/-1 !important; }
+.u-ust-bosluk { margin-top: 4px !important; }
+.u-bosluksuz { margin: 0 !important; }
+.u-kose-10 { border-radius: 10px !important; }
+.u-iki-sutun { grid-template-columns: 1fr 1fr !important; }
+.u-satir-ici { display: inline-block !important; }
+.u-ust { align-items: flex-start !important; }
+
 [hidden] { display: none !important; }
 .legal { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; line-height: 1.65; }
 .legal h1 { font-size: 24px; }

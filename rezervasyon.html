@@ -9,21 +9,21 @@
 </head>
 <body>
   <header class="topbar"><div class="topbar-inner"><div class="top-left">
-    <a class="btn-pill" href="./" style="text-decoration:none;">← Ana sayfa</a>
+    <a class="btn-pill u-sade-link" href="./">← Ana sayfa</a>
     <div class="brand-title">2 Tekerinden</div>
   </div></div></header>
-  <main class="container" style="max-width:640px;margin:24px auto;display:grid;gap:14px;padding:0 16px;">
+  <main class="container u-dar-sayfa">
     <section class="panel-box">
       <h2>Rezervasyonum</h2>
       <p class="card-meta">Rezervasyon yaparken verilen 12 karakterli kodu girin.</p>
-      <form id="lookup" style="display:grid;gap:8px;">
+      <form class="u-izgara-8" id="lookup">
         <input id="code" placeholder="Rezervasyon kodu" aria-label="Rezervasyon kodu" maxlength="12" autocomplete="off" required />
         <button type="submit" class="btn-primary">Sorgula</button>
       </form>
     </section>
     <section class="panel-box" id="result" hidden>
       <div id="banner" class="result-banner res-neutral" role="status"></div>
-      <dl id="details" style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;"></dl>
+      <dl class="u-ayrintilar" id="details"></dl>
       <button type="button" class="btn-peach" id="cancel" hidden>Rezervasyonu iptal et</button>
     </section>
   </main>

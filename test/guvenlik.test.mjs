@@ -1,6 +1,6 @@
 // Saldırı senaryoları: kimlik doğrulama atlatma, yol hileleri, enjeksiyon, CSRF, başlıklar.
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, createSign, createHmac } from 'node:crypto';
+import { generateKeyPairSync, createSign, createHmac, createHash } from 'node:crypto';
 import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import worker from '../src/index.js';
@@ -130,7 +130,26 @@ const m1 = (await call('/moderator', { token: good })).headers.get('content-secu
 const m2 = (await call('/moderator', { token: good })).headers.get('content-security-policy');
 assert.notEqual(m1, m2, 'her yanıtta farklı nonce');
 
+// 7b) CSP: satır içi stil yok, https: çerçeve yalnızca ödeme sayfasında; HTTP isteği HTTPS'e yönlenir
+const csp = async (path) => (await call(path)).headers.get('content-security-policy');
+for (const path of ['/', '/index.html', '/rezervasyon', '/kvkk', '/offline', '/api/yok', '/bilinmeyen', '/assets/js/app.js']) {
+  assert.ok(!(await csp(path)).includes('unsafe-inline'), path);
+  assert.match(await csp(path), ['/', '/index.html'].includes(path) ? /frame-src https:/ : /frame-src 'none'/, path);
+}
+const offlineHash = createHash('sha256').update(readFileSync('offline.html', 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1]).digest('base64');
+assert.ok((await csp('/offline')).includes(`'sha256-${offlineHash}'`), `src/index.js OFFLINE_STYLE şu olmalı: 'sha256-${offlineHash}'`);
+const missing = await call('/bilinmeyen');
+assert.ok(missing.headers.get('content-security-policy').includes(`'nonce-${(await missing.text()).match(/nonce="([^"]+)"/)[1]}'`));
+const plain = await worker.fetch(new Request('http://w.test/rezervasyon?a=1'), env);
+assert.equal(plain.status, 308);
+assert.equal(plain.headers.get('location'), 'https://w.test/rezervasyon?a=1');
+assert.equal((await worker.fetch(new Request('http://localhost:8787/'), env)).status, 200);
+
 // 8) Kaynak kod taraması
+for (const f of [...readdirSync('.').filter((f) => f.endsWith('.html')), ...readdirSync('assets/js').map((f) => `assets/js/${f}`)]) {
+  const text = readFileSync(f, 'utf8');
+  assert.ok(!/\sstyle=["']/.test(text) && (f === 'offline.html' || !text.includes('<style')), `${f}: satır içi stil CSP tarafından engellenir, styles.css içinde sınıf kullanın`);
+}
 const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { if (['node_modules', '.git', '.wrangler'].includes(f)) continue; const p = join(d, f); const st = lstatSync(p); if (st.isSymbolicLink()) continue; st.isDirectory() ? walk(p) : files.push(p); } })('.');
 const source = files.filter((f) => !f.startsWith('test/') && /\.(js|html|toml|md|json)$/.test(f));
