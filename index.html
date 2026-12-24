@@ -2,9 +2,14 @@
 <html lang="tr" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="2 Tekerinden: moderatör onaylı satıcılarla bisiklet alım-satım, kiralama, servis ve sürüş grupları." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%9A%B2%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#fffdfa" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2 Tekerinden" />
   <title>2 Tekerinden — mutluluk 2 bacak arasında 😅 | 2WheelHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -417,6 +422,25 @@
     </div>
   </div>
 
+  <!-- Telefon: alt gezinme çubuğu (dar ekranda görünür) -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Alt gezinme">
+    <button type="button" id="mnExplore"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span data-mobile-label="explore">Keşfet</span></button>
+    <a href="rezervasyon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span data-mobile-label="booking">Rezervasyon</span></a>
+    <button type="button" id="mnAdd" class="mobile-nav-add"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-mobile-label="add">İlan ver</span></button>
+    <button type="button" id="mnFit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h6l3.5 8M9 9l3 8 3-8M8 9h2M15 9l-1-3h3"/></svg><span data-mobile-label="fit">Bike Fit</span></button>
+    <button type="button" id="mnAccount"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-mobile-label="account">Hesap</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="accountTitle">Hesap</h3>
+        <button type="button" class="btn-pill" data-close-modal="accountModal" aria-label="Kapat">✕</button>
+      </div>
+      <div class="account-list" id="accountList"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <p class="site-footer"><a href="kvkk.html">KVKK Aydınlatma Metni</a></p>
@@ -427,5 +451,6 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/payment.js"></script>
   <script src="assets/js/moderation.js"></script>
+  <script src="assets/js/mobil.js"></script>
 </body>
 </html>
