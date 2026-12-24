@@ -26,6 +26,9 @@ kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
 src/page.js, data.js    konsol arayüzü ve örnek veri
 wrangler.toml           Worker ayarları
 .assetsignore           yalnızca site dosyalarını yayınlar
+manifest.webmanifest, sw.js, offline.html   ana ekrana ekleme ve çevrimdışı sayfası
+assets/js/mobil.js      telefon arayüzü: alt çubuk, hesap paneli, geri tuşu
+mobile/                 Android ve iPhone uygulaması (mobile/README.md)
 test/                   testler
 ```
 

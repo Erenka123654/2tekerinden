@@ -14,6 +14,8 @@ const CSP = (nonce) => [
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -34,7 +36,7 @@ function secure(response, nonce, noindex = false) {
   return out;
 }
 
-const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|assets\/[A-Za-z0-9_.\/-]+)?$/;
+const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
 
 function notFound() {
   const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı · 2 Tekerinden</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f4ef;color:#2b3a47;text-align:center}a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#3d5a73;color:#fff;text-decoration:none;font-weight:700}</style></head><body><main><div style="font-size:56px">🚲</div><h1>Bu sayfa bulunamadı</h1><p>Aradığınız adres yok ya da taşınmış olabilir.</p><a href="/">Ana sayfaya dön</a></main></body></html>';

@@ -3,6 +3,7 @@
 node_modules
 src
 test
+mobile
 package.json
 wrangler.toml
 README.md
