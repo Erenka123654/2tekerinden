@@ -31,7 +31,7 @@ export function fakeD1() {
       }
     },
     // Tüm satırlar düz metin olarak (şifreleme denetimi için)
-    dump: () => ['listings', 'sellers', 'reservations', 'fits', 'limits'].map((t) => {
+    dump: () => ['listings', 'sellers', 'reservations', 'fits', 'payments', 'limits'].map((t) => {
       try { return JSON.stringify(sqlite.prepare(`SELECT * FROM ${t}`).all()); } catch { return ''; }
     }).join('\n')
   };

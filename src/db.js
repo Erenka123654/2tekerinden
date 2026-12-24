@@ -1,6 +1,6 @@
-// Kayıtlar (ilan, satıcı, rezervasyon, Bike Fit) Cloudflare D1'de, her kayıt ayrı satırda durur.
+// Kayıtlar (ilan, satıcı, rezervasyon, Bike Fit, ödeme) Cloudflare D1'de, her kayıt ayrı satırda durur.
 // Sınır ve çakışma denetimleri INSERT'in içindedir; aynı anda gelen iki istek birbirini ezemez.
-import { SCHEMA, TABLES } from './schema.js';
+import { SCHEMA, PAYMENT_SCHEMA, TABLES } from './schema.js';
 import { rowOf } from './satirlar.js';
 import { getJson, putJson, seal, unseal, keyId } from './vault.js';
 
@@ -20,13 +20,18 @@ export async function database(env) {
   if (!db) throw new Error('D1 bağlantısı (DB) tanımlı değil.');
   const keys = `${env.DATA_KEY || ''}|${env.DATA_KEY_PREV || ''}`;
   if (ready.get(db) === keys) return db;
-  const imported = await db.prepare("SELECT value FROM meta WHERE key = 'kv_import'").first().catch((error) => {
-    if (/no such table/i.test(error?.message)) return null;
+  const { results } = await db.prepare("SELECT key FROM meta WHERE key IN ('kv_import', 'orders_import')").all().catch((error) => {
+    if (/no such table/i.test(error?.message)) return { results: [] };
     throw error;
   });
-  if (!imported) {
+  const done = results.map((r) => r.key);
+  if (!done.includes('kv_import')) {
     await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
     await importFromKv(env, db);
+  }
+  if (!done.includes('orders_import')) {
+    await db.batch(PAYMENT_SCHEMA.map((sql) => db.prepare(sql)));
+    await importOrders(env, db);
   }
   await checkKey(env, db);
   ready.set(db, keys);
@@ -63,6 +68,29 @@ async function importFromKv(env, db) {
   console.log('[d1] KV kayıtları aktarıldı:', JSON.stringify(totals));
   for (const [key, value] of Object.entries(lists)) {
     if (value) await putJson(env, key, value, { expirationTtl: BACKUP_TTL }).catch((error) => console.error('[d1] yedek süresi ayarlanamadı:', key, error?.message));
+  }
+}
+
+// Eski siparişler (`order:<no>`) de aynı kurallarla, eskiden yeniye aktarılır.
+async function importOrders(env, db) {
+  const keys = [];
+  for (let cursor; ;) {
+    const page = await env.MODERATION.list({ prefix: 'order:', cursor });
+    keys.push(...page.keys.map((k) => k.name));
+    if (page.list_complete) break;
+    cursor = page.cursor;
+  }
+  const orders = (await Promise.all(keys.map(async (key) => [key, await getJson(env, key)]))).filter(([, order]) => order)
+    .sort(([, a], [, b]) => a.createdAt.localeCompare(b.createdAt));
+  const statements = [];
+  for (const [key, order] of orders) {
+    statements.push(insertInto(db, 'payments', await rowOf.payments(env, { ...order, id: key.slice('order:'.length) }), "NOT EXISTS (SELECT 1 FROM meta WHERE key = 'orders_import')"));
+  }
+  statements.push(db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('orders_import', ?)").bind(JSON.stringify({ at: new Date().toISOString(), payments: orders.length })));
+  await db.batch(statements);
+  console.log('[d1] KV siparişleri aktarıldı:', orders.length);
+  for (const [key, order] of orders) {
+    await putJson(env, key, order, { expirationTtl: BACKUP_TTL }).catch((error) => console.error('[d1] yedek süresi ayarlanamadı:', key, error?.message));
   }
 }
 

@@ -41,11 +41,13 @@
       if (!window.PAYMENT_API) return fail('Ödeme sunucusu ayarlanmamış (assets/js/config.js).');
 
       let days = 1;
+      let dates = {};
       if (rent) {
         const start = document.getElementById('rentStart').value;
         const end = document.getElementById('rentEnd').value;
         days = Math.round((new Date(end) - new Date(start)) / 86400000);
         if (!(days >= 1 && days <= 365)) return fail('Geçerli bir kiralama tarih aralığı seçin.');
+        dates = { start, end };
       }
 
       button.disabled = true;
@@ -55,7 +57,7 @@
         const response = await fetch(`${window.PAYMENT_API}/api/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ listingId: id, days, buyer: Object.fromEntries(new FormData(form)) })
+          body: JSON.stringify({ listingId: id, days, ...dates, buyer: Object.fromEntries(new FormData(form)) })
         });
         const data = await response.json();
         if (!response.ok || !data.frameUrl) return fail(data.error || 'Ödeme başlatılamadı.');

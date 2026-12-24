@@ -1,7 +1,14 @@
 // D1 tabloları. Worker ilk istekte kendisi kurar (src/db.js); elle komut çalıştırmak gerekmez.
 // Kişisel veriler yalnızca `data` sütunundadır (DATA_KEY varsa şifreli). Aramada kullanılan e-posta, rezervasyon kodu ve
 // Bike Fit anahtarı özet (SHA-256) olarak durur. `public`, `search` ve `serial` yalnızca yayındaki ilanda doludur.
-const TABLES = ['listings', 'sellers', 'reservations', 'fits'];
+const TABLES = ['listings', 'sellers', 'reservations', 'fits', 'payments'];
+
+// Kayıt sayısını tetikleyiciler tutar; üst sınır denetimi için tüm tabloyu saymak gerekmez.
+const counted = (t) => [
+  `INSERT OR IGNORE INTO counts (name, n) VALUES ('${t}', 0)`,
+  `CREATE TRIGGER IF NOT EXISTS ${t}_added AFTER INSERT ON ${t} BEGIN UPDATE counts SET n = n + 1 WHERE name = '${t}'; END`,
+  `CREATE TRIGGER IF NOT EXISTS ${t}_removed AFTER DELETE ON ${t} BEGIN UPDATE counts SET n = n - 1 WHERE name = '${t}'; END`
+];
 
 export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID',
@@ -30,12 +37,18 @@ export const SCHEMA = [
     seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, ref TEXT NOT NULL UNIQUE, updated_at TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
   'CREATE INDEX IF NOT EXISTS fits_updated ON fits (updated_at)',
 
-  // Kayıt sayısını tetikleyiciler tutar; üst sınır denetimi için tüm tabloyu saymak gerekmez.
-  ...TABLES.flatMap((t) => [
-    `INSERT OR IGNORE INTO counts (name, n) VALUES ('${t}', 0)`,
-    `CREATE TRIGGER IF NOT EXISTS ${t}_added AFTER INSERT ON ${t} BEGIN UPDATE counts SET n = n + 1 WHERE name = '${t}'; END`,
-    `CREATE TRIGGER IF NOT EXISTS ${t}_removed AFTER DELETE ON ${t} BEGIN UPDATE counts SET n = n - 1 WHERE name = '${t}'; END`
-  ])
+  ...TABLES.filter((t) => t !== 'payments').flatMap(counted)
+];
+
+// Ödemeler sonradan eklendi; önceki sürümün kurduğu veritabanında da oluşturulur. id: PayTR sipariş numarası.
+// Rezervasyonla ilan, tarih ve e-posta özeti üzerinden eşleşir.
+export const PAYMENT_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS payments (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, test INTEGER NOT NULL, listing_id TEXT, start_date TEXT, end_date TEXT,
+    email_hash TEXT, created_at TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS payments_email ON payments (email_hash, listing_id)',
+  'CREATE INDEX IF NOT EXISTS payments_status ON payments (status, created_at)',
+  ...counted('payments')
 ];
 
 export { TABLES };

@@ -8,7 +8,8 @@ const store = new Map();
 const MODERATION = {
   get: async (key, type) => { const v = store.get(key); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
   put: async (key, value) => void store.set(key, value),
-  delete: async (key) => void store.delete(key)
+  delete: async (key) => void store.delete(key),
+  list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true })
 };
 const DB = fakeD1();
 const env = { DB, PAYTR_MERCHANT_ID: '123456', PAYTR_MERCHANT_KEY: 'test-key', PAYTR_MERCHANT_SALT: 'test-salt', MODERATION, DATA_KEY: randomBytes(32).toString('base64') };
@@ -67,7 +68,7 @@ oid = await newOrder();
 await notify(oid, 'success', '100');
 assert.equal(await statusOf(oid), 'mismatch');
 assert.notEqual(await (await notify('bilinmeyen', 'success', '1')).text(), 'OK');
-assert.ok(![...store.values()].join().includes(buyer.email));
+assert.ok(![...store.values(), DB.dump()].join().includes(buyer.email)); // DATA_KEY varken alıcı bilgisi düz yazılmaz
 
 // Şifreli moderasyon kaydı da okunur: askıya alınmış ve çalıntı ilan ödenemez
 await putJson(env, 'state', { stolenSerials: [], listings: { [listing]: { status: 'suspended' } } });

@@ -16,7 +16,8 @@ function setup(extra = {}) {
   const MODERATION = {
     get: async (k, type) => (store.has(k) ? (type === 'json' ? JSON.parse(store.get(k)) : store.get(k)) : null),
     put: async (k, v, options) => { store.set(k, v); ttl.set(k, options?.expirationTtl); },
-    delete: async (k) => store.delete(k)
+    delete: async (k) => store.delete(k),
+    list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true })
   };
   return { store, ttl, env: { MODERATION, DB: fakeD1(), ASSETS: { fetch: async () => new Response('x') }, ...extra } };
 }
@@ -34,7 +35,7 @@ for (const extra of [{}, { DATA_KEY: randomBytes(32).toString('base64') }]) {
   await putJson(env, 'fits', { list: [{ id: secret, ref: 'abc', createdAt: now, updatedAt: now, name: 'Ayşe', rider: { heightCm: 173, inseamCm: 79, style: 'race' }, bike: null }] });
   // Aynı anda gelen ilk istekler aktarımı iki kez yapmaz
   await Promise.all([1, 2, 3].map(() => call(env, '/api/ilan/onayli')));
-  assert.deepEqual({ ...(await totals(env)) }, { fits: 1, listings: 3, reservations: 1, sellers: 1 });
+  assert.deepEqual({ ...(await totals(env)) }, { fits: 1, listings: 3, payments: 0, reservations: 1, sellers: 1 });
   const open = await (await call(env, '/api/ilan/onayli')).json();
   assert.deepEqual(open.listings.map((l) => l.id), ['ilan-3', 'ilan-1']);
   assert.ok(open.listings.every((l) => l.verified));

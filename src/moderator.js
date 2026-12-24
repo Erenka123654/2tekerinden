@@ -2,6 +2,7 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
+import { listPayments, withPayments } from './odeme.js';
 import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
 import { encryptRows, totals } from './db.js';
@@ -98,10 +99,10 @@ const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Con
 const json = (data, status = 200) => Response.json(data, { status, headers });
 // Liste başına son 200 kayıt gelir; q verilirse veritabanında aranıp uyan eski kayıtlar da eklenir.
 async function fullView(env, state, q = '') {
-  const reservations = await listReservations(env, q);
+  const reservations = await withPayments(env, await listReservations(env, q));
   const refs = [...new Set(reservations.map((r) => r.fitRef).filter(Boolean)), q].filter(Boolean);
   return {
-    ...view(state), reservations, fits: (await listFits(env, refs)).map(fitView),
+    ...view(state), reservations, payments: await listPayments(env, q), fits: (await listFits(env, refs)).map(fitView),
     submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env)
   };
 }

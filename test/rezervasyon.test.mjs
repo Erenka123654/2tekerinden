@@ -3,7 +3,7 @@ import worker from '../src/index.js';
 import { fakeD1 } from './d1.mjs';
 
 const store = new Map();
-const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v) };
+const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v), list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) };
 const DB = fakeD1();
 const env = { DB, MODERATION, ASSETS: { fetch: async () => new Response('x') } };
 const rent = '11111111-1111-4111-8111-111111111102';

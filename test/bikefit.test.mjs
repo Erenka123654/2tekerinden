@@ -6,7 +6,7 @@ import { fakeD1 } from './d1.mjs';
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 globalThis.fetch = async () => Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1' }] });
 const store = new Map();
-const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k) };
+const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k), list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) };
 const DB = fakeD1();
 const env = { DB, TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, DATA_KEY: randomBytes(32).toString('base64'), ASSETS: { fetch: async () => new Response('x') } };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
