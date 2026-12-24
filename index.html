@@ -66,7 +66,7 @@
         <div>
           <h1 class="hero-heading" id="heroHeading">Güvenli Bisiklet Pazaryeri, Kiralama, Servis &amp; Sürüş Topluluğu</h1>
           <p class="hero-sub" id="heroSub">
-            Yalnızca moderatör onaylı satıcılar, kadro seri no doğrulaması, satıcı ödemeli kargo ve Tüketici Hakem Heyeti korumalı güvenli alışveriş.
+            Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu ve kartla ödenen ürünlerde 14 gün cayma hakkı.
           </p>
         </div>
         <div class="hero-actions">
@@ -80,20 +80,20 @@
 
       <div class="trust-grid">
         <div class="trust-pill">
-          <strong id="t1Title">🛡️ Onaylı Güvenli Satıcılar</strong>
-          <span id="t1Desc">18+ yaş ve kimlik/pasaport doğrulaması moderatör onayından geçmeden ilan açılamaz.</span>
+          <strong id="t1Title">🛡️ Onaylı Satıcılar</strong>
+          <span id="t1Desc">Satıcı başvuruları ve ilanlar, yayınlanmadan önce moderatör tarafından incelenir.</span>
         </div>
         <div class="trust-pill">
-          <strong id="t2Title">📦 Satıcı Kargolu &amp; 2–3 İş Günü</strong>
-          <span id="t2Desc">Kargo satıcıya aittir; teslimattan 2–3 iş günü sonra ödeme satıcıya aktarılır.</span>
+          <strong id="t2Title">📦 Satıcı Ödemeli Kargo</strong>
+          <span id="t2Desc">Kartla ödenen ürünlerde kargo ücreti satıcıya aittir.</span>
         </div>
         <div class="trust-pill">
-          <strong id="t3Title">↩️ İlk İş Günü İade Hakkı</strong>
-          <span id="t3Desc">Ürün beyana uygunsa alıcı teslimattan sonraki ilk iş günü kargoyu ödeyerek iade edebilir.</span>
+          <strong id="t3Title">↩️ 14 Gün Cayma Hakkı</strong>
+          <span id="t3Desc">Kartla ödenen ürünü teslimattan itibaren 14 gün içinde gerekçe göstermeden iade edebilirsiniz.</span>
         </div>
         <div class="trust-pill">
-          <strong id="t4Title">⚖️ Tüketici Hakem Heyeti Kilidi</strong>
-          <span id="t4Desc">Beyana aykırı üründe ödeme dondurulur, tüm kanıtlar Hakem Heyeti için mühürlenir.</span>
+          <strong id="t4Title">⚖️ Tüketici Hakları</strong>
+          <span id="t4Desc">Sorun çözülmezse tüketici hakem heyetine başvurabilirsiniz.</span>
         </div>
       </div>
 
@@ -114,7 +114,7 @@
       <button type="button" class="tab-btn" data-tab="part" id="tabPart">Yedek Parça</button>
       <button type="button" class="tab-btn" data-tab="events" id="tabEvents">Sürüş Grupları &amp; Etkinlikler</button>
       <button type="button" class="tab-btn" data-tab="frame" id="tabFrame">Kadro Seri No Sorgu</button>
-      <button type="button" class="tab-btn" data-tab="sos" id="tabSos">Peloton SOS</button>
+      <button type="button" class="tab-btn" data-tab="sos" id="tabSos">Acil Durum</button>
     </nav>
 
     <div class="market-content">
@@ -138,8 +138,9 @@
 
     <!-- Frame Serial Checker Panel -->
     <section class="panel-box hidden" id="framePanel">
-      <h2>🔍 Kadro Seri Numarası &amp; Çalıntı Sicil Sorgulama</h2>
+      <h2>🔍 Kadro Seri Numarası &amp; Çalıntı Sorgulama</h2>
       <p class="card-meta">
+        Yalnızca bu siteye yapılan bildirimlere bakar, resmî polis kaydı değildir.
         İkinci el bisiklet veya kadro almadan önce seri numarasını sorgulayın. Örnek test kodları:
         <code>SN-2026-STOLEN</code> (Çalıntı), <code>SN-2026-TCR01</code> (Temiz Kayıt).
       </p>
@@ -163,22 +164,12 @@
       <div class="cards-grid" id="eventsGrid"></div>
     </section>
 
-    <!-- Peloton SOS Panel -->
+    <!-- Acil durum -->
     <section class="panel-box hidden" id="sosPanel">
-      <h2>🆘 Peloton SOS — Sürüş İçi Acil Yardım &amp; Mekanik Destek</h2>
-      <p class="card-meta">
-        Sürüş sırasında lastik patlaması, mekanik arıza veya güvenlik ihtiyacı durumunda yakındaki sürüş gruplarına ve destek noktalarına konum bazlı çağrı gönderin.
-      </p>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
-        <select id="sosType">
-          <option value="mechanical">🔧 Mekanik Arıza / Zincir / Lastik</option>
-          <option value="medical">🩹 Sağlık / İlk Yardım Desteği</option>
-          <option value="transport">🚐 Araç / Transfer Desteği</option>
-        </select>
-        <input type="text" id="sosNote" placeholder="Kısa konum veya durum notu (ör. Çeşme Alaçatı yolu 4. km)" />
-        <button type="button" class="btn-peach" id="btnSendSos">SOS Çağrısı Gönder</button>
-      </div>
-      <div id="sosLog" class="cards-grid"></div>
+      <h2>🆘 Acil Durum</h2>
+      <p>Kaza, yaralanma veya güvenlik sorununda hemen <strong>112</strong>'yi arayın ve bulunduğunuz yeri tarif edin.</p>
+      <p><a class="btn-peach" href="tel:112">112'yi ara</a></p>
+      <p class="card-meta">Yakındaki sürüş gruplarına çağrı gönderme özelliği henüz çalışmıyor. Bu sayfadan kimseye bildirim gitmez.</p>
     </section>
 
     <!-- Bottom Pagination Bar -->
@@ -199,7 +190,7 @@
     <span id="fabLabel">Gemini Rehber</span>
   </button>
 
-  <!-- DETAIL / ESCROW / RENTAL MODAL -->
+  <!-- DETAIL / RENTAL MODAL -->
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -412,7 +403,7 @@
       </div>
       <div class="chat-log" id="geminiChatLog">
         <div class="chat-msg chat-ai">
-          Merhaba! Ben 2 Tekerinden &amp; 2WheelHub dijital rehberiyim. İlan arama, kiralama takvimi, kadro seri no sorgu veya iade/Hakem Heyeti kuralları hakkında sorabilirsin.
+          Merhaba! Ben 2 Tekerinden &amp; 2WheelHub dijital rehberiyim. İlan arama, kiralama takvimi, kadro seri no sorgu veya iade kuralları hakkında sorabilirsin.
         </div>
       </div>
       <div style="display:flex;gap:8px;">
