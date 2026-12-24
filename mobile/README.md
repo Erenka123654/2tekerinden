@@ -16,6 +16,6 @@ GitHub'daki "Mobil uygulama" iş akışı ikisini de derler; Android dosyası ç
 - Uygulama kimliği `com.ikitekerinden.app`. İlk yayından sonra değiştirilemez.
 - Android için imza anahtarı oluşturup `bundleRelease` alın. Anahtarı repoya koymayın, yedekleyin.
 - Site adresi değişirse `server.url` ve `www/index.html` güncellenmelidir.
-- Ödeme şu an iyzico test modunda; örnek ilanlar ve demo metinler gerçek içerikle değişmelidir.
+- Ödeme şu an test modunda; örnek ilanlar ve demo metinler gerçek içerikle değişmelidir.
 
 İkonları yeniden üretmek için: `node araclar/ikon.mjs` (Playwright gerekir).
