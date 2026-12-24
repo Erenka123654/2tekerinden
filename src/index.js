@@ -9,13 +9,13 @@ import { rateLimit } from './limit.js';
 
 const CSP = (nonce) => [
   "default-src 'none'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}`,
   `style-src 'self' https://fonts.googleapis.com ${nonce ? `'nonce-${nonce}'` : "'unsafe-inline'"}`,
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",
-  "manifest-src 'self'",
-  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
