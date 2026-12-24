@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign, randomBytes } from 'node:crypto';
 import worker from '../src/index.js';
 import { fakeD1 } from './d1.mjs';
+import { getJson, putJson } from '../src/vault.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 globalThis.fetch = async () => Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1' }] });
@@ -96,5 +97,10 @@ assert.equal((await (await mod(fresh, '/moderator/api/state')).json()).rekeying,
 
 // 7) Geçersiz anahtar biçimi güvenli hata verir
 assert.equal((await pub({ ...base, DB: fakeD1(), DATA_KEY: 'kisa' }, '/api/satici', { method: 'POST', body: { ...app, email: 'x@example.com' } })).status, 500);
+
+// Büyük kayıt: tüm ilanlar tek anahtarda durduğu için liste büyüyünce de yazılıp okunabilmeli
+const big = { list: Array.from({ length: 5000 }, (_, i) => ({ id: i, title: `İlan ${i}`, note: 'ş'.repeat(300) })) };
+await putJson(envA, 'buyuk', big);
+assert.deepEqual(await getJson(envA, 'buyuk'), big);
 
 console.log('Şifreleme testleri geçti');
