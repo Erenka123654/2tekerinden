@@ -5,7 +5,12 @@
 // DATA_KEY tanımlı değilse veri eskisi gibi düz yazılır (site çalışmaya devam eder). Anahtar yanlışsa hata verir ve ASLA boş veriyle ezmez.
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+// Parça parça çevrilir: büyük dizi tek seferde açılırsa (...bytes) çağrı yığını taşar ve kayıt yazılamaz.
+function toB64(bytes) {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
 const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 const keyCache = new Map();
