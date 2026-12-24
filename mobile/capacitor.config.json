@@ -1,0 +1,14 @@
+{
+  "appId": "com.ikitekerinden.app",
+  "appName": "2 Tekerinden",
+  "webDir": "www",
+  "backgroundColor": "#faf7f2",
+  "server": {
+    "url": "https://2tekerinden.erenkaraca2005.workers.dev",
+    "errorPath": "index.html",
+    "allowNavigation": ["*.iyzipay.com"]
+  },
+  "plugins": {
+    "SystemBars": { "style": "LIGHT" }
+  }
+}
