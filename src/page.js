@@ -217,6 +217,7 @@ async function call(body, okText) {
     try { out = await res.json(); } catch { /* boş yanıt */ }
     if (!res.ok) throw new Error(out.error || (res.status === 403 ? 'Oturum süresi doldu, sayfayı yenileyin.' : 'İşlem tamamlanamadı.'));
     data = out;
+    if (out.rekeying) toast('Kayıtların şifrelenmesi sürüyor. Bitene kadar sayfayı birkaç kez yenileyin.');
     $('banner').replaceChildren();
     $('stamp').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     if (body) toast((okText || 'Kaydedildi.') + ' Sitede görünmesi yaklaşık 1 dakika sürebilir.');
@@ -244,8 +245,31 @@ function chipsRow(group, options) {
 }
 function searchBox(placeholder) {
   const input = el('input', { class: 'search', type: 'search', placeholder, 'aria-label': placeholder, value: filters.q });
-  input.addEventListener('input', () => { filters.q = input.value; drawBody(); });
-  return input;
+  const total = data && data.totals ? data.totals[LISTS[view][0]] || 0 : 0;
+  const partial = total > LIST_LIMIT;
+  let timer;
+  input.addEventListener('input', () => {
+    filters.q = input.value; drawBody();
+    clearTimeout(timer);
+    if (partial && input.value.trim().length > 2) timer = setTimeout(() => searchServer(input.value.trim()), 500);
+  });
+  return partial ? el('div', {}, input, el('small', { text: 'Toplam ' + total + ' kaydın son ' + LIST_LIMIT + ' tanesi listede. Eski kayıt için ' + LISTS[view][1] + ' arayın.' })) : input;
+}
+
+// Listede olmayan eski kayıtları veritabanında arar ve bulunanları listeye ekler.
+const LIST_LIMIT = 200;
+const LISTS = {
+  subs: ['listings', 'tam e-posta ya da yayındaki ilanın başlığını'],
+  res: ['reservations', 'tam rezervasyon kodu ya da e-posta'],
+  sellers: ['sellers', 'tam e-posta']
+};
+async function searchServer(q) {
+  try {
+    const res = await fetch('/moderator/api/state?q=' + encodeURIComponent(q));
+    if (!res.ok || filters.q.trim() !== q) return;
+    data = await res.json();
+    drawBody();
+  } catch { /* yerel sonuçlar ekranda kalır */ }
 }
 
 function subRow(s, compact) {

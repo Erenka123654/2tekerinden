@@ -4,6 +4,7 @@ import { generateKeyPairSync, createSign, createHmac, createHash } from 'node:cr
 import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import worker from '../src/index.js';
+import { fakeD1 } from './d1.mjs';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const stranger = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -13,7 +14,8 @@ globalThis.fetch = async () => Response.json({ keys: [jwk] });
 const store = new Map();
 const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v) };
 const ASSETS = { fetch: async () => new Response('site', { status: 200 }) };
-const env = { TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS, PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'k', PAYTR_MERCHANT_SALT: 's' };
+const DB = fakeD1();
+const env = { DB, TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS, PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'k', PAYTR_MERCHANT_SALT: 's' };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 const claims = (over = {}) => ({ iss: env.TEAM_DOMAIN, aud: ['aud1'], exp: Date.now() / 1000 + 60, ...over });
 const rs = (c = claims(), key = privateKey, head = { alg: 'RS256', kid: 'k1' }) => {

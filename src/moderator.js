@@ -4,6 +4,7 @@ import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
 import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
+import { encryptRows, totals } from './db.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
 import { readJson } from './util.js';
@@ -95,14 +96,15 @@ function apply(state, action) {
 
 const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
-async function reservationsWithFits(env) {
-  const reservations = (await listReservations(env)).slice().reverse().slice(0, 200);
-  const linked = new Set(reservations.map((r) => r.fitRef).filter(Boolean));
-  const all = (await listFits(env)).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  // Son 200 kayıt + listedeki rezervasyonlara bağlı olanlar
-  return { reservations, fits: all.filter((f, i) => i < 200 || linked.has(f.ref)).map(fitView) };
+// Liste başına son 200 kayıt gelir; q verilirse veritabanında aranıp uyan eski kayıtlar da eklenir.
+async function fullView(env, state, q = '') {
+  const reservations = await listReservations(env, q);
+  const refs = [...new Set(reservations.map((r) => r.fitRef).filter(Boolean)), q].filter(Boolean);
+  return {
+    ...view(state), reservations, fits: (await listFits(env, refs)).map(fitView),
+    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env)
+  };
 }
-const fullView = async (env, state) => ({ ...view(state), ...(await reservationsWithFits(env)), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {
@@ -114,7 +116,8 @@ export async function handleModerator(request, env, nonce = '') {
   }
   if (request.method === 'GET' && path === '/moderator/api/state') {
     await encryptAll(env); // DATA_KEY yeni eklendiyse eski düz kayıtlar şifrelenir
-    return json(await fullView(env, await load(env)));
+    const rekeying = await encryptRows(env);
+    return json({ ...(await fullView(env, await load(env), (url.searchParams.get('q') || '').trim().slice(0, 200))), rekeying });
   }
   if (request.method === 'POST' && path === '/moderator/api/action') {
     if (request.headers.get('Origin') !== url.origin) return json({ error: 'İstek reddedildi.' }, 403);

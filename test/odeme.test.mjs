@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
 import worker from '../src/index.js';
+import { fakeD1 } from './d1.mjs';
 import { putJson } from '../src/vault.js';
 
 const store = new Map();
@@ -9,7 +10,8 @@ const MODERATION = {
   put: async (key, value) => void store.set(key, value),
   delete: async (key) => void store.delete(key)
 };
-const env = { PAYTR_MERCHANT_ID: '123456', PAYTR_MERCHANT_KEY: 'test-key', PAYTR_MERCHANT_SALT: 'test-salt', MODERATION, DATA_KEY: randomBytes(32).toString('base64') };
+const DB = fakeD1();
+const env = { DB, PAYTR_MERCHANT_ID: '123456', PAYTR_MERCHANT_KEY: 'test-key', PAYTR_MERCHANT_SALT: 'test-salt', MODERATION, DATA_KEY: randomBytes(32).toString('base64') };
 const sign = (text) => createHmac('sha256', env.PAYTR_MERCHANT_KEY).update(text).digest('base64');
 const listing = '11111111-1111-4111-8111-111111111102';
 const buyer = { name: 'Test', surname: 'Kişi', email: 'test@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' };

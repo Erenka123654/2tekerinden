@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import worker from '../src/index.js';
+import { fakeD1 } from './d1.mjs';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 globalThis.fetch = async () => Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1' }] });
 const store = new Map();
 const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k) };
-const env = { TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS: { fetch: async () => new Response('x') } };
+const DB = fakeD1();
+const env = { DB, TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS: { fetch: async () => new Response('x') } };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = () => {
   const data = `${b64({ alg: 'RS256', kid: 'k1' })}.${b64({ iss: env.TEAM_DOMAIN, aud: ['aud1'], exp: Date.now() / 1000 + 60 })}`;
@@ -40,7 +42,7 @@ assert.equal(state.sellerApps.length, 1);
 assert.equal(state.sellerApps[0].email, 'ali@example.com');
 assert.equal('pw' in state.sellerApps[0], false);
 assert.equal(JSON.stringify(state).includes(PW), false);
-assert.equal(store.get('sellerApps').includes(PW), false);                        // KV'de düz şifre yok
+assert.equal(DB.dump().includes(PW), false);                                      // düz şifre saklanmaz
 
 // Onaydan önce giriş yok (doğru şifre bile): ama hata mesajı yalnızca doğru şifreyle farklı
 assert.equal((await login('ali@example.com', 'yanlis-sifre-123')).status, 401);
@@ -127,7 +129,7 @@ assert.equal((await modAction({ type: 'resetSellerPassword', id: 'yok' })).statu
 assert.equal((await modAction({ type: 'resetSellerPassword', id: id })).status, 400);                 // onaysız satıcı
 const reset = await (await modAction({ type: 'resetSellerPassword', id: pwId })).json();
 assert.match(reset.tempPassword, /^[A-Za-z0-9]{16}$/);
-assert.equal(JSON.stringify(store.get('sellerApps')).includes(reset.tempPassword), false);            // düz şifre saklanmaz
+assert.equal(DB.dump().includes(reset.tempPassword), false);            // düz şifre saklanmaz
 assert.equal('pw' in reset.sellerApps.find((a) => a.id === pwId), false);
 assert.equal(await meOf({ cookie: s3 }), null);
 assert.equal((await login('sifre@example.com', 'yeni-sifre-12345')).status, 401);
@@ -149,6 +151,6 @@ assert.deepEqual(codes.map((c) => c === 429), [false, false, false, false, false
 assert.equal((await fromIp('/api/satici', '203.0.113.8')).status !== 429, true);                      // başka IP etkilenmez
 for (let i = 0; i < 25; i += 1) assert.notEqual((await fromIp('/api/callback', '203.0.113.9')).status, 429);
 assert.equal((await pub('/api/satici/ben')).headers.get('X-Robots-Tag'), 'noindex, nofollow');
-assert.equal(JSON.stringify([...store.keys()]).includes('203.0.113'), false);                         // IP düz yazılmaz
+assert.equal((JSON.stringify([...store.keys()]) + DB.dump()).includes('203.0.113'), false);                         // IP düz yazılmaz
 
 console.log('satici testleri geçti');

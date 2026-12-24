@@ -1,0 +1,41 @@
+// D1 tabloları. Worker ilk istekte kendisi kurar (src/db.js); elle komut çalıştırmak gerekmez.
+// Kişisel veriler yalnızca `data` sütunundadır (DATA_KEY varsa şifreli). Aramada kullanılan e-posta, rezervasyon kodu ve
+// Bike Fit anahtarı özet (SHA-256) olarak durur. `public`, `search` ve `serial` yalnızca yayındaki ilanda doludur.
+const TABLES = ['listings', 'sellers', 'reservations', 'fits'];
+
+export const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS counts (name TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID',
+  // IP başına istek sınırı ve hatalı giriş sayacı
+  'CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, expires_at INTEGER NOT NULL) WITHOUT ROWID',
+
+  `CREATE TABLE IF NOT EXISTS listings (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, type TEXT, city TEXT, serial TEXT,
+    email_hash TEXT, public TEXT, search TEXT, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS listings_status ON listings (status, type)',
+  'CREATE INDEX IF NOT EXISTS listings_email ON listings (email_hash, status)',
+
+  `CREATE TABLE IF NOT EXISTS sellers (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, email_hash TEXT, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS sellers_email ON sellers (email_hash, status)',
+  'CREATE INDEX IF NOT EXISTS sellers_status ON sellers (status)',
+
+  `CREATE TABLE IF NOT EXISTS reservations (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, listing_id TEXT, start_date TEXT, end_date TEXT,
+    email_hash TEXT, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS reservations_dates ON reservations (listing_id, status, end_date)',
+  'CREATE INDEX IF NOT EXISTS reservations_email ON reservations (email_hash, status, end_date)',
+
+  `CREATE TABLE IF NOT EXISTS fits (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, ref TEXT NOT NULL UNIQUE, updated_at TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS fits_updated ON fits (updated_at)',
+
+  // Kayıt sayısını tetikleyiciler tutar; üst sınır denetimi için tüm tabloyu saymak gerekmez.
+  ...TABLES.flatMap((t) => [
+    `INSERT OR IGNORE INTO counts (name, n) VALUES ('${t}', 0)`,
+    `CREATE TRIGGER IF NOT EXISTS ${t}_added AFTER INSERT ON ${t} BEGIN UPDATE counts SET n = n + 1 WHERE name = '${t}'; END`,
+    `CREATE TRIGGER IF NOT EXISTS ${t}_removed AFTER DELETE ON ${t} BEGIN UPDATE counts SET n = n - 1 WHERE name = '${t}'; END`
+  ])
+];
+
+export { TABLES };

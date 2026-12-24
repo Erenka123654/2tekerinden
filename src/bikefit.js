@@ -1,28 +1,30 @@
 // Bike Fit profilleri: ziyaretçi onay verirse ad soyad, sürücü ölçüleri ve bisiklet bilgisi kaydedilir.
-// Kayıt KV'de (DATA_KEY varsa şifreli) durur; yalnızca moderatör görür. `id` tahmin edilemez ve sahibinin
+// Kayıt D1'de (DATA_KEY varsa şifreli) durur; yalnızca moderatör görür. `id` tahmin edilemez ve sahibinin
 // tarayıcısında kalır (güncelleme/silme yetkisi). Rezervasyon ve panel, yetki vermeyen `ref` değerini kullanır.
 import { validateRider, validateBike, fitTargets, STYLES, BRAKE_TYPES, CRANK_TYPES, SPINDLES, BB_SHELLS, FREEHUBS, ELECTRONIC, WHEEL_SIZES } from '../assets/js/uyum.js';
 import { readJson } from './util.js';
-import { getJson, putJson } from './vault.js';
+import { change, database, hash, insertIf, panelRows, remove, underCap } from './db.js';
+import { rowOf } from './satirlar.js';
 
-const KEY = 'fits';
-const MAX_RECORDS = 5000;
+const MAX_RECORDS = 100_000;
 const KEEP_MS = 365 * 24 * 3600_000; // son güncellemeden 1 yıl sonra silinir
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const randomHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const isId = (id) => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
-const save = (env, list) => putJson(env, KEY, { list });
+const oldest = () => new Date(Date.now() - KEEP_MS).toISOString();
 
-export async function listFits(env) {
-  const limit = Date.now() - KEEP_MS;
-  return ((await getJson(env, KEY))?.list || []).filter((f) => Date.parse(f.updatedAt) > limit);
+// Panel: son güncellenen 200 kayıt, rezervasyonlara bağlı olanlar ve aranan ref.
+export async function listFits(env, refs = []) {
+  const rows = await panelRows(env, 'fits', { order: 'updated_at', match: 'ref IN (SELECT value FROM json_each(?))', params: [JSON.stringify(refs)] });
+  return rows.filter((f) => f.updatedAt > oldest());
 }
 
 // Rezervasyona bağlanacak ref; profil yoksa null.
 export async function fitRefFor(env, id) {
   if (!isId(id)) return null;
-  return (await listFits(env)).find((f) => f.id === id)?.ref || null;
+  const db = await database(env);
+  return (await db.prepare('SELECT ref FROM fits WHERE id = ? AND updated_at > ?').bind(await hash(id), oldest()).first())?.ref || null;
 }
 
 async function store(request, env) {
@@ -37,29 +39,19 @@ async function store(request, env) {
   if (bike.error) return json({ error: bike.error }, 400);
   if (!rider.value && !bike.value) return json({ error: 'Ölçülerinizi veya bisiklet bilgilerinizi girin.' }, 400);
 
-  const list = await listFits(env);
   const now = new Date().toISOString();
   const data = { name, rider: rider.value, bike: bike.value, updatedAt: now };
-  const mine = isId(input.id) ? list.find((f) => f.id === input.id) : null;
-  if (mine) {
-    Object.assign(mine, data);
-    await save(env, list);
-    return json({ id: mine.id });
+  await remove(env, 'fits', 'updated_at < ?', [oldest()]);
+  if (isId(input.id)) {
+    const missing = await change(env, 'fits', await hash(input.id), 'yok', (f) => ({ record: { ...f, ...data }, columns: { updated_at: now } }));
+    if (!missing) return json({ id: input.id });
   }
-  if (list.length >= MAX_RECORDS) return json({ error: 'Kayıt şu an alınamıyor.' }, 503);
   const record = { id: randomHex(16), ref: randomHex(6), createdAt: now, ...data };
-  await save(env, [...list, record]);
+  if (!(await insertIf(env, 'fits', await rowOf.fits(env, record), underCap('fits', MAX_RECORDS)))) return json({ error: 'Kayıt şu an alınamıyor.' }, 503);
   return json({ id: record.id }, 201);
 }
 
-async function removeWhere(env, match) {
-  const list = await listFits(env);
-  const next = list.filter((f) => !match(f));
-  if (next.length === list.length) return false;
-  await save(env, next);
-  return true;
-}
-export const removeFit = async (env, ref) => ((await removeWhere(env, (f) => f.ref === String(ref ?? ''))) ? null : 'Bike Fit kaydı bulunamadı.');
+export const removeFit = async (env, ref) => ((await remove(env, 'fits', 'ref = ?', [String(ref ?? '')])) ? null : 'Bike Fit kaydı bulunamadı.');
 
 export async function handleBikeFit(request, env) {
   const url = new URL(request.url);
@@ -70,7 +62,7 @@ export async function handleBikeFit(request, env) {
     let input;
     try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
     if (!isId(input?.id)) return json({ error: 'Geçersiz istek.' }, 400);
-    await removeWhere(env, (f) => f.id === input.id); // zaten yoksa da sonuç aynı
+    await remove(env, 'fits', 'id = ?', [await hash(input.id)]); // zaten yoksa da sonuç aynı
     return json({ ok: true });
   }
   return new Response('Not found', { status: 404 });

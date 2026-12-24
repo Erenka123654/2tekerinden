@@ -17,3 +17,9 @@ PAYTR_TEST_MODE = "1"
 [[kv_namespaces]]
 binding = "MODERATION"
 id = "3c6809ea3347408a95347433d9ba1832"
+
+# İlan, satıcı, rezervasyon ve Bike Fit kayıtları. Tabloları Worker ilk istekte kendisi kurar.
+[[d1_databases]]
+binding = "DB"
+database_name = "2tekerinden"
+database_id = "9294192c-16e3-4cc4-9925-3a21ca2c141a"

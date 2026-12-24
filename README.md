@@ -14,13 +14,15 @@ src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
-src/limit.js            IP başına istek sınırı (KV)
+src/limit.js            IP başına istek sınırı ve hatalı giriş sayacı (D1)
+src/db.js               D1 veritabanı: kurulum, eski KV kayıtlarının aktarımı, ekleme/değiştirme, yeniden şifreleme
+src/schema.js           D1 tabloları
+src/satirlar.js         kaydın veritabanı satırına çevrilmesi
 src/bikefit.js          onaylı Bike Fit kayıtları (/api/bikefit), moderatör > Rezervasyonlar'da görünür
-src/vault.js            KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
+src/vault.js            D1'e ve KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
 src/util.js             boyut sınırlı JSON okuma
 assets/js/uyum.js       Bike Fit skoru ve parça uyumluluğu: doğrulama + hesap (tarayıcı ve Worker ortak)
 assets/js/uyum-ui.js    uyum arayüzü: profil penceresi, kart rozetleri, detay, ilan formu
-schema.sql              D1 hedef şeması (şimdilik Worker'a bağlı değil)
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
 kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
 src/page.js, data.js    konsol arayüzü ve örnek veri
@@ -49,9 +51,19 @@ Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldı
 
 **Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin.
 
-**Şifreleme:** başvurular, ilanlar, rezervasyonlar, moderasyon durumu ve satıcı oturumları KV'ye AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
+**Şifreleme:** başvurular, ilanlar, rezervasyonlar, Bike Fit kayıtları, moderasyon durumu ve satıcı oturumları AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır; "şifrelenmesi sürüyor" uyarısı çıkarsa bitene kadar yenileyin), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
 Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifresini unutan satıcı için: moderatör > Satıcılar > **Şifreyi sıfırla**; geçici şifre yalnızca o anda görünür, satıcı girişte yeni şifre belirlemek zorundadır.
+
+## Veritabanı
+
+İlanlar, satıcılar, rezervasyonlar, Bike Fit kayıtları ve istek sayaçları Cloudflare D1'de (`2tekerinden`), her kayıt ayrı satırda durur. Moderasyon durumu (`state`), siparişler (`order:`) ve satıcı oturumları (`sess:`) KV'dedir.
+
+- Elle kurulum gerekmez: Worker ilk istekte tabloları kurar ve eski KV listelerini tek işlemde aktarır. Aktarılan sayılar `SELECT value FROM meta WHERE key = 'kv_import'` ile görülür. Eski KV listeleri 30 gün yedek kalır, sonra kendiliğinden silinir; bu sürede silinen bir kayıt yedekte durmaya devam eder.
+- **Üst sınırlar:** 25.000 ilan, 100.000 Bike Fit, 50.000 rezervasyon, 10.000 satıcı. Hepsi en büyük boyutta dolsa da D1 ücretsiz planının 500 MB sınırına sığar. Ücretli planda (10 GB) `MAX_RECORDS` değerleri büyütülebilir.
+- Ayrıca en fazla 200 ilan ve satıcı başına 3 ilan aynı anda onay bekleyebilir. Bir yıl güncellenmeyen Bike Fit kaydı silinir.
+- Vitrin ilanları 100'erlik parçalarla yükler (`/api/ilan/onayli?tur=&sehir=&ara=&once=`). Panel son 200 kaydı gösterir, eskiler arama kutusuyla bulunur.
+- Kişisel veriler `data` sütunundadır. Yayındaki ilanın zaten herkese açık alanları arama ve hız için ayrıca düz tutulur.
 
 ## Bike Fit ve Yedek Parça Uyumluluğu
 
@@ -66,10 +78,9 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 - Siparişin sonucu PayTR bildirimiyle KV'ye (`order:<no>`) yazılır; alıcı bilgisi saklanmaz. Moderatör panelinde sipariş listesi yoktur, ayrıntılar PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
 - Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
-- Rezervasyonlar KV'de tek kayıtta tutulur; aynı anda gelen iki istek nadiren çakışabilir (KV atomik değildir). Yoğun kullanım için Durable Objects veya D1 gerekir.
 - Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
 - Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
-- İstek sınırı KV ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına); KV atomik olmadığı için kabadır. Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
+- İstek sınırı D1 ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına). Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.
 - Site kullanıcıları için giriş yoktur.
 - Mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.

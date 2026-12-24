@@ -3,9 +3,11 @@
 import { readJson } from './util.js';
 
 import { getJson, putJson } from './vault.js';
+import { change, hash, insertIf, panelRows, select, underCap } from './db.js';
+import { rowOf } from './satirlar.js';
+import { clearAttempts, takeAttempt } from './limit.js';
 
-const KEY = 'sellerApps';
-const MAX_RECORDS = 1000;
+const MAX_RECORDS = 10_000;
 const MAX_PENDING = 200;
 const CITIES = ['İzmir', 'İstanbul', 'Ankara', 'Antalya', 'Muğla'];
 const ITERATIONS = 100_000; // Cloudflare Workers üst sınırı
@@ -16,18 +18,18 @@ const LOCK_SECONDS = 15 * 60;
 
 const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...extra } });
 
-export async function listSellerApps(env) {
-  return (await getJson(env, KEY))?.list || [];
+// Panel: bekleyenler, son 200 başvuru ve aramaya uyanlar (tam e-posta).
+export async function listSellerApps(env, q = '') {
+  return panelRows(env, 'sellers', { pending: true, ...(q ? { match: 'email_hash = ?', params: [await hash(q.toLowerCase())] } : {}) });
 }
-const save = (env, list) => putJson(env, KEY, { list });
+// Aynı e-postayla birden çok kayıt olabilir (reddedilmiş eskiler): onaylı olan, yoksa en yeni bekleyen.
+async function accountFor(env, email) {
+  const mine = await select(env, 'sellers', "email_hash = ? AND status IN ('approved', 'pending') ORDER BY seq", [await hash(email)]);
+  return mine.find((s) => s.status === 'approved') || mine.at(-1) || null;
+}
 
 // Moderatör ekranına ve dışarıya şifre bilgisi asla gitmez.
 export const publicApp = ({ pw, ...rest }) => rest;
-
-// Vitrin rozeti için: onaylı satıcıların e-postaları (dışarı açılmaz, yalnızca karşılaştırma için).
-export async function approvedSellerEmails(env) {
-  return new Set((await listSellerApps(env)).filter((s) => s.status === 'approved').map((s) => s.email));
-}
 
 // ---- Şifre ve oturum yardımcıları ----
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
@@ -58,7 +60,6 @@ async function checkPassword(password, pw) {
 }
 
 const sessionKey = async (token) => `sess:${hex(await sha256(token))}`;
-const failKey = async (email) => `fail:${hex(await sha256(email))}`;
 const cookieHeader = (value, maxAge) => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 function readCookie(request) {
   for (const part of (request.headers.get('Cookie') || '').split(';')) {
@@ -75,9 +76,9 @@ export async function sellerFromRequest(request, env) {
   // Çözülemeyen oturum kaydı (anahtar değişimi) = oturum yok; kullanıcı yeniden giriş yapar.
   const session = await getJson(env, await sessionKey(token)).catch(() => null);
   if (!session || !(session.exp > Date.now())) return null;
-  const found = (await listSellerApps(env)).find((s) => s.email === session.email && s.status === 'approved');
+  const found = await accountFor(env, session.email);
   // Şifre değişince / sıfırlanınca eski oturumlar geçersiz olur.
-  if (!found || (session.iat ?? 0) < (found.pwChangedAt ?? 0)) return null;
+  if (found?.status !== 'approved' || (session.iat ?? 0) < (found.pwChangedAt ?? 0)) return null;
   return found;
 }
 
@@ -109,17 +110,16 @@ async function register(request, env) {
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
   const { value, password, error } = readInput(input);
   if (error) return json({ error }, 400);
-  const list = await listSellerApps(env);
-  const existing = list.find((s) => s.email === value.email && s.status !== 'rejected');
+  const existing = await accountFor(env, value.email);
   if (existing) {
     return json({ error: existing.status === 'approved' ? 'Bu e-posta ile zaten onaylı bir satıcı hesabınız var. Giriş yapın.' : 'Bu e-posta ile bekleyen bir başvurunuz zaten var.' }, 409);
   }
-  if (list.filter((s) => s.status === 'pending').length >= MAX_PENDING || list.length >= MAX_RECORDS) {
-    return json({ error: 'Satıcı başvuruları şu an alınamıyor.' }, 503);
-  }
   const record = { id: crypto.randomUUID(), status: 'pending', createdAt: new Date().toISOString(), ...value, pw: await makePassword(password) };
-  await save(env, [...list, record]);
-  return json({ id: record.id, status: 'pending' }, 201);
+  const row = await rowOf.sellers(env, record);
+  const added = await insertIf(env, 'sellers', row, `${underCap('sellers', MAX_RECORDS)}
+    AND (SELECT COUNT(*) FROM sellers WHERE status = 'pending') < ${MAX_PENDING}
+    AND NOT EXISTS (SELECT 1 FROM sellers WHERE email_hash = ? AND status != 'rejected')`, [row.email_hash]);
+  return added ? json({ id: record.id, status: 'pending' }, 201) : json({ error: 'Satıcı başvuruları şu an alınamıyor.' }, 503);
 }
 
 // ---- Giriş / çıkış ----
@@ -131,23 +131,12 @@ async function login(request, env) {
   const bad = () => json({ error: 'E-posta veya şifre hatalı.' }, 401);
   if (!email || !password) return bad();
 
-  const fk = await failKey(email);
-  const fails = (await env.MODERATION.get(fk, 'json')) || { n: 0, until: 0 };
-  if (fails.n >= MAX_FAILS && fails.until > Date.now()) {
-    return json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' }, 429);
-  }
-  const list = await listSellerApps(env);
-  // Aynı e-postayla birden çok kayıt olabilir (reddedilmiş eskiler); en yeni geçerli olanı kullan.
-  const mine = list.filter((s) => s.email === email);
-  const account = mine.find((s) => s.status === 'approved') || mine.filter((s) => s.status === 'pending').pop() || null;
-  const ok = await checkPassword(password, account?.pw);
-  if (!ok) {
-    await env.MODERATION.put(fk, JSON.stringify({ n: fails.n + 1, until: Date.now() + LOCK_SECONDS * 1000 }), { expirationTtl: LOCK_SECONDS });
-    return bad();
-  }
+  if (!(await takeAttempt(env, email, MAX_FAILS, LOCK_SECONDS))) return json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' }, 429);
+  const account = await accountFor(env, email);
+  if (!(await checkPassword(password, account?.pw))) return bad();
+  await clearAttempts(env, email);
   if (account.status !== 'approved') return json({ error: 'Başvurunuz henüz onaylanmadı. Onaylandığında giriş yapabilirsiniz.' }, 403);
 
-  await env.MODERATION.delete(fk);
   const token = await startSession(env, email);
   return json({ name: account.shop || account.name, mustChange: Boolean(account.mustChange) }, 200, { 'Set-Cookie': cookieHeader(token, SESSION_SECONDS) });
 }
@@ -167,24 +156,16 @@ async function changePassword(request, env) {
   if (!account) return json({ error: 'Önce giriş yapın.' }, 401);
   const current = typeof input?.current === 'string' ? input.current.slice(0, 128) : '';
   const next = typeof input?.next === 'string' ? input.next : '';
-  const fk = await failKey(account.email);
-  const fails = (await env.MODERATION.get(fk, 'json')) || { n: 0, until: 0 };
-  if (fails.n >= MAX_FAILS && fails.until > Date.now()) return json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' }, 429);
-  if (!(await checkPassword(current, account.pw))) {
-    await env.MODERATION.put(fk, JSON.stringify({ n: fails.n + 1, until: Date.now() + LOCK_SECONDS * 1000 }), { expirationTtl: LOCK_SECONDS });
-    return json({ error: 'Mevcut şifre hatalı.' }, 400);
-  }
+  if (!(await takeAttempt(env, account.email, MAX_FAILS, LOCK_SECONDS))) return json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' }, 429);
+  if (!(await checkPassword(current, account.pw))) return json({ error: 'Mevcut şifre hatalı.' }, 400);
+  await clearAttempts(env, account.email);
   if (next.length < 10 || next.length > 128) return json({ error: 'Yeni şifre 10–128 karakter olmalı.' }, 400);
   if (next === current) return json({ error: 'Yeni şifre eskisiyle aynı olamaz.' }, 400);
   if (next.toLowerCase() === account.email) return json({ error: 'Şifre e-posta adresiniz olamaz.' }, 400);
 
-  const list = await listSellerApps(env);
-  const record = list.find((s) => s.id === account.id);
-  record.pw = await makePassword(next);
-  record.pwChangedAt = Date.now();
-  delete record.mustChange;
-  await save(env, list);
-  await env.MODERATION.delete(fk);
+  const pw = await makePassword(next);
+  const failed = await change(env, 'sellers', account.id, 'Önce giriş yapın.', ({ mustChange, ...record }) => ({ record: { ...record, pw, pwChangedAt: Date.now() } }));
+  if (failed) return json({ error: failed }, 401);
   const token = await startSession(env, account.email);
   return json({ ok: true }, 200, { 'Set-Cookie': cookieHeader(token, SESSION_SECONDS) });
 }
@@ -215,29 +196,25 @@ export async function handleSellerApplications(request, env) {
 
 // Moderatör işlemi. Hata metni ya da null döner.
 export async function reviewSellerApp(env, id, decision) {
-  const list = await listSellerApps(env);
-  const found = list.find((s) => s.id === String(id));
-  if (!found) return 'Satıcı başvurusu bulunamadı.';
   if (!['approve', 'reject'].includes(decision)) return 'Karar geçersiz.';
-  found.status = decision === 'approve' ? 'approved' : 'rejected';
-  found.reviewedAt = new Date().toISOString();
-  await save(env, list);
-  return null;
+  return change(env, 'sellers', id, 'Satıcı başvurusu bulunamadı.', (found) => ({
+    record: { ...found, status: decision === 'approve' ? 'approved' : 'rejected', reviewedAt: new Date().toISOString() }
+  }));
 }
 
 // Moderatör: onaylı satıcıya geçici şifre verir. Eski şifre ve oturumlar geçersiz olur; satıcı girişte yeni şifre belirlemek zorundadır.
 // { password } ya da { error } döner. Geçici şifre yalnızca bu yanıtta görünür, saklanmaz.
 const TEMP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 export async function resetSellerPassword(env, id) {
-  const list = await listSellerApps(env);
-  const found = list.find((s) => s.id === String(id));
-  if (!found) return { error: 'Satıcı bulunamadı.' };
-  if (found.status !== 'approved') return { error: 'Yalnızca onaylı satıcının şifresi sıfırlanır.' };
   const password = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => TEMP_ALPHABET[b % TEMP_ALPHABET.length]).join('');
-  found.pw = await makePassword(password);
-  found.pwChangedAt = Date.now();
-  found.mustChange = true;
-  await save(env, list);
-  await env.MODERATION.delete(await failKey(found.email));
+  const pw = await makePassword(password);
+  let email;
+  const error = await change(env, 'sellers', id, 'Satıcı bulunamadı.', (found) => {
+    if (found.status !== 'approved') return { error: 'Yalnızca onaylı satıcının şifresi sıfırlanır.' };
+    email = found.email;
+    return { record: { ...found, pw, pwChangedAt: Date.now(), mustChange: true } };
+  });
+  if (error) return { error };
+  await clearAttempts(env, email);
   return { password };
 }
