@@ -141,7 +141,7 @@ assert.equal(final.status, 200);
 const finalCookie = final.headers.get('Set-Cookie').split(';')[0];
 assert.equal((await pub('/api/ilan', { method: 'POST', body: listing, cookie: finalCookie })).status, 201);
 
-// IP başına sınır: gerçek trafikte CF-Connecting-IP vardır; 6. kayıt isteği 429 olur, iyzico callback'i sınırlanmaz
+// IP başına sınır: gerçek trafikte CF-Connecting-IP vardır; 6. kayıt isteği 429 olur, PayTR bildirimi sınırlanmaz
 const fromIp = (path, ip, body = {}) => worker.fetch(new Request(`https://w.test${path}`, { method: 'POST', headers: { Origin: 'https://w.test', 'CF-Connecting-IP': ip }, body: JSON.stringify(body) }), env);
 const codes = [];
 for (let i = 0; i < 7; i += 1) codes.push((await fromIp('/api/satici', '203.0.113.7')).status);

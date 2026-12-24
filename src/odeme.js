@@ -1,5 +1,6 @@
-// iyzico Checkout Form ödemesi.
+// PayTR iFrame API ödemesi.
 import { readJson } from './util.js';
+import { getJson, putJson } from './vault.js';
 // API anahtarları yalnızca Worker "secret" olarak tutulur.
 
 // Fiyatlar sunucudadır; tarayıcıdan gelen tutara güvenilmez.
@@ -10,45 +11,34 @@ export const CATALOG = {
   '11111111-1111-4111-8111-111111111104': { name: 'Canyon Grizl CF SL 7 Kiralama', price: 1650, category: 'Kiralama', rent: true, serial: 'SN-2026-GRZ14' }
 };
 
-const INIT_PATH = '/payment/iyzipos/checkoutform/initialize/auth/ecom';
-const DETAIL_PATH = '/payment/iyzipos/checkoutform/auth/ecom/detail';
+const TOKEN_URL = 'https://www.paytr.com/odeme/api/get-token';
+const FRAME_URL = 'https://www.paytr.com/odeme/guvenli/';
+const PENDING_TTL = 7 * 86400; // tamamlanmayan sipariş kaydı 7 gün sonra silinir
 
-export async function hmacHex(secret, text) {
+const orderKey = (oid) => `order:${oid}`;
+const configured = (env) => Boolean(env.PAYTR_MERCHANT_ID && env.PAYTR_MERCHANT_KEY && env.PAYTR_MERCHANT_SALT);
+// Gerçek tahsilat yalnızca PAYTR_TEST_MODE açıkça "0" yapılırsa başlar.
+const testMode = (env) => (env.PAYTR_TEST_MODE === '0' ? '0' : '1');
+
+const toBase64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+
+async function hmacBase64(secret, text) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(text));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return toBase64(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text))));
 }
 
-async function iyzico(env, path, payload) {
-  const body = JSON.stringify(payload);
-  const randomKey = `${Date.now()}${crypto.randomUUID().replaceAll('-', '')}`;
-  const signature = await hmacHex(env.IYZICO_SECRET_KEY, randomKey + path + body);
-  const auth = btoa(`apiKey:${env.IYZICO_API_KEY}&randomKey:${randomKey}&signature:${signature}`);
-  const response = await fetch(env.IYZICO_BASE_URL + path, {
-    method: 'POST',
-    headers: { Authorization: `IYZWSv2 ${auth}`, 'x-iyzi-rnd': randomKey, 'Content-Type': 'application/json' },
-    body
-  });
-  return response.json();
-}
-
-// iyzico imzasında fiyatların sondaki sıfırları atılır (10.50 -> 10.5).
-const trimPrice = (value) => String(Number(value));
-
-async function validSignature(env, data, parts) {
-  if (typeof data.signature !== 'string') return false;
-  const expected = await hmacHex(env.IYZICO_SECRET_KEY, parts.join(':'));
-  if (expected.length !== data.signature.length) return false;
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ data.signature.charCodeAt(i);
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
 function readBuyer(input) {
   const rules = {
-    name: /^.{2,50}$/, surname: /^.{2,50}$/, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    gsmNumber: /^\+905\d{9}$/, identityNumber: /^\d{11}$/, city: /^.{2,50}$/, address: /^.{10,200}$/
+    name: /^.{2,50}$/, surname: /^.{2,50}$/, email: /^(?=.{5,100}$)[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    gsmNumber: /^\+905\d{9}$/, city: /^.{2,50}$/, address: /^.{10,200}$/
   };
   const buyer = {};
   for (const [key, rule] of Object.entries(rules)) {
@@ -61,7 +51,7 @@ function readBuyer(input) {
 
 // Moderatör Worker'ının yazdığı kayıtlar (salt okunur).
 async function readModeration(env) {
-  const saved = (await env.MODERATION?.get('state', 'json')) || {};
+  const saved = (await getJson(env, 'state')) || {};
   return { stolenSerials: saved.stolenSerials || [], listings: saved.listings || {} };
 }
 
@@ -82,77 +72,101 @@ async function checkout(request, env) {
   const { buyer, invalid } = readBuyer(input.buyer);
   if (invalid) return json({ error: `Alan hatalı: ${invalid}` }, 400);
 
-  const price = String(item.price * days);
-  const orderId = crypto.randomUUID();
-  const address = { contactName: `${buyer.name} ${buyer.surname}`, city: buyer.city, country: 'Turkey', address: buyer.address };
+  const oid = crypto.randomUUID().replaceAll('-', ''); // PayTR yalnızca harf ve rakam kabul eder
+  const amount = item.price * days * 100; // kuruş
+  const fields = {
+    merchant_id: env.PAYTR_MERCHANT_ID,
+    user_ip: request.headers.get('CF-Connecting-IP') || '127.0.0.1',
+    merchant_oid: oid,
+    email: buyer.email,
+    payment_amount: String(amount),
+    user_basket: toBase64(new TextEncoder().encode(JSON.stringify([[item.name, item.price.toFixed(2), days]]))),
+    no_installment: '0',
+    max_installment: '0',
+    currency: 'TL',
+    test_mode: testMode(env)
+  };
+  // İmza, alanların yukarıdaki sırayla birleştirilmesinden oluşur.
+  const paytrToken = await hmacBase64(env.PAYTR_MERCHANT_KEY, Object.values(fields).join('') + env.PAYTR_MERCHANT_SALT);
+  const back = `${new URL(request.url).origin}/?siparis=${oid}&odeme=`;
 
-  const result = await iyzico(env, INIT_PATH, {
-    locale: 'tr',
-    conversationId: orderId,
-    price,
-    paidPrice: price,
-    currency: 'TRY',
-    basketId: `${input.listingId}_${days}`,
-    paymentGroup: 'PRODUCT',
-    callbackUrl: `${new URL(request.url).origin}/api/callback`,
-    buyer: {
-      id: orderId,
-      name: buyer.name,
-      surname: buyer.surname,
-      email: buyer.email,
-      gsmNumber: buyer.gsmNumber,
-      identityNumber: buyer.identityNumber,
-      registrationAddress: buyer.address,
-      city: buyer.city,
-      country: 'Turkey',
-      ip: request.headers.get('CF-Connecting-IP') || '127.0.0.1'
-    },
-    shippingAddress: address,
-    billingAddress: address,
-    basketItems: [{ id: input.listingId, name: item.name, category1: item.category, itemType: item.virtual ? 'VIRTUAL' : 'PHYSICAL', price }]
+  // Sipariş, bildirim gelmeden önce kaydedilmiş olmalı. Alıcı bilgisi saklanmaz.
+  const order = { listingId: input.listingId, days, amount, status: 'pending', test: fields.test_mode === '1', createdAt: new Date().toISOString() };
+  await putJson(env, orderKey(oid), order, { expirationTtl: PENDING_TTL });
+
+  const response = await fetch(TOKEN_URL, {
+    method: 'POST',
+    body: new URLSearchParams({
+      ...fields,
+      paytr_token: paytrToken,
+      user_name: `${buyer.name} ${buyer.surname}`.slice(0, 60),
+      user_address: `${buyer.address} ${buyer.city}`,
+      user_phone: buyer.gsmNumber,
+      merchant_ok_url: `${back}tamam`,
+      merchant_fail_url: `${back}basarisiz`,
+      timeout_limit: '30',
+      debug_on: fields.test_mode,
+      lang: 'tr'
+    })
   });
-
-  if (result.status !== 'success') return json({ error: result.errorMessage || 'iyzico isteği reddetti.' }, 502);
-  if (!(await validSignature(env, result, [result.conversationId, result.token]))) {
-    return json({ error: 'iyzico yanıt imzası doğrulanamadı.' }, 502);
+  const result = await response.json();
+  if (result.status !== 'success' || typeof result.token !== 'string') {
+    console.error('PayTR isteği reddetti:', result.reason);
+    return json({ error: order.test && result.reason ? `PayTR: ${result.reason}` : 'Ödeme başlatılamadı.' }, 502);
   }
-  return json({ paymentPageUrl: result.paymentPageUrl }, 200);
+  return json({ frameUrl: FRAME_URL + encodeURIComponent(result.token) }, 200);
 }
 
-async function verifyPayment(env, token) {
-  const r = await iyzico(env, DETAIL_PATH, { locale: 'tr', conversationId: crypto.randomUUID(), token });
-  if (r.status !== 'success' || r.paymentStatus !== 'SUCCESS' || r.token !== token) return false;
-  const signed = await validSignature(env, r, [
-    r.paymentStatus, r.paymentId, r.currency, r.basketId, r.conversationId, trimPrice(r.paidPrice), trimPrice(r.price), r.token
-  ]);
-  if (!signed) return false;
-  const [listingId, days] = String(r.basketId).split('_');
-  const item = Object.hasOwn(CATALOG, listingId) ? CATALOG[listingId] : null;
-  return Boolean(item) && r.currency === 'TRY' && Number(r.price) === item.price * Number(days) && r.fraudStatus === 1;
-}
-
+// PayTR'nin sunucudan gönderdiği sonuç bildirimi. Siparişi yalnızca bu bildirim kesinleştirir.
+// "OK" dışındaki yanıtta PayTR bildirimi yeniden gönderir.
 async function callback(request, env) {
-  let paid = false;
-  try {
-    const token = (await request.formData()).get('token');
-    if (typeof token === 'string' && token) paid = await verifyPayment(env, token);
-  } catch (error) {
-    console.error('Ödeme doğrulama hatası:', error.message);
+  const refuse = (reason, status) => {
+    console.error('PayTR bildirimi reddedildi:', reason);
+    return new Response(reason, { status });
+  };
+  if (!configured(env)) return refuse('not configured', 500);
+  let form;
+  try { form = await request.formData(); } catch { return refuse('bad request', 400); }
+  const field = (name) => String(form.get(name) ?? '');
+  const oid = field('merchant_oid');
+  const status = field('status');
+  const total = field('total_amount');
+  const expected = await hmacBase64(env.PAYTR_MERCHANT_KEY, oid + env.PAYTR_MERCHANT_SALT + status + total);
+  if (!sameText(expected, field('hash'))) return refuse('bad hash', 400);
+
+  const order = await getJson(env, orderKey(oid));
+  if (!order) return refuse('unknown order', 404);
+  if (order.status === 'paid') return new Response('OK'); // aynı bildirim birden çok kez gelebilir
+
+  if (status === 'success') {
+    // Taksitte tahsil edilen tutar sipariş tutarından fazla olabilir, az olamaz.
+    order.status = Number(total) >= order.amount ? 'paid' : 'mismatch';
+    if (order.status === 'mismatch') console.error('PayTR tutarı eksik:', oid);
+    order.total = Number(total);
+  } else {
+    order.status = 'failed';
   }
-  const target = new URL('/', request.url);
-  target.searchParams.set('odeme', paid ? 'basarili' : 'basarisiz');
-  return Response.redirect(target.toString(), 303);
+  order.updatedAt = new Date().toISOString();
+  await putJson(env, orderKey(oid), order);
+  return new Response('OK');
+}
+
+// Dönüş sayfası sonucu buradan okur; adresteki ?odeme= bilgisi kanıt değildir.
+async function orderStatus(env, oid) {
+  const order = /^[a-f0-9]{32}$/.test(oid) ? await getJson(env, orderKey(oid)) : null;
+  return order ? json({ status: order.status, test: order.test }, 200) : json({ error: 'Sipariş bulunamadı.' }, 404);
 }
 
 // /api/* istekleri. Site ve API aynı adreste olduğu için CORS gerekmez.
 export async function handlePayment(request, env) {
-  const { pathname, origin } = new URL(request.url);
+  const { pathname, origin, searchParams } = new URL(request.url);
   if (pathname === '/api/callback' && request.method === 'POST') return callback(request, env);
+  if (pathname === '/api/siparis' && request.method === 'GET') return orderStatus(env, searchParams.get('no') || '');
   if (pathname === '/api/moderation' && request.method === 'GET') return json(await readModeration(env), 200);
   if (pathname !== '/api/checkout') return new Response('Not found', { status: 404 });
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
   if (request.headers.get('Origin') !== origin) return new Response('Forbidden', { status: 403 });
-  if (!env.IYZICO_API_KEY || !env.IYZICO_SECRET_KEY) return json({ error: 'iyzico anahtarları tanımlı değil.' }, 500);
+  if (!configured(env)) return json({ error: 'PayTR bilgileri tanımlı değil.' }, 500);
   try {
     return await checkout(request, env);
   } catch (error) {

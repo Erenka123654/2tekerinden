@@ -11,7 +11,8 @@ binding = "ASSETS"
 run_worker_first = true
 
 [vars]
-IYZICO_BASE_URL = "https://sandbox-api.iyzipay.com"
+# "1": test işlemi. Gerçek tahsilat için "0" yapın.
+PAYTR_TEST_MODE = "1"
 
 [[kv_namespaces]]
 binding = "MODERATION"

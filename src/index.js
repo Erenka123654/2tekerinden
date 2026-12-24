@@ -16,6 +16,8 @@ const CSP = (nonce) => [
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",
+  // PayTR ödeme ekranı ve içinde açılan banka 3D Secure sayfaları (banka adresleri önceden bilinemez).
+  'frame-src https:',
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -43,7 +45,7 @@ function notFound() {
   return new Response(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
-// Yazma isteklerinde IP başına sınır. iyzico'nun callback'i sunucudan geldiği için sınırlanmaz.
+// Yazma isteklerinde IP başına sınır. PayTR bildirimi sunucudan geldiği için sınırlanmaz.
 const LIMITS = [
   ['/api/satici/giris', 'giris', 30, 900],
   ['/api/satici/sifre', 'sifre', 10, 900],
