@@ -35,7 +35,7 @@ const open = await worker.fetch(new Request('https://m.test/api/moderation'), en
 const data = await open.json();
 assert.deepEqual(data.stolenSerials, ['SN-2026-TCR01']);
 assert.equal('approvedSellers' in data, false);
-const payEnv = { IYZICO_API_KEY: 'a', IYZICO_SECRET_KEY: 'b', MODERATION };
+const payEnv = { PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'a', PAYTR_MERCHANT_SALT: 'b', MODERATION };
 const buy = await worker.fetch(new Request('https://m.test/api/checkout', { method: 'POST', headers: { Origin: 'https://m.test' }, body: JSON.stringify({ listingId: '11111111-1111-4111-8111-111111111101' }) }), payEnv);
 assert.equal(buy.status, 409);
 console.log('Moderatör testleri geçti');

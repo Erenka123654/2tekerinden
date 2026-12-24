@@ -13,7 +13,7 @@ globalThis.fetch = async () => Response.json({ keys: [jwk] });
 const store = new Map();
 const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v) };
 const ASSETS = { fetch: async () => new Response('site', { status: 200 }) };
-const env = { TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS, IYZICO_API_KEY: 'k', IYZICO_SECRET_KEY: 's' };
+const env = { TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS, PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'k', PAYTR_MERCHANT_SALT: 's' };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 const claims = (over = {}) => ({ iss: env.TEAM_DOMAIN, aud: ['aud1'], exp: Date.now() / 1000 + 60, ...over });
 const rs = (c = claims(), key = privateKey, head = { alg: 'RS256', kid: 'k1' }) => {
@@ -136,7 +136,7 @@ const files = [];
 const source = files.filter((f) => !f.startsWith('test/') && /\.(js|html|toml|md|json)$/.test(f));
 for (const f of source) {
   const text = readFileSync(f, 'utf8');
-  assert.ok(!/(sandbox-|live-)?[A-Za-z0-9]{32,}.*iyzico|IYZICO_(API|SECRET)_KEY\s*=\s*["'][^"']+["']/.test(text), `${f}: gömülü anahtar`);
+  assert.ok(!/PAYTR_MERCHANT_(ID|KEY|SALT)\s*=\s*["'][^"']+["']/.test(text), `${f}: gömülü anahtar`);
   assert.ok(!/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text), `${f}: özel anahtar`);
   assert.ok(!/\beval\(|new Function\(|document\.write\(/.test(text), `${f}: tehlikeli çağrı`);
 }

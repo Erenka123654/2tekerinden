@@ -2,14 +2,14 @@
 
 > mutluluk 2 bacak arasında 😅
 
-Bisiklet pazaryeri, kiralama, servis ve sürüş grupları için **demo/prototip** site, iyzico test ödemesi ile.
+Bisiklet pazaryeri, kiralama, servis ve sürüş grupları için **demo/prototip** site, PayTR test ödemesi ile.
 
 ## Dosyalar
 
 ```
 index.html, assets/     site
 src/index.js            tek Worker: yönlendirme
-src/odeme.js            iyzico ödemesi (/api/*)
+src/odeme.js            PayTR ödemesi (/api/*)
 src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
@@ -35,7 +35,7 @@ test/                   testler
 2. `npx wrangler deploy` (proje ana klasöründe)
 3. Zero Trust > Access controls > Applications > yeni **Self-hosted** uygulama: hostname `2tekerinden.erenkaraca2005.workers.dev`, path `moderator`. Yalnızca kendi e-postanıza izin verin. Worker'ın tamamı için "Enable Access" açmayın; site de kilitlenir.
 4. `npx wrangler secret put TEAM_DOMAIN` ve `npx wrangler secret put POLICY_AUD`
-5. iyzico sandbox anahtarları: `npx wrangler secret put IYZICO_API_KEY` ve `npx wrangler secret put IYZICO_SECRET_KEY`
+5. PayTR bilgileri (Mağaza Paneli > Bilgi): `npx wrangler secret put PAYTR_MERCHANT_ID`, `npx wrangler secret put PAYTR_MERCHANT_KEY` ve `npx wrangler secret put PAYTR_MERCHANT_SALT`. PayTR panelinde **Bildirim URL** olarak `https://2tekerinden.erenkaraca2005.workers.dev/api/callback` girin. `wrangler.toml` içindeki `PAYTR_TEST_MODE = "1"` test işlemidir; gerçek tahsilat için `"0"` yapın.
 6. **Veri şifreleme anahtarı:** `openssl rand -base64 32` çıktısını `npx wrangler secret put DATA_KEY` ile ekleyin (ya da Cloudflare panelinde Worker > Settings > Variables and Secrets > Add > *Secret*). Anahtarı bir şifre yöneticisine **yedekleyin**: kaybolursa veri geri alınamaz. Eklendikten sonra moderatör panelini bir kez açın; mevcut kayıtlar şifrelenir.
 
 Anahtarları hiçbir dosyaya yazmayın ve GitHub'a yüklemeyin.
@@ -60,8 +60,8 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 ## Canlıya almadan önce eksikler
 
-- Sipariş veritabanı ve webhook yok; ödeme kayıtları yalnızca iyzico panelinde görünür. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
-- Ödeme tek üye işyeri hesabına gider. Başka satıcıların ürünleri için iyzico **Pazaryeri** (alt üye işyeri) yapısı gerekir.
+- Siparişin sonucu PayTR bildirimiyle KV'ye (`order:<no>`) yazılır; alıcı bilgisi saklanmaz. Moderatör panelinde sipariş listesi yoktur, ayrıntılar PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
+- Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
 - Rezervasyonlar KV'de tek kayıtta tutulur; aynı anda gelen iki istek nadiren çakışabilir (KV atomik değildir). Yoğun kullanım için Durable Objects veya D1 gerekir.
 - Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.

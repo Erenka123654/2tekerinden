@@ -1,4 +1,4 @@
-// iyzico ödeme formu. Kart bilgisi bu sitede alınmaz; iyzico'nun ödeme sayfasında girilir.
+// PayTR ödeme formu. Kart bilgisi bu sitede alınmaz; PayTR'nin ödeme ekranında (iframe) girilir.
 (() => {
   const PAYABLE = new Set([1, 2, 3, 4].map((n) => `11111111-1111-4111-8111-11111111110${n}`));
   const FIELDS = [
@@ -6,7 +6,6 @@
     ['surname', 'Soyad', 'text', 'family-name'],
     ['email', 'E-posta', 'email', 'email'],
     ['gsmNumber', 'Telefon (+905XXXXXXXXX)', 'tel', 'tel'],
-    ['identityNumber', 'Test kimlik no (gerçek T.C. girmeyin)', 'text', 'off'],
     ['city', 'Şehir', 'text', 'address-level2'],
     ['address', 'Adres', 'text', 'street-address']
   ];
@@ -22,8 +21,8 @@
     form.id = 'payForm';
     form.style.cssText = 'display:grid;gap:8px;';
     form.innerHTML = `
-      <div class="trust-pill"><strong>iyzico ile Öde (Test Modu)</strong>
-      <span>Bu bir demodur. Gerçek kart veya gerçek kimlik bilgisi girmeyin. <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
+      <div class="trust-pill"><strong>PayTR ile Öde (Test Modu)</strong>
+      <span>Bu bir demodur. Gerçek kart bilgisi girmeyin. <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
       ${FIELDS.map(([key, label, type, auto]) =>
         `<input name="${key}" type="${type}" autocomplete="${auto}" placeholder="${label}" aria-label="${label}" required />`).join('')}
       <button type="submit" class="btn-primary">Ödemeye Geç</button>
@@ -51,7 +50,7 @@
 
       button.disabled = true;
       feedback.className = 'result-banner res-neutral';
-      feedback.textContent = 'iyzico ödeme sayfası hazırlanıyor…';
+      feedback.textContent = 'PayTR ödeme ekranı hazırlanıyor…';
       try {
         const response = await fetch(`${window.PAYMENT_API}/api/checkout`, {
           method: 'POST',
@@ -59,20 +58,39 @@
           body: JSON.stringify({ listingId: id, days, buyer: Object.fromEntries(new FormData(form)) })
         });
         const data = await response.json();
-        if (!response.ok || !data.paymentPageUrl) return fail(data.error || 'Ödeme başlatılamadı.');
-        window.location.assign(data.paymentPageUrl);
+        if (!response.ok || !data.frameUrl) return fail(data.error || 'Ödeme başlatılamadı.');
+        const frame = document.createElement('iframe');
+        frame.src = data.frameUrl;
+        frame.title = 'PayTR güvenli ödeme';
+        frame.style.cssText = 'width:100%;height:72vh;border:0;';
+        document.getElementById('detailModalBody').replaceChildren(frame);
       } catch {
         fail('Ödeme sunucusuna ulaşılamadı.');
       }
     });
   };
 
-  const result = new URLSearchParams(window.location.search).get('odeme');
-  if (result) {
+  // Ödeme sonrası dönüş: sonuç adresten değil, sunucudaki sipariş kaydından okunur.
+  const orderNo = new URLSearchParams(window.location.search).get('siparis');
+  const MESSAGES = {
+    paid: 'Ödemeniz alındı.',
+    failed: 'Ödeme tamamlanamadı.',
+    mismatch: 'Ödeme tutarı uyuşmuyor, sipariş incelenecek.'
+  };
+  async function showResult(tries) {
+    let order = {};
+    try {
+      order = await (await fetch(`${window.PAYMENT_API}/api/siparis?no=${encodeURIComponent(orderNo)}`)).json();
+    } catch { /* aşağıda yeniden denenir */ }
+    const message = MESSAGES[order.status];
+    if (message) return showToast(order.test ? `${message} (Test işlemi)` : message);
+    if (tries > 1) setTimeout(() => showResult(tries - 1), 15000);
+    else showToast('Ödeme sonucu henüz kesinleşmedi.');
+  }
+  if (orderNo) {
     window.addEventListener('load', () => {
-      showToast(result === 'basarili'
-        ? 'Test ödemesi tamamlandı. Kesin durum iyzico panelinden kontrol edilir.'
-        : 'Ödeme tamamlanamadı.');
+      showToast('Ödeme sonucu kontrol ediliyor…');
+      showResult(6);
       window.history.replaceState({}, '', window.location.pathname);
     });
   }
