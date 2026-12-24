@@ -1,7 +1,7 @@
 // Saldırı senaryoları: kimlik doğrulama atlatma, yol hileleri, enjeksiyon, CSRF, başlıklar.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign, createHmac } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import worker from '../src/index.js';
 
@@ -132,7 +132,7 @@ assert.notEqual(m1, m2, 'her yanıtta farklı nonce');
 
 // 8) Kaynak kod taraması
 const files = [];
-(function walk(d) { for (const f of readdirSync(d)) { if (['node_modules', '.git', '.wrangler'].includes(f)) continue; const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(p); } })('.');
+(function walk(d) { for (const f of readdirSync(d)) { if (['node_modules', '.git', '.wrangler'].includes(f)) continue; const p = join(d, f); const st = lstatSync(p); if (st.isSymbolicLink()) continue; st.isDirectory() ? walk(p) : files.push(p); } })('.');
 const source = files.filter((f) => !f.startsWith('test/') && /\.(js|html|toml|md|json)$/.test(f));
 for (const f of source) {
   const text = readFileSync(f, 'utf8');
