@@ -16,13 +16,19 @@ src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
 src/limit.js            IP başına istek sınırı (KV)
 src/bikefit.js          onaylı Bike Fit kayıtları (/api/bikefit), moderatör > Rezervasyonlar'da görünür
+src/talep.js            cayma, şikâyet, ilan bildirimi ve KVKK başvuruları (/api/talep)
+assets/js/isletme.js    işletme künyesi: tüm yasal metinler buradan beslenir
+assets/js/sozlesme.js   ön bilgilendirme ve mesafeli satış sözleşmesi metinleri (tarayıcı ve Worker ortak)
+assets/js/yasal.js      yasal sayfaların künye, örnek sözleşme ve başvuru formu kodu
+assets/fonts/           Inter yazı tipi (ziyaretçi IP'si Google'a gitmesin diye sitede barındırılır)
 src/vault.js            KV'ye yazılan kişisel verinin AES-256-GCM şifrelemesi
 src/util.js             boyut sınırlı JSON okuma
 assets/js/uyum.js       Bike Fit skoru ve parça uyumluluğu: doğrulama + hesap (tarayıcı ve Worker ortak)
 assets/js/uyum-ui.js    uyum arayüzü: profil penceresi, kart rozetleri, detay, ilan formu
 schema.sql              D1 hedef şeması (şimdilik Worker'a bağlı değil)
 rezervasyon.html        rezervasyon sorgulama ve iptal sayfası
-kvkk.html, robots.txt   KVKK aydınlatma metni, arama motoru kuralları
+kvkk, iletisim, kosullar, sozlesme, iade (.html)   yasal sayfalar
+robots.txt              arama motoru kuralları
 src/page.js, data.js    konsol arayüzü ve örnek veri
 wrangler.toml           Worker ayarları
 .assetsignore           yalnızca site dosyalarını yayınlar
@@ -47,7 +53,7 @@ Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylan
 
 Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldırı senaryoları) vb.
 
-**Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin.
+**Yasal bilgiler:** `assets/js/isletme.js` içindeki künyeyi doldurun; boş alanlar sitede köşeli parantezle görünür. Zorunlu alanlar ve `DATA_KEY` tamamlanmadan `PAYTR_TEST_MODE = "0"` yapılsa bile ödeme açılmaz. Metinler hukukçu onayı almamış taslaktır. `sozlesme.js` metni değişirse `SURUM` da değişmelidir. Cayma, şikâyet ve KVKK başvuruları moderatör > **Başvurular**, iade bekleyen rezervasyonlar moderatör > **Rezervasyonlar** bölümündedir; iade PayTR panelinden yapılır.
 
 **Şifreleme:** başvurular, ilanlar, rezervasyonlar, moderasyon durumu ve satıcı oturumları KV'ye AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
@@ -63,13 +69,12 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 ## Canlıya almadan önce eksikler
 
-- Siparişin sonucu PayTR bildirimiyle KV'ye (`order:<no>`) yazılır; alıcı bilgisi saklanmaz. Moderatör panelinde sipariş listesi yoktur, ayrıntılar PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
+- Siparişin sonucu ve onaylanan sözleşme metni PayTR bildirimiyle KV'ye (`order:<no>`) yazılır, 3 yıl saklanır; alıcı bilgisi içeren metin yalnızca `DATA_KEY` varsa (şifreli) tutulur. Moderatör panelinde sipariş listesi yoktur, ayrıntılar PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
+- Sözleşme alıcıya e-postayla gönderilmez; ödeme ekranında indirme bağlantısı verilir. Gerçek satıştan önce onay e-postası eklenmelidir.
 - Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
-- Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
 - Rezervasyonlar KV'de tek kayıtta tutulur; aynı anda gelen iki istek nadiren çakışabilir (KV atomik değildir). Yoğun kullanım için Durable Objects veya D1 gerekir.
-- Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
-- Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
-- İstek sınırı KV ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına); KV atomik olmadığı için kabadır. Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
+- Ödemesiz rezervasyonda tarih ödeme beklemeden tutulur. Kartla ödemede tarih 40 dakika tutulur, ödeme gelince rezervasyon kesinleşir. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
+- Rezervasyonlarda ad, e-posta ve telefon saklanır.
+- İstek sınırı KV ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 40/saat, başvuru 10/saat, IP başına); KV atomik olmadığı için kabadır. Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.
 - Site kullanıcıları için giriş yoktur.
-- Mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.

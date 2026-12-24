@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="2 Tekerinden işletme bilgileri, şikâyet, cayma ve KVKK başvurusu." />
+  <title>İletişim ve Künye | 2 Tekerinden</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <main class="legal">
+    <p><a href="/">← Ana sayfaya dön</a></p>
+    <h1>İletişim ve Künye</h1>
+    <h2>İşletme bilgileri</h2>
+    <dl class="kunye">
+      <dt>Unvan</dt><dd><span data-isletme="unvan"></span></dd>
+      <dt>Merkez adresi</dt><dd><span data-isletme="adres"></span></dd>
+      <dt>Telefon</dt><dd><span data-isletme="telefon"></span></dd>
+      <dt>E-posta</dt><dd><span data-isletme="eposta"></span></dd>
+      <dt>KEP</dt><dd><span data-isletme="kep"></span></dd>
+      <dt>Vergi dairesi / no</dt><dd><span data-isletme="vergiDairesi"></span> / <span data-isletme="vergiNo"></span></dd>
+      <dt>MERSİS no</dt><dd><span data-isletme="mersis"></span></dd>
+      <dt>Meslek odası</dt><dd><span data-isletme="meslekOdasi"></span></dd>
+    </dl>
+
+    <h2 id="basvuru">Başvuru formu</h2>
+    <p>Cayma bildirimi, şikâyet, sakıncalı ilan bildirimi ve KVKK başvurusu için kullanın. Gönderince size bir başvuru kodu verilir. Yanıt, yazdığınız e-posta adresine gelir.</p>
+    <form id="talepForm" class="talep">
+      <label>Başvuru türü
+        <select name="type" required>
+          <option value="cayma">Cayma / iade bildirimi</option>
+          <option value="sikayet">Şikâyet veya talep</option>
+          <option value="ilan">İlan bildirimi (çalıntı, sahte, hukuka aykırı)</option>
+          <option value="kvkk">KVKK başvurusu (kişisel verilerim)</option>
+        </select></label>
+      <label>Ad soyad <input name="name" autocomplete="name" maxlength="60" required /></label>
+      <label>E-posta <input name="email" type="email" autocomplete="email" required /></label>
+      <label>Sipariş no, rezervasyon kodu veya ilan başlığı <input name="ref" maxlength="100" /></label>
+      <label>Açıklama <textarea name="message" rows="5" maxlength="2000"></textarea></label>
+      <p>Bilgileriniz başvurunuzu yanıtlamak için işlenir: <a href="kvkk.html">KVKK Aydınlatma Metni</a>.</p>
+      <button type="submit" class="btn-primary">Gönder</button>
+      <div class="result-banner res-neutral" id="talepSonuc" role="status" hidden></div>
+    </form>
+  </main>
+  <nav class="site-footer" aria-label="Yasal bilgiler">
+    <a href="iletisim.html">İletişim ve Künye</a>
+    <a href="kosullar.html">Kullanım Koşulları</a>
+    <a href="sozlesme.html">Mesafeli Satış Sözleşmesi</a>
+    <a href="iade.html">Cayma, İade ve Teslimat</a>
+    <a href="kvkk.html">KVKK Aydınlatma Metni</a>
+    <a href="kvkk.html#cerezler">Çerezler</a>
+  </nav>
+  <script type="module" src="assets/js/yasal.js"></script>
+</body>
+</html>

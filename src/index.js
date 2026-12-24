@@ -5,6 +5,7 @@ import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
 import { handleBikeFit } from './bikefit.js';
+import { handleRequests } from './talep.js';
 import { rateLimit } from './limit.js';
 
 // offline.html içindeki <style> bloğunun özeti. Blok değişirse test/guvenlik.test.mjs yeni değeri söyler.
@@ -42,7 +43,7 @@ function secure(response, nonce, noindex = false, page = {}) {
   return out;
 }
 
-const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|kvkk(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
+const PUBLIC_PATH = /^\/(?:index\.html|rezervasyon(?:\.html)?|(?:kvkk|kosullar|sozlesme|iade|iletisim)(?:\.html)?|robots\.txt|offline(?:\.html)?|manifest\.webmanifest|sw\.js|assets\/[A-Za-z0-9_.\/-]+)?$/;
 
 const newNonce = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 
@@ -60,8 +61,9 @@ const LIMITS = [
   ['/api/ilan', 'ilan', 10, 3600],
   ['/api/rezervasyon', 'rez', 15, 3600],
   ['/api/bikefit', 'bikefit', 20, 3600],
+  ['/api/talep', 'talep', 10, 3600],
   ['/api/callback', null],
-  ['/api/', 'odeme', 20, 3600]
+  ['/api/', 'odeme', 40, 3600] // her sipariş iki istek: metinler, sonra ödeme
 ];
 async function limited(request, env, pathname) {
   if (request.method !== 'POST') return null;
@@ -95,6 +97,7 @@ async function route(request, env) {
   if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
   if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
   if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
+  if (pathname === '/api/talep') return secure(await handleRequests(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
     const nonce = newNonce();

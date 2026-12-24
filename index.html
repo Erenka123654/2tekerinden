@@ -38,7 +38,7 @@
       <div class="top-right">
         <a class="btn-pill u-sade-link" href="moderator" title="Yalnızca yetkili yöneticiler">🛡️ Yönetici</a>
         <a class="btn-pill u-sade-link" href="rezervasyon">📅 Rezervasyonum</a>
-        <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Gemini Asistan</button>
+        <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Asistan</button>
         <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
           <option value="TR">🇹🇷 TR</option>
           <option value="EN">🇬🇧 EN</option>
@@ -63,7 +63,7 @@
         <div>
           <h1 class="hero-heading" id="heroHeading">Güvenli Bisiklet Pazaryeri, Kiralama, Servis &amp; Sürüş Topluluğu</h1>
           <p class="hero-sub" id="heroSub">
-            Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu ve kartla ödenen ürünlerde 14 gün cayma hakkı.
+            Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu; kartla ödenen ürünlerde ücretsiz teslimat ve 14 gün cayma hakkı.
           </p>
         </div>
         <div class="hero-actions">
@@ -81,12 +81,12 @@
           <span id="t1Desc">Satıcı başvuruları ve ilanlar, yayınlanmadan önce moderatör tarafından incelenir.</span>
         </div>
         <div class="trust-pill">
-          <strong id="t2Title">📦 Satıcı Ödemeli Kargo</strong>
-          <span id="t2Desc">Kartla ödenen ürünlerde kargo ücreti satıcıya aittir.</span>
+          <strong id="t2Title">📦 Ücretsiz Teslimat</strong>
+          <span id="t2Desc">Kartla ödenen ürünlerde kargo satıcıya aittir, ek ücret istenmez.</span>
         </div>
         <div class="trust-pill">
           <strong id="t3Title">↩️ 14 Gün Cayma Hakkı</strong>
-          <span id="t3Desc">Kartla ödenen ürünü teslimattan itibaren 14 gün içinde gerekçe göstermeden iade edebilirsiniz.</span>
+          <span id="t3Desc">Kartla ödenen ürünü gerekçe göstermeden, anlaşmalı kargoyla ücretsiz iade edebilirsiniz.</span>
         </div>
         <div class="trust-pill">
           <strong id="t4Title">⚖️ Tüketici Hakları</strong>
@@ -165,7 +165,7 @@
     <section class="panel-box hidden" id="sosPanel">
       <h2>🆘 Acil Durum</h2>
       <p>Kaza, yaralanma veya güvenlik sorununda hemen <strong>112</strong>'yi arayın ve bulunduğunuz yeri tarif edin.</p>
-      <p><a class="btn-peach" href="tel:112">112'yi ara</a></p>
+      <p><a class="btn-peach u-sade-link u-satir-ici" href="tel:112">112'yi ara</a></p>
       <p class="card-meta">Yakındaki sürüş gruplarına çağrı gönderme özelliği henüz çalışmıyor. Bu sayfadan kimseye bildirim gitmez.</p>
     </section>
 
@@ -184,7 +184,7 @@
   <!-- Floating Gemini Assistant Button -->
   <button type="button" class="gemini-fab" id="btnGeminiFab">
     <span>✨</span>
-    <span id="fabLabel">Gemini Rehber</span>
+    <span id="fabLabel">Rehber</span>
   </button>
 
   <!-- DETAIL / RENTAL MODAL -->
@@ -253,11 +253,24 @@
         <input type="email" id="slEmail" autocomplete="email" placeholder="E-posta (yayınlanmaz)" />
         <input type="tel" id="slPhone" autocomplete="tel" placeholder="Telefon (+905XXXXXXXXX)" />
       </div>
+      <select id="slKind" aria-label="Satıcı türü">
+        <option value="bireysel">Bireysel satıcı (kendi eşyam, ticari değil)</option>
+        <option value="esnaf">Esnaf</option>
+        <option value="tacir">Tacir / şirket</option>
+      </select>
+      <div id="slBusiness" class="talep" hidden>
+        <input type="text" id="slLegalName" maxlength="150" autocomplete="organization" placeholder="Ticaret unvanı (ilanda gösterilir)" />
+        <input type="text" id="slAddress" maxlength="200" autocomplete="street-address" placeholder="Merkez adresi (yayınlanmaz)" />
+        <input type="text" id="slTaxNo" maxlength="11" inputmode="numeric" placeholder="Vergi numarası (yayınlanmaz)" />
+        <input type="email" id="slKep" placeholder="KEP adresi (varsa, ilanda gösterilir)" />
+        <input type="text" id="slMersis" maxlength="16" inputmode="numeric" placeholder="MERSİS numarası (16 hane, ilanda gösterilir)" />
+      </div>
       <textarea id="slAbout" rows="3" maxlength="300" placeholder="Kendinizi veya mağazanızı tanıtın: ne satıyor/kiralıyorsunuz, deneyiminiz nedir?"></textarea>
       <input type="password" id="slPassword" autocomplete="new-password" maxlength="128" placeholder="Şifre belirleyin (en az 10 karakter)" />
       <input type="password" id="slPassword2" autocomplete="new-password" maxlength="128" placeholder="Şifre tekrar" />
       <label class="card-meta u-satir u-ust"><input class="u-onay-kutusu" type="checkbox" id="slAdult" /> <span>18 yaşından büyük olduğumu beyan ederim.</span></label>
-      <label class="card-meta u-satir u-ust"><input class="u-onay-kutusu" type="checkbox" id="slConsent" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>). Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
+      <label class="card-meta u-satir u-ust"><input class="u-onay-kutusu" type="checkbox" id="slConsent" /> <span><a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum, bilgi edindim. İlanlarımda adımın soyadımın veya ticari unvanımın gösterileceğini biliyorum.</span></label>
+      <label class="onay card-meta"><input type="checkbox" id="slTerms" /> <span><a href="kosullar.html" target="_blank" rel="noopener">Kullanım Koşulları ve Satıcı Kuralları</a>'nı kabul ediyorum.</span></label>
       <button type="button" class="btn-primary" id="btnSubmitSeller">Başvuruyu Gönder</button>
     </div>
   </div>
@@ -346,7 +359,7 @@
       </div>
 
       <footer class="pf-foot">
-        <label class="pf-consent"><input type="checkbox" id="pfConsent" /> <span>Adımın, ölçülerimin ve bisiklet bilgilerimin kaydedilip 2 Tekerinden yöneticisi tarafından görülmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK</a>). Onaysız bilgiler yalnızca bu tarayıcıda kalır.</span></label>
+        <label class="pf-consent"><input type="checkbox" id="pfConsent" /> <span>İsteğe bağlı: adımın, ölçülerimin ve bisiklet bilgilerimin bana uygun bisikletin hazırlanması için kaydedilmesine açık rıza veriyorum (<a href="kvkk.html#bikefit" target="_blank" rel="noopener">KVKK</a>). Rıza vermezseniz bilgiler yalnızca bu tarayıcıda kalır.</span></label>
         <button type="button" class="pf-clear" id="btnClearProfile">Profili temizle</button>
         <button type="submit" class="btn-primary" id="btnSaveProfile">Kaydet</button>
       </footer>
@@ -357,7 +370,7 @@
   <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>+ Yeni Güvenli Satıcı İlanı</h3>
+        <h3>+ Yeni İlan</h3>
         <button type="button" class="btn-pill" data-close-modal="newListingModal">✕</button>
       </div>
       <p class="card-meta" id="nlWho"></p>
@@ -431,7 +444,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <p class="site-footer"><a href="kvkk.html">KVKK Aydınlatma Metni</a></p>
+  <nav class="site-footer" aria-label="Yasal bilgiler">
+    <a href="iletisim.html">İletişim ve Künye</a>
+    <a href="kosullar.html">Kullanım Koşulları</a>
+    <a href="sozlesme.html">Mesafeli Satış Sözleşmesi</a>
+    <a href="iade.html">Cayma, İade ve Teslimat</a>
+    <a href="kvkk.html">KVKK Aydınlatma Metni</a>
+    <a href="kvkk.html#cerezler">Çerezler</a>
+  </nav>
 
   <script type="module" src="assets/js/uyum.js"></script>
   <script src="assets/js/app.js"></script>

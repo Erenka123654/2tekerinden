@@ -18,7 +18,7 @@ const req = (path, { method = 'GET', body, origin = 'https://w.test', cookie, mo
 const everything = [];
 const seen = async (res) => { everything.push(await res.clone().text()); return res; };
 
-const goodApp = { name: 'Ali Veli', shop: 'Veli Bisiklet', city: 'İzmir', email: 'ali@example.com', phone: '+905000000000', about: 'On yıldır bisiklet satıyorum.', password: 'cok-gizli-sifre-1', adult: true, consent: true };
+const goodApp = { name: 'Ali Veli', shop: 'Veli Bisiklet', city: 'İzmir', email: 'ali@example.com', phone: '+905000000000', about: 'On yıldır bisiklet satıyorum.', password: 'cok-gizli-sifre-1', adult: true, consent: true, terms: true };
 const POSTS = ['/api/satici', '/api/satici/giris', '/api/satici/sifre', '/api/satici/cikis', '/api/ilan', '/api/rezervasyon', '/api/rezervasyon/iptal', '/api/bikefit', '/api/bikefit/sil'];
 
 // 1) Bozuk, devasa ve tuhaf gövdeler: asla 5xx, asla çökme

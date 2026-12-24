@@ -166,7 +166,7 @@ assert.ok(readFileSync('.gitignore', 'utf8').includes('.dev.vars'));
 for (const path of ['/wrangler.toml', '/package.json', '/README.md', '/src/page.js', '/src/odeme.js', '/test/ilan.test.mjs', '/.git/config', '/.assetsignore', '/assets/../src/index.js', '/assets/js/../../wrangler.toml']) {
   assert.equal((await call(path)).status, 404, path);
 }
-for (const path of ['/', '/index.html', '/rezervasyon', '/rezervasyon.html', '/kvkk', '/kvkk.html', '/robots.txt', '/assets/js/app.js', '/assets/css/styles.css']) {
+for (const path of ['/', '/index.html', '/rezervasyon', '/rezervasyon.html', '/kvkk', '/kvkk.html', '/iletisim', '/kosullar', '/sozlesme', '/iade.html', '/robots.txt', '/assets/js/app.js', '/assets/css/styles.css']) {
   assert.equal((await call(path)).status, 200, path);
 }
 console.log('Güvenlik testleri geçti');

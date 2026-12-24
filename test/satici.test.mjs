@@ -18,7 +18,7 @@ const mod = (path, body) => worker.fetch(new Request(`https://w.test${path}`, { 
 
 const good = { type: 'sale', title: 'Specialized Tarmac SL7', price: 120000, city: 'İzmir', serial: 'zz-1234-aa', note: 'Temiz.', seller: 'Ali Veli', email: 'Ali@Example.com', phone: '+905000000000' };
 const PW = 'cok-gizli-sifre-1';
-const goodApp = { name: 'Ali Veli', shop: 'Veli Bisiklet', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'On yıldır bisiklet satıyorum.', password: PW, adult: true, consent: true };
+const goodApp = { name: 'Ali Veli', shop: 'Veli Bisiklet', city: 'İzmir', email: 'Ali@Example.com', phone: '+905000000000', about: 'On yıldır bisiklet satıyorum.', password: PW, adult: true, consent: true, terms: true };
 const apply = (extra = {}, origin) => pub('/api/satici', { method: 'POST', body: { ...goodApp, ...extra }, origin });
 const login = (email, password, origin) => pub('/api/satici/giris', { method: 'POST', body: { email, password }, origin });
 const modAction = (body) => mod('/moderator/api/action', body);
@@ -27,7 +27,7 @@ const modAction = (body) => mod('/moderator/api/action', body);
 const sent = await apply();
 assert.equal(sent.status, 201);
 const { id } = await sent.json();
-for (const bad of [{ name: 'a' }, { city: 'Mars' }, { email: 'x' }, { phone: '1' }, { about: 'kısa' }, { adult: false }, { consent: undefined }, { shop: 'x'.repeat(81) }, { password: undefined }, { password: 'kisa' }, { password: 'x'.repeat(129) }]) {
+for (const bad of [{ name: 'a' }, { city: 'Mars' }, { email: 'x' }, { phone: '1' }, { about: 'kısa' }, { adult: false }, { consent: undefined }, { terms: undefined }, { kind: 'x' }, { kind: 'esnaf' }, { kind: 'tacir', legalName: 'Veli Ltd.', address: 'Örnek Mah. No 1', taxNo: '1234567890' }, { shop: 'x'.repeat(81) }, { password: undefined }, { password: 'kisa' }, { password: 'x'.repeat(129) }]) {
   assert.equal((await apply({ email: 'z@example.com', ...bad })).status, 400, JSON.stringify(bad));
 }
 assert.equal((await apply({}, 'https://evil.test')).status, 403);

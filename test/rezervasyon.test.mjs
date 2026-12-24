@@ -6,7 +6,7 @@ const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) 
 const env = { MODERATION, ASSETS: { fetch: async () => new Response('x') } };
 const rent = '11111111-1111-4111-8111-111111111102';
 const day = (n) => new Date(Date.now() + (3 * 24 + n * 24) * 3600_000).toISOString().slice(0, 10);
-const person = { name: 'Test Kisi', email: 'Test@Example.com', phone: '+90 500 000 00 00' };
+const person = { name: 'Test Kisi', email: 'Test@Example.com', phone: '+90 500 000 00 00', terms: true };
 const call = (path, { method = 'GET', body, origin = 'https://w.test' } = {}) =>
   worker.fetch(new Request(`https://w.test${path}`, { method, headers: { Origin: origin }, body: body && JSON.stringify(body) }), env);
 const book = (start, end, extra = {}) => call('/api/rezervasyon', { method: 'POST', body: { listingId: rent, start, end, ...person, ...extra } });
@@ -25,6 +25,7 @@ assert.equal((await book(day(20), day(20))).status, 400);
 assert.equal((await book(day(20), day(400))).status, 400);
 assert.equal((await book('2026-02-30', '2026-03-02')).status, 400);
 assert.equal((await book(day(30), day(31), { email: 'x' })).status, 400);
+assert.equal((await book(day(30), day(31), { terms: undefined })).status, 400);
 assert.equal((await book(day(30), day(31), { phone: '12' })).status, 400);
 assert.equal((await call('/api/rezervasyon', { method: 'POST', origin: 'https://evil.test', body: {} })).status, 403);
 assert.equal((await call('/api/rezervasyon', { method: 'POST', body: { listingId: '11111111-1111-4111-8111-111111111101', start: day(5), end: day(6), ...person } })).status, 404);

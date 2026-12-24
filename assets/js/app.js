@@ -6,7 +6,7 @@ const I18N = {
     back: '← 1 Adım Geri',
     menuBtn: '☰ Menü',
     heroHeading: 'Güvenli Bisiklet Pazaryeri, Kiralama, Servis & Sürüş Topluluğu',
-    heroSub: 'Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu ve kartla ödenen ürünlerde 14 gün cayma hakkı.',
+    heroSub: 'Yalnızca moderatör onaylı satıcılar, kadro seri no sorgusu; kartla ödenen ürünlerde ücretsiz teslimat ve 14 gün cayma hakkı.',
     founderBtn: '🏅 Kurucu Üye Kodu',
     newListingBtn: '+ Yeni İlan Aç',
     tabs: { all: 'Tüm İlanlar', sale: 'Satılık', rent: 'Kiralık', service: 'Servis & Bikefit', events: 'Sürüş Grupları & Etkinlikler', frame: 'Kadro Seri No Sorgu', sos: 'Acil Durum' }
@@ -17,7 +17,7 @@ const I18N = {
     back: '← 1 Step Back',
     menuBtn: '☰ Menu',
     heroHeading: 'Trusted Cycling Marketplace, Rentals, Service & Ride Groups',
-    heroSub: 'Moderator-approved sellers only, frame serial check, seller-paid shipping.',
+    heroSub: 'Moderator-approved sellers only, frame serial check and free delivery on card orders.',
     founderBtn: '🏅 Founding Member Code',
     newListingBtn: '+ Post Listing',
     tabs: { all: 'All Listings', sale: 'For Sale', rent: 'Rentals', service: 'Service & Bikefit', events: 'Ride Groups & Events', frame: 'Frame Serial Check', sos: 'Emergency' }
@@ -28,7 +28,7 @@ const I18N = {
     back: '← 1 Schritt Zurück',
     menuBtn: '☰ Menü',
     heroHeading: 'Sicherer Fahrrad-Marktplatz, Verleih, Service & Gruppenfahrten',
-    heroSub: 'Nur moderierte Verkäufer, Rahmennummern-Prüfung.',
+    heroSub: 'Nur moderierte Verkäufer, Prüfung der Rahmennummer.',
     founderBtn: '🏅 Gründer-Code',
     newListingBtn: '+ Inserat erstellen',
     tabs: { all: 'Alle Inserate', sale: 'Verkauf', rent: 'Verleih', service: 'Service & Bikefit', events: 'Gruppenfahrten', frame: 'Rahmennummer', sos: 'Notfall' }
@@ -39,7 +39,7 @@ const I18N = {
     back: '← 1 Étape Arrière',
     menuBtn: '☰ Menu',
     heroHeading: 'Marché Vélo Sécurisé, Location, Atelier & Sorties Groupe',
-    heroSub: 'Vendeurs approuvés par modérateur, contrôle numéro de cadre.',
+    heroSub: 'Vendeurs approuvés par modérateur et contrôle du numéro de cadre.',
     founderBtn: '🏅 Code Membre Fondateur',
     newListingBtn: '+ Publier',
     tabs: { all: 'Toutes les annonces', sale: 'À vendre', rent: 'Location', service: 'Atelier & Bikefit', events: 'Sorties Groupe', frame: 'N° de Cadre', sos: 'Urgence' }
@@ -50,7 +50,7 @@ const I18N = {
     back: '← 1 Paso Atrás',
     menuBtn: '☰ Menú',
     heroHeading: 'Mercado Seguro de Ciclismo, Alquiler, Taller y Rutas',
-    heroSub: 'Solo vendedores aprobados, verificación de número de cuadro.',
+    heroSub: 'Solo vendedores aprobados y verificación del número de cuadro.',
     founderBtn: '🏅 Código Fundador',
     newListingBtn: '+ Publicar',
     tabs: { all: 'Todos', sale: 'En Venta', rent: 'Alquiler', service: 'Taller y Bikefit', events: 'Rutas Grupales', frame: 'N° de Cuadro', sos: 'Emergencia' }
@@ -61,7 +61,7 @@ const I18N = {
     back: '← 1 Passo Indietro',
     menuBtn: '☰ Menu',
     heroHeading: 'Marketplace Ciclismo Sicuro, Noleggio, Officina & Uscite',
-    heroSub: 'Solo venditori approvati, controllo numero telaio.',
+    heroSub: 'Solo venditori approvati e controllo del numero di telaio.',
     founderBtn: '🏅 Codice Fondatore',
     newListingBtn: '+ Nuova Inserzione',
     tabs: { all: 'Tutti', sale: 'In Vendita', rent: 'Noleggio', service: 'Officina & Bikefit', events: 'Uscite di Gruppo', frame: 'Numero Telaio', sos: 'Emergenza' }
@@ -72,7 +72,7 @@ const I18N = {
     back: '← 1 Stap Terug',
     menuBtn: '☰ Menu',
     heroHeading: 'Veilige Fietsmarktplaats, Verhuur, Service & Groepsritten',
-    heroSub: 'Alleen goedgekeurde verkopers, framenummercontrole.',
+    heroSub: 'Alleen goedgekeurde verkopers en controle van het framenummer.',
     founderBtn: '🏅 Oprichterscode',
     newListingBtn: '+ Advertentie',
     tabs: { all: 'Alles', sale: 'Te Koop', rent: 'Verhuur', service: 'Service & Bikefit', events: 'Groepsritten', frame: 'Framenummer', sos: 'Noodgeval' }
@@ -94,7 +94,7 @@ const I18N = {
     back: '→ خطوة للخلف',
     menuBtn: '☰ القائمة',
     heroHeading: 'سوق دراجات آمن، تأجير، صيانة وفعاليات ركوب جماعية',
-    heroSub: 'بائعون معتمدون فقط، فحص الرقم التسلسلي للإطار.',
+    heroSub: 'بائعون معتمدون فقط، مع فحص الرقم التسلسلي للإطار.',
     founderBtn: '🏅 رمز العضو المؤسس',
     newListingBtn: '+ إضافة إعلان',
     tabs: { all: 'الكل', sale: 'للبيع', rent: 'للإيجار', service: 'صيانة وقياس', events: 'مجموعات الركوب', frame: 'فحص الإطار', sos: 'نداء طوارئ' }
@@ -129,6 +129,7 @@ const state = {
       serial: 'SN-2026-TCR01',
       expertise: 'Moderatör onaylı karbon kadro taraması temiz, yeni zincir ve fren balatası.',
       marketComp: 'Benzer piyasa satışları: 92.000 ₺ – 99.000 ₺ (Adil Fiyat)',
+      sample: true,
       status: 'active'
     },
     {
@@ -145,6 +146,7 @@ const state = {
       serial: 'SN-2026-CRV88',
       expertise: 'Her kiralama öncesi tork ve vites ayarı kontrol edilir, yedek iç lastik dahildir.',
       marketComp: 'Bölge günlük ortalama: 1.900 ₺ – 2.200 ₺',
+      sample: true,
       status: 'active',
       bookings: [
         { start: '2026-12-12', end: '2026-12-15' }
@@ -164,6 +166,7 @@ const state = {
       serial: '',
       expertise: 'Sele basıncı, kal ayarı, gidon uzanımı ve ultrasonik aktarma organı temizliği.',
       marketComp: 'İstanbul atölye ortalaması: 4.500 ₺',
+      sample: true,
       status: 'active'
     },
     {
@@ -180,6 +183,7 @@ const state = {
       serial: 'SN-2026-GRZ14',
       expertise: '45mm tubeless gravel lastikler, bikepacking çanta bağlantıları hazır.',
       marketComp: 'Bölge günlük ortalama: 1.750 ₺',
+      sample: true,
       status: 'active',
       bookings: []
     }
@@ -340,7 +344,8 @@ function renderListings() {
           </div>
 
           <div class="badge-row">
-            ${item.verified === false ? '' : '<span class="tag tag-sage">🛡️ Onaylı Satıcı</span>'}
+            ${item.sample ? '<span class="tag tag-warn">Örnek ilan</span>' : ''}
+            ${item.sample || item.verified === false ? '' : '<span class="tag tag-sage">🛡️ Onaylı Satıcı</span>'}
             ${item.founder ? '<span class="tag tag-peach">🏅 Kurucu Üye</span>' : ''}
             ${item.weightKg ? `<span class="tag tag-sky">⚖️ ${Number(item.weightKg)} kg</span>` : ''}
             ${uyumBadges(item)}
@@ -354,7 +359,7 @@ function renderListings() {
         <div class="card-footer">
           <span class="card-meta">Satıcı: <strong>${escapeHtml(item.seller)}</strong></span>
           <button type="button" class="btn-primary" data-open-listing="${escapeHtml(item.id)}">
-            ${item.type === 'rent' ? 'Takvim & Kirala' : 'İncele & Güvenli Al'}
+            ${item.type === 'rent' ? 'Takvim & Kirala' : 'İncele'}
           </button>
         </div>
       </article>
@@ -431,6 +436,17 @@ function renderAll() {
 }
 
 // 5. LISTING DETAIL & RENTAL
+const isoDay = (n) => new Date(Date.now() + 3 * 3600_000 + n * 86400_000).toISOString().slice(0, 10); // Türkiye tarihi
+const SELLER_KIND = { bireysel: 'Bireysel satıcı', esnaf: 'Esnaf', tacir: 'Tacir' };
+// Satıcı kimliği (e-ticaret mevzuatı)
+function sellerBlock(item) {
+  if (item.sample) return '<div class="trust-pill"><strong>Örnek ilan</strong><span>Tanıtım amaçlıdır; gösterilen satıcı ve ürün gerçek değildir. Buradan yapılan sipariş test işlemidir.</span></div>';
+  const s = item.sellerInfo;
+  if (!s) return '';
+  return `<div class="trust-pill"><strong>Satıcı: ${escapeHtml(s.name)}</strong>
+    <span>${escapeHtml(SELLER_KIND[s.kind] || '')} · ${escapeHtml(item.city)}${s.mersis ? ` · MERSİS: ${escapeHtml(s.mersis)}` : ''}${s.kep ? ` · KEP: ${escapeHtml(s.kep)}` : ''}</span>
+    <span>Satıcının telefon ve e-posta bilgisi platformda kayıtlıdır. Sorun mu var? <a href="iletisim.html#basvuru">Bildirin</a>.</span></div>`;
+}
 function openListingDetail(id) {
   const item = state.listings.find((x) => x.id === id);
   if (!item) return;
@@ -447,19 +463,20 @@ function openListingDetail(id) {
       <div class="filter-bar u-cercevesiz">
         <div>
           <label class="card-meta">Başlangıç Tarihi</label>
-          <input type="date" id="rentStart" value="2026-12-20" />
+          <input type="date" id="rentStart" min="${isoDay(0)}" value="${isoDay(1)}" />
         </div>
         <div>
           <label class="card-meta">Bitiş Tarihi</label>
-          <input type="date" id="rentEnd" value="2026-12-23" />
+          <input type="date" id="rentEnd" min="${isoDay(1)}" value="${isoDay(4)}" />
         </div>
       </div>
       <div class="filter-bar u-cercevesiz">
         <input id="rentName" autocomplete="name" placeholder="Ad Soyad" aria-label="Ad Soyad" maxlength="60" />
         <input id="rentEmail" type="email" autocomplete="email" placeholder="E-posta" aria-label="E-posta" />
         <input id="rentPhone" type="tel" autocomplete="tel" placeholder="Telefon (+905XXXXXXXXX)" aria-label="Telefon" />
-        <button type="button" class="btn-primary" id="btnConfirmRent">Rezervasyon Yap</button>
+        <button type="button" class="btn-primary" id="btnConfirmRent">Ödemesiz Rezervasyon Yap</button>
       </div>
+      <label class="onay"><input type="checkbox" id="rentTerms" /> <span><a href="kosullar.html" target="_blank" rel="noopener">Kullanım Koşulları</a>'nı kabul ediyorum, <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum. Başlangıç gününden önce ücretsiz iptal edebilirim.</span></label>
       <div id="rentFeedback" class="result-banner res-neutral">Tarih ve iletişim bilgisi girin. Rezervasyon sunucuda kaydedilir, size bir rezervasyon kodu verilir.</div>
     `;
     const renderBooked = (ranges) => {
@@ -492,7 +509,8 @@ function openListingDetail(id) {
             name: document.getElementById('rentName').value,
             email: document.getElementById('rentEmail').value,
             phone: document.getElementById('rentPhone').value,
-            fitId: uyumProfile.fitId
+            fitId: uyumProfile.fitId,
+            terms: document.getElementById('rentTerms').checked
           })
         });
         const data = await response.json();
@@ -506,14 +524,16 @@ function openListingDetail(id) {
     body.innerHTML = `
       <div class="trust-pill">
         <strong>Haklarınız</strong>
-        <div>• Bu sitede kartla ödediğiniz üründen, teslimattan itibaren <strong>14 gün</strong> içinde gerekçe göstermeden cayabilirsiniz.</div>
-        <div>• Başka bir ticari satıcıdan aldığınızda aynı hakkı ona karşı kullanırsınız. Bireysel satıcıda cayma hakkı uygulanmaz.</div>
-        <div>• Sorun çözülmezse tüketici hakem heyetine başvurabilirsiniz.</div>
+        ${item.verified === undefined
+          ? `<div>• Teslimat ücretsizdir. ${item.type === 'service' ? 'Hizmet randevu günü verilir.' : 'Ürün en geç 30 gün içinde teslim edilir.'}</div>
+             <div>• 14 gün içinde gerekçe göstermeden cayabilirsiniz. Ayrıntı: <a href="iade.html" target="_blank" rel="noopener">Cayma, İade ve Teslimat</a>.</div>`
+          : `<div>• Sözleşme, satıcı ile aranızda kurulur. Satıcı ticari ise ön bilgilendirme ve 14 gün cayma hakkı sağlamak zorundadır.</div>
+             <div>• Bireysel satıcıdan alışverişte tüketici mevzuatındaki cayma hakkı uygulanmaz.</div>`}
       </div>
     `;
   }
 
-  body.insertAdjacentHTML('afterbegin', uyumDetail(item));
+  body.insertAdjacentHTML('afterbegin', sellerBlock(item) + uyumDetail(item));
   uyumBindDetail();
   document.getElementById('detailModal').classList.add('open');
 }
@@ -544,7 +564,7 @@ function generateAssistantReply(prompt) {
     return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
   }
   if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
-    return 'Kartla ödenen ürünlerde kargoyu satıcı öder ve teslimattan itibaren 14 gün içinde gerekçe göstermeden cayabilirsin. Sorun çözülmezse tüketici hakem heyetine başvurabilirsin.';
+    return 'Kartla ödenen ürünlerde teslimat ücretsizdir. Teslimattan itibaren 14 gün içinde gerekçe göstermeden cayabilirsin; anlaşmalı kargoyla iade ücretsizdir ve bedel en geç 14 gün içinde iade edilir. Kiralamayı başlangıç gününden önce ücretsiz iptal edebilirsin. Ayrıntılar sayfanın altındaki Cayma, İade ve Teslimat bağlantısında.';
   }
   return '2 Tekerinden & 2WheelHub üzerinde yalnızca moderatör onaylı satıcılar ilan açabilir. İlk 3 ay ücretsizdir, sonrasında aylık 10 ilan ücretsizdir. Hangi kategoriye geçmek istersin?';
 }
@@ -692,12 +712,13 @@ document.getElementById('btnSampleStolen').addEventListener('click', () => {
 });
 
 // Menu Drawer Content
+const legalLink = (href, text) => `<a href="${href}">${text}</a>`;
 const MENU_DOCS = {
   account: '<strong>Hesabım:</strong> İlan açmak için satıcı başvurusu yapıp onay almanız gerekir. Rezervasyonunuzu kodunuzla görüntüleyebilir ve iptal edebilirsiniz.',
   permissions: '<strong>İzinler:</strong> Site konum, kamera veya mikrofon izni istemez.',
-  privacy: '<strong>Gizlilik:</strong> Kimlik belgesi ve kart bilgisi bu sitede alınmaz. Ayrıntı: <a href="kvkk.html">KVKK Aydınlatma Metni</a>.',
-  about: '<strong>Hakkımızda:</strong> 2 Tekerinden ("mutluluk 2 bacak arasında 😅"), 2WheelHub adıyla da bisiklet alım-satım, kiralama, servis ve sürüş gruplarını bir araya getirir.',
-  terms: '<strong>Satıcı Şartları:</strong> Yalnızca moderatör onaylı satıcılar ilan açabilir. Ticari satıcılar tüketiciye 14 gün cayma hakkı tanımak zorundadır.'
+  privacy: `<strong>Gizlilik:</strong> Kimlik belgesi ve kart bilgisi bu sitede alınmaz. Reklam ve izleme çerezi kullanılmaz. Ayrıntı: ${legalLink('kvkk.html', 'KVKK Aydınlatma Metni')}.`,
+  about: `<strong>Hakkımızda:</strong> 2 Tekerinden ("mutluluk 2 bacak arasında 😅"), 2WheelHub adıyla da bisiklet alım-satım, kiralama, servis ve sürüş gruplarını bir araya getirir. ${legalLink('iletisim.html', 'İletişim ve künye')}.`,
+  terms: `<strong>Satıcı Şartları:</strong> Yalnızca moderatör onaylı satıcılar ilan açabilir. Ticari satıcılar tüketiciye 14 gün cayma hakkı tanımak zorundadır. Tüm kurallar: ${legalLink('kosullar.html#satici', 'Kullanım Koşulları ve Satıcı Kuralları')}.`
 };
 
 function openMenuSection(key) {
@@ -811,6 +832,10 @@ document.getElementById('lgPassword').addEventListener('keydown', (e) => {
 document.getElementById('btnOpenSeller').addEventListener('click', () => {
   document.getElementById('sellerModal').classList.add('open');
 });
+document.getElementById('slKind').addEventListener('change', (e) => {
+  document.getElementById('slBusiness').hidden = e.target.value === 'bireysel';
+  document.getElementById('slMersis').hidden = e.target.value !== 'tacir';
+});
 document.getElementById('btnSubmitSeller').addEventListener('click', () => {
   if (document.getElementById('slPassword').value !== document.getElementById('slPassword2').value) {
     return showToast('Şifreler birbiriyle aynı değil.');
@@ -829,14 +854,21 @@ document.getElementById('btnSubmitSeller').addEventListener('click', () => {
       about: document.getElementById('slAbout').value,
       password: document.getElementById('slPassword').value,
       adult: document.getElementById('slAdult').checked,
-      consent: document.getElementById('slConsent').checked
+      consent: document.getElementById('slConsent').checked,
+      terms: document.getElementById('slTerms').checked,
+      kind: document.getElementById('slKind').value,
+      legalName: document.getElementById('slLegalName').value,
+      address: document.getElementById('slAddress').value,
+      taxNo: document.getElementById('slTaxNo').value,
+      kep: document.getElementById('slKep').value,
+      mersis: document.getElementById('slMersis').value
     })
   }).then(async (response) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return showToast(data.error || 'Başvuru gönderilemedi.');
     document.getElementById('sellerModal').classList.remove('open');
-    ['slName', 'slShop', 'slEmail', 'slPhone', 'slAbout', 'slPassword', 'slPassword2'].forEach((id) => { document.getElementById(id).value = ''; });
-    ['slAdult', 'slConsent'].forEach((id) => { document.getElementById(id).checked = false; });
+    ['slName', 'slShop', 'slEmail', 'slPhone', 'slAbout', 'slPassword', 'slPassword2', 'slLegalName', 'slAddress', 'slTaxNo', 'slKep', 'slMersis'].forEach((id) => { document.getElementById(id).value = ''; });
+    ['slAdult', 'slConsent', 'slTerms'].forEach((id) => { document.getElementById(id).checked = false; });
     showToast('Başvurunuz alındı. Onaylanınca belirlediğiniz şifreyle giriş yapabilirsiniz.');
   }).catch(() => showToast('Sunucuya ulaşılamadı.')).finally(() => { button.disabled = false; });
 });
