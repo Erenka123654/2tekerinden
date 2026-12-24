@@ -11,9 +11,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="2 Tekerinden" />
   <title>2 Tekerinden — mutluluk 2 bacak arasında 😅 | 2WheelHub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body>
@@ -39,8 +36,8 @@
       </div>
 
       <div class="top-right">
-        <a class="btn-pill" href="moderator" style="text-decoration:none;" title="Yalnızca yetkili yöneticiler">🛡️ Yönetici</a>
-        <a class="btn-pill" href="rezervasyon" style="text-decoration:none;">📅 Rezervasyonum</a>
+        <a class="btn-pill u-sade-link" href="moderator" title="Yalnızca yetkili yöneticiler">🛡️ Yönetici</a>
+        <a class="btn-pill u-sade-link" href="rezervasyon">📅 Rezervasyonum</a>
         <button type="button" class="btn-pill btn-gemini-top" id="btnOpenGeminiTop">✨ Gemini Asistan</button>
         <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
           <option value="TR">🇹🇷 TR</option>
@@ -144,7 +141,7 @@
         İkinci el bisiklet veya kadro almadan önce seri numarasını sorgulayın. Örnek test kodları:
         <code>SN-2026-STOLEN</code> (Çalıntı), <code>SN-2026-TCR01</code> (Temiz Kayıt).
       </p>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+      <div class="filter-bar u-cercevesiz">
         <input type="text" id="frameQueryInput" placeholder="Kadro seri numarasını girin (ör. SN-2026-STOLEN)" />
         <button type="button" class="btn-primary" id="btnCheckFrame">Sicili Sorgula</button>
         <button type="button" class="btn-peach" id="btnSampleStolen">Örnek Çalıntı Kod Dene</button>
@@ -197,7 +194,7 @@
         <h3 id="detailModalTitle">İlan Detayı</h3>
         <button type="button" class="btn-pill" data-close-modal="detailModal">✕</button>
       </div>
-      <div id="detailModalBody" style="display:grid;gap:12px;"></div>
+      <div class="u-izgara-12" id="detailModalBody"></div>
     </div>
   </div>
 
@@ -215,7 +212,7 @@
         <button type="button" class="tab-btn" data-menu-sec="about">Hakkımızda</button>
         <button type="button" class="tab-btn" data-menu-sec="terms">Satıcı Şartları</button>
       </div>
-      <div id="menuSectionContent" class="trust-pill" style="font-size:13.5px;line-height:1.6;"></div>
+      <div id="menuSectionContent" class="trust-pill u-menu-metni"></div>
     </div>
   </div>
 
@@ -252,15 +249,15 @@
           <option value="Antalya">Antalya</option>
           <option value="Muğla">Muğla</option>
       </select>
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;grid-template-columns:1fr 1fr;">
+      <div class="filter-bar u-cercevesiz u-iki-sutun">
         <input type="email" id="slEmail" autocomplete="email" placeholder="E-posta (yayınlanmaz)" />
         <input type="tel" id="slPhone" autocomplete="tel" placeholder="Telefon (+905XXXXXXXXX)" />
       </div>
       <textarea id="slAbout" rows="3" maxlength="300" placeholder="Kendinizi veya mağazanızı tanıtın: ne satıyor/kiralıyorsunuz, deneyiminiz nedir?"></textarea>
       <input type="password" id="slPassword" autocomplete="new-password" maxlength="128" placeholder="Şifre belirleyin (en az 10 karakter)" />
       <input type="password" id="slPassword2" autocomplete="new-password" maxlength="128" placeholder="Şifre tekrar" />
-      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slAdult" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>18 yaşından büyük olduğumu beyan ederim.</span></label>
-      <label class="card-meta" style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" id="slConsent" style="flex:none;width:16px;height:16px;margin:2px 0 0;padding:0;" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>). Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
+      <label class="card-meta u-satir u-ust"><input class="u-onay-kutusu" type="checkbox" id="slAdult" /> <span>18 yaşından büyük olduğumu beyan ederim.</span></label>
+      <label class="card-meta u-satir u-ust"><input class="u-onay-kutusu" type="checkbox" id="slConsent" /> <span>Başvuru değerlendirmesi için kişisel verilerimin işlenmesini onaylıyorum (<a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>). Kimlik belgesi bu aşamada istenmez; gerekirse moderatör sizinle iletişime geçer.</span></label>
       <button type="button" class="btn-primary" id="btnSubmitSeller">Başvuruyu Gönder</button>
     </div>
   </div>
@@ -365,7 +362,7 @@
       </div>
       <p class="card-meta" id="nlWho"></p>
       <input type="text" id="nlTitle" placeholder="İlan Başlığı (ör. Specialized Tarmac SL7 Ultegra Di2)" />
-      <div class="filter-bar" style="padding:0;border:none;background:transparent;">
+      <div class="filter-bar u-cercevesiz">
         <select id="nlType">
           <option value="sale">Satılık</option>
           <option value="rent">Kiralık (Günlük)</option>
@@ -406,7 +403,7 @@
           Merhaba! Ben 2 Tekerinden &amp; 2WheelHub dijital rehberiyim. İlan arama, kiralama takvimi, kadro seri no sorgu veya iade kuralları hakkında sorabilirsin.
         </div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div class="u-satir">
         <input type="text" id="geminiInput" placeholder="Sorunuzu yazın..." />
         <button type="button" class="btn-primary" id="btnSendGemini">Gönder</button>
       </div>
