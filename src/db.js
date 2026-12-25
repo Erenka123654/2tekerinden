@@ -1,6 +1,6 @@
 // Kayıtlar (ilan, satıcı, rezervasyon, Bike Fit, ödeme) Cloudflare D1'de, her kayıt ayrı satırda durur.
 // Sınır ve çakışma denetimleri INSERT'in içindedir; aynı anda gelen iki istek birbirini ezemez.
-import { SCHEMA, PAYMENT_SCHEMA, PAYMENT_CHECK_SCHEMA, TABLES } from './schema.js';
+import { SCHEMA, PAYMENT_SCHEMA, PAYMENT_CHECK_SCHEMA, PAYMENT_DATES_SCHEMA, TABLES } from './schema.js';
 import { rowOf } from './satirlar.js';
 import { getJson, putJson, seal, unseal, keyId } from './vault.js';
 
@@ -20,7 +20,7 @@ export async function database(env) {
   if (!db) throw new Error('D1 bağlantısı (DB) tanımlı değil.');
   const keys = `${env.DATA_KEY || ''}|${env.DATA_KEY_PREV || ''}`;
   if (ready.get(db) === keys) return db;
-  const { results } = await db.prepare("SELECT key FROM meta WHERE key IN ('kv_import', 'orders_import', 'payment_checks')").all().catch((error) => {
+  const { results } = await db.prepare("SELECT key FROM meta WHERE key IN ('kv_import', 'orders_import', 'payment_checks', 'payment_dates')").all().catch((error) => {
     if (/no such table/i.test(error?.message)) return { results: [] };
     throw error;
   });
@@ -37,6 +37,9 @@ export async function database(env) {
     await db.batch([...PAYMENT_CHECK_SCHEMA, "INSERT INTO meta (key, value) VALUES ('payment_checks', '1')"].map((sql) => db.prepare(sql))).catch((error) => {
       if (!/duplicate column/i.test(error?.message)) throw error; // aynı anda gelen başka istek ekledi
     });
+  }
+  if (!done.includes('payment_dates')) {
+    await db.batch([...PAYMENT_DATES_SCHEMA, "INSERT OR IGNORE INTO meta (key, value) VALUES ('payment_dates', '1')"].map((sql) => db.prepare(sql)));
   }
   await checkKey(env, db);
   ready.set(db, keys);

@@ -477,6 +477,7 @@ function openListingDetail(id) {
         <strong>Kiralama Takvimi &amp; Çakışma Kilidi (1–365 Gün)</strong>
         <span>Mevcut dolu aralıklar:</span>
         <ul class="u-liste" id="bookedList"></ul>
+        <span id="rentBusy" role="status"></span>
       </div>
       <div class="filter-bar u-cercevesiz">
         <div>
@@ -497,7 +498,18 @@ function openListingDetail(id) {
       <div id="rentFeedback" class="result-banner res-neutral">Tarih ve iletişim bilgisi girin. Rezervasyon sunucuda kaydedilir, size bir rezervasyon kodu verilir.</div>
     `;
     bindRentDates();
+    let booked = [];
+    // Yalnızca uyarır: dolu günler müşterinin kendi rezervasyonu olabilir. Son kararı sunucu verir.
+    const warnBusy = () => {
+      const s = document.getElementById('rentStart').value;
+      const e = document.getElementById('rentEnd').value;
+      const busy = s && e && booked.some((r) => s < r.end && e > r.start);
+      document.getElementById('rentBusy').textContent = busy ? 'Seçtiğiniz günler dolu, başka tarih seçin. Bu günler sizin rezervasyonunuzsa aynı e-postayla ödeyebilirsiniz.' : '';
+    };
+    ['rentStart', 'rentEnd'].forEach((key) => document.getElementById(key).addEventListener('change', warnBusy));
     const renderBooked = (ranges) => {
+      booked = ranges;
+      warnBusy();
       document.getElementById('bookedList').innerHTML = ranges.map((r) => `<li>${escapeHtml(r.start)} → ${escapeHtml(r.end)} (Dolu)</li>`).join('') || '<li>Henüz dolu tarih yok</li>';
     };
     renderBooked(item.bookings || []);

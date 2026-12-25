@@ -3,6 +3,7 @@ import { readJson, today, validDate } from './util.js';
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
+import { clashingPayments, FULL, seedTaken, takenBy } from './takvim.js';
 // API anahtarları yalnızca Worker "secret" olarak tutulur.
 
 // Fiyatlar sunucudadır; tarayıcıdan gelen tutara güvenilmez.
@@ -21,7 +22,7 @@ const MAX_RECORDS = 20_000;
 
 const configured = (env) => Boolean(env.PAYTR_MERCHANT_ID && env.PAYTR_MERCHANT_KEY && env.PAYTR_MERCHANT_SALT);
 // Gerçek tahsilat yalnızca PAYTR_TEST_MODE açıkça "0" yapılırsa başlar.
-const testMode = (env) => (env.PAYTR_TEST_MODE === '0' ? '0' : '1');
+export const testMode = (env) => (env.PAYTR_TEST_MODE === '0' ? '0' : '1');
 
 const toBase64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 
@@ -70,11 +71,11 @@ async function checkout(request, env) {
   if (moderation.listings[input.listingId]?.status === 'suspended' || moderation.stolenSerials.includes(item.serial)) {
     return json({ error: 'Bu ilan askıya alınmış.' }, 409);
   }
-  // Tarih verilirse gün sayısı ondan hesaplanır; panel ödemeyi rezervasyonla bu tarihlerle eşleştirir.
-  const dated = item.rent && (input.start || input.end);
+  // Kiralamada gün sayısı tarihlerden hesaplanır; panel ödemeyi rezervasyonla bu tarihlerle eşleştirir.
+  const dated = Boolean(item.rent);
   if (dated && !(validDate(input.start) && validDate(input.end))) return json({ error: 'Tarih geçersiz.' }, 400);
   if (dated && input.start < today()) return json({ error: 'Başlangıç tarihi geçmişte olamaz.' }, 400);
-  const days = dated ? Math.round((Date.parse(input.end) - Date.parse(input.start)) / 86400000) : item.rent ? Number(input.days) : 1;
+  const days = dated ? Math.round((Date.parse(input.end) - Date.parse(input.start)) / 86400000) : 1;
   if (!Number.isInteger(days) || days < 1 || days > 365) return json({ error: 'Gün sayısı 1–365 olmalı.' }, 400);
   const { buyer, invalid } = readBuyer(input.buyer);
   if (invalid) return json({ error: `Alan hatalı: ${invalid}` }, 400);
@@ -104,7 +105,14 @@ async function checkout(request, env) {
     name: `${buyer.name} ${buyer.surname}`, email: buyer.email.toLowerCase(), phone: buyer.gsmNumber, ...(dated ? { start: input.start, end: input.end } : {})
   };
   await remove(env, 'payments', "(status = 'failed' OR (status = 'pending' AND checked_at IS NOT NULL)) AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
-  if (!(await insertIf(env, 'payments', await rowOf.payments(env, order), underCap('payments', MAX_RECORDS)))) return json({ error: 'Ödeme şu an alınamıyor.' }, 503);
+  const row = await rowOf.payments(env, order);
+  const taken = dated ? takenBy(env, 'payment', { listingId: input.listingId, start: input.start, end: input.end, emailHash: row.email_hash }) : { sql: '0', params: [] };
+  const free = !dated || !seedTaken(input.listingId, input);
+  if (!free || !(await insertIf(env, 'payments', row, `NOT ${taken.sql} AND ${underCap('payments', MAX_RECORDS)}`, taken.params))) {
+    const full = !free || (await (await database(env)).prepare(`SELECT ${taken.sql} AS taken`).bind(...taken.params).first()).taken;
+    if (full) return json({ error: `${FULL} Rezervasyonunuz varsa aynı tarihler ve aynı e-postayla ödeyin.` }, 409);
+    return json({ error: 'Ödeme şu an alınamıyor.' }, 503);
+  }
 
   const response = await fetch(TOKEN_URL, {
     method: 'POST',
@@ -234,8 +242,9 @@ export async function syncPayments(env) {
 // Panel: son 200 ödeme ve aramaya uyanlar (tam sipariş no ya da e-posta). Tutarlar ₺'ye çevrilir.
 export async function listPayments(env, q = '') {
   const rows = await panelRows(env, 'payments', q ? { match: '(id = ? OR email_hash = ?)', params: [q.toLowerCase(), await hash(q.toLowerCase())] } : {});
+  const clashes = await clashingPayments(env);
   return rows.map(({ amount, total, refunded, listingId, title, ...p }) => ({
-    ...p, title: title || CATALOG[listingId]?.name || 'Bilinmeyen ilan', amount: amount / 100, ...(total === undefined ? {} : { total: total / 100 }), ...(refunded ? { refunded: refunded / 100 } : {})
+    ...p, clash: clashes.has(p.id), title: title || CATALOG[listingId]?.name || 'Bilinmeyen ilan', amount: amount / 100, ...(total === undefined ? {} : { total: total / 100 }), ...(refunded ? { refunded: refunded / 100 } : {})
   }));
 }
 

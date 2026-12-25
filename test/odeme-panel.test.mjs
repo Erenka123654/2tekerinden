@@ -40,8 +40,8 @@ assert.equal(await (await notify('1'.repeat(32), 'success', '330000')).text(), '
 const dates = { start: '2099-01-10', end: '2099-01-13' };
 assert.equal((await post('/api/rezervasyon', { listingId: listing, ...dates, name: 'Ayşe Kaya', email: 'ayse@example.com', phone: '+905000000000' })).status, 201);
 assert.equal((await reservations())[0].payment, null);
-await pay({ ...dates }, 'baska@example.com');
-await pay({ start: '2099-01-10', end: '2099-01-12' });
+assert.equal((await pay({ ...dates }, 'baska@example.com')).status, 409);
+assert.equal((await pay({ start: '2099-01-10', end: '2099-01-12' })).status, 409);
 assert.equal((await reservations())[0].payment, null);
 await pay(dates);
 const first = oid;
@@ -49,8 +49,8 @@ const [latest] = await listPayments(env);
 assert.deepEqual([latest.name, latest.email, latest.days, latest.amount, latest.status, latest.test], ['Ayşe Kaya', 'ayse@example.com', 3, 4950, 'pending', true]); // gün, gönderilen `days` yerine tarihten hesaplanır
 assert.ok(!JSON.stringify(latest).includes('Sokak'));
 assert.deepEqual((await reservations())[0].payment, { id: first, status: 'pending', test: true, refund: null });
-await notify(first, 'success', '495000');
-await pay(dates); await notify(oid, 'failed', '0'); // sonraki başarısız deneme ödenmiş görünmeyi bozmaz
+await pay(dates); const second = oid;
+await notify(first, 'success', '495000'); await notify(second, 'failed', '0'); // sonraki başarısız deneme ödenmiş görünmeyi bozmaz
 assert.deepEqual((await reservations())[0].payment, { id: first, status: 'paid', test: true, refund: null });
 await cancelReservation(env, (await reservations())[0].code);
 assert.equal((await reservations())[0].payment.status, 'paid'); // iptal edilen ödenmiş rezervasyon iade için görünür
@@ -72,7 +72,7 @@ assert.equal((await pay({ start: '2099-01-13', end: '2099-01-10' })).status, 400
 
 // 30 günü geçen ödenmemiş denemeler silinir, ödenenler (ve PayTR'ye hiç sorulmamış olanlar) kalır
 DB.sqlite.exec("UPDATE payments SET created_at = '2020-01-01', checked_at = '2020-01-01'");
-await pay(dates);
+await pay({ start: '2099-02-01', end: '2099-02-03' });
 assert.deepEqual((await listPayments(env)).map((p) => p.status).sort(), ['paid', 'paid', 'paid', 'pending']);
 console.log('Ödeme paneli testleri geçti');
 
@@ -92,7 +92,7 @@ console.log('Ödeme paneli testleri geçti');
     return Response.json(answers.get(sent.merchant_oid) || { status: 'error', err_no: '004', err_msg: 'merchant_oid ile basarili odeme bulunamadi' });
   };
   const fresh = { ...env, DB: fakeD1(), MODERATION: { ...MODERATION, list: async () => ({ keys: [], list_complete: true }) } };
-  const order = async () => { assert.equal((await worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...dates, buyer: { name: 'Ayşe', surname: 'Kaya', email: 'ayse@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } }) }), fresh)).status, 200); return oid; };
+  const order = async (when = dates) => { assert.equal((await worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...when, buyer: { name: 'Ayşe', surname: 'Kaya', email: 'ayse@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } }) }), fresh)).status, 200); return oid; };
   // İlk iki istek aynı anda gelse de sütunlar bir kez eklenir
   await Promise.all([listPayments(fresh), listPayments(fresh)]);
   // Kayıttaki oluşturma zamanı hem sütunda hem veride geri alınır
@@ -108,7 +108,7 @@ console.log('Ödeme paneli testleri geçti');
   assert.deepEqual(asked, [lost]);
   assert.deepEqual([(await row(lost)).status, (await row(lost)).total], ['paid', 4950]);
 
-  const left = await order(); // yarıda bırakılan
+  const left = await order({ start: '2099-02-01', end: '2099-02-03' }); // yarıda bırakılan
   age(left, 10); await syncPayments(fresh);
   assert.equal((await row(left)).status, 'pending');
   age(left, 61); await syncPayments(fresh);
