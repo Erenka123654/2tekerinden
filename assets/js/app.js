@@ -438,6 +438,33 @@ function renderAll() {
 }
 
 // 5. LISTING DETAIL & RENTAL
+// Bugünden n gün sonrası, Türkiye saatiyle (YYYY-AA-GG).
+const rentDay = (n = 0) => new Date(Date.now() + 3 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+const addDays = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
+
+// Takvimde elle yazılan tarihler min/max sınırını aşabildiği için gönderirken de denetlenir.
+function rentDateError(start, end) {
+  if (!start || !end) return 'Başlangıç ve bitiş tarihini seçin.';
+  if (start < rentDay()) return 'Başlangıç tarihi geçmişte olamaz.';
+  if (start >= end) return 'Bitiş tarihi başlangıçtan sonra olmalıdır.';
+  if (end > addDays(start, 365)) return 'Kiralama süresi en fazla 365 gün olabilir.';
+  return '';
+}
+
+function bindRentDates() {
+  const start = document.getElementById('rentStart');
+  const end = document.getElementById('rentEnd');
+  const sync = () => {
+    start.min = rentDay();
+    if (!start.value || start.value < start.min) return;
+    end.min = addDays(start.value, 1);
+    end.max = addDays(start.value, 365);
+    if (end.value && end.value < end.min) end.value = end.min;
+  };
+  start.addEventListener('change', sync);
+  sync();
+}
+
 function openListingDetail(id) {
   const item = state.listings.find((x) => x.id === id);
   if (!item) return;
@@ -454,11 +481,11 @@ function openListingDetail(id) {
       <div class="filter-bar u-cercevesiz">
         <div>
           <label class="card-meta">Başlangıç Tarihi</label>
-          <input type="date" id="rentStart" value="2026-12-20" />
+          <input type="date" id="rentStart" value="${rentDay(1)}" />
         </div>
         <div>
           <label class="card-meta">Bitiş Tarihi</label>
-          <input type="date" id="rentEnd" value="2026-12-23" />
+          <input type="date" id="rentEnd" value="${rentDay(4)}" />
         </div>
       </div>
       <div class="filter-bar u-cercevesiz">
@@ -469,6 +496,7 @@ function openListingDetail(id) {
       </div>
       <div id="rentFeedback" class="result-banner res-neutral">Tarih ve iletişim bilgisi girin. Rezervasyon sunucuda kaydedilir, size bir rezervasyon kodu verilir.</div>
     `;
+    bindRentDates();
     const renderBooked = (ranges) => {
       document.getElementById('bookedList').innerHTML = ranges.map((r) => `<li>${escapeHtml(r.start)} → ${escapeHtml(r.end)} (Dolu)</li>`).join('') || '<li>Henüz dolu tarih yok</li>';
     };
@@ -486,7 +514,8 @@ function openListingDetail(id) {
       const fb = document.getElementById('rentFeedback');
       const btn = document.getElementById('btnConfirmRent');
       const fail = (m) => { fb.className = 'result-banner res-stolen'; fb.textContent = m; btn.disabled = false; };
-      if (!s || !e || s >= e) return fail('Bitiş tarihi başlangıçtan sonra olmalıdır.');
+      const dateError = rentDateError(s, e);
+      if (dateError) return fail(dateError);
       btn.disabled = true;
       fb.className = 'result-banner res-neutral';
       fb.textContent = 'Rezervasyon kaydediliyor…';

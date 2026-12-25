@@ -45,8 +45,9 @@
       if (rent) {
         const start = document.getElementById('rentStart').value;
         const end = document.getElementById('rentEnd').value;
+        const dateError = rentDateError(start, end);
+        if (dateError) return fail(dateError);
         days = Math.round((new Date(end) - new Date(start)) / 86400000);
-        if (!(days >= 1 && days <= 365)) return fail('Geçerli bir kiralama tarih aralığı seçin.');
         dates = { start, end };
       }
 

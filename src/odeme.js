@@ -1,5 +1,5 @@
 // PayTR iFrame API ödemesi.
-import { readJson, validDate } from './util.js';
+import { readJson, today, validDate } from './util.js';
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
@@ -73,6 +73,7 @@ async function checkout(request, env) {
   // Tarih verilirse gün sayısı ondan hesaplanır; panel ödemeyi rezervasyonla bu tarihlerle eşleştirir.
   const dated = item.rent && (input.start || input.end);
   if (dated && !(validDate(input.start) && validDate(input.end))) return json({ error: 'Tarih geçersiz.' }, 400);
+  if (dated && input.start < today()) return json({ error: 'Başlangıç tarihi geçmişte olamaz.' }, 400);
   const days = dated ? Math.round((Date.parse(input.end) - Date.parse(input.start)) / 86400000) : item.rent ? Number(input.days) : 1;
   if (!Number.isInteger(days) || days < 1 || days > 365) return json({ error: 'Gün sayısı 1–365 olmalı.' }, 400);
   const { buyer, invalid } = readBuyer(input.buyer);
