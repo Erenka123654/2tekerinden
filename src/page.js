@@ -329,10 +329,11 @@ function fitRow(f) {
 
 const payGroup = (p) => p.refund === 'full' ? 'refund' : p.status === 'paid' ? 'paid' : 'unpaid';
 const payBadge = (p) => { const [label, cls] = p.refund === 'full' ? ['İade edildi', 'b-info'] : p.refund === 'partial' ? ['Kısmen iade edildi', 'b-info'] : PAY_STATUS[p.status] || [p.status, 'b-mute']; return badge(label + (p.test ? ' (test)' : ''), cls); };
+const clashBadge = (p) => p.clash ? badge('Tarih çakışıyor, iade gerekebilir', 'b-bad') : null;
 function payRow(p) {
   const codes = data.reservations.filter((r) => r.payment && r.payment.id === p.id).map((r) => r.code);
   return el('div', { class: 'row' }, el('div', {},
-    el('div', { class: 't' }, p.name || 'Müşteri bilgisi kayıtlı değil', payBadge(p)),
+    el('div', { class: 't' }, p.name || 'Müşteri bilgisi kayıtlı değil', payBadge(p), clashBadge(p)),
     el('div', { class: 'm' }, el('span', { text: p.title }), p.start ? el('span', { text: day(p.start) + ' → ' + day(p.end) }) : null, el('span', { text: money(p.amount) }),
       p.total !== undefined && p.total !== p.amount ? el('span', { text: 'Tahsil edilen: ' + money(p.total) }) : null, p.refunded ? el('span', { text: 'İade: ' + money(p.refunded) }) : null, el('span', { text: when(p.createdAt) })),
     p.email ? el('div', { class: 'm' }, safeMail(p.email), safeTel(p.phone)) : null,

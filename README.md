@@ -12,6 +12,7 @@ src/index.js            tek Worker: yönlendirme
 src/odeme.js            PayTR ödemesi (/api/*) ve moderatör > Ödemeler listesi
 src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
+src/takvim.js           kiralık bisikletin dolu günleri: rezervasyon ve ödeme aynı denetimi kullanır
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
 src/limit.js            IP başına istek sınırı ve hatalı giriş sayacı (D1)
@@ -78,6 +79,7 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 - Siparişin sonucu PayTR bildirimiyle D1'e (`payments`) yazılır ve moderatör > Ödemeler'de görünür (ad, e-posta, telefon, tutar, sonuç; adres saklanmaz). Panel açıkken liste 30 saniyede bir yenilenir; bildirimi ulaşmayan ödemelerin sonucu ve PayTR'den yapılan iadeler PayTR Durum Sorgu servisinden okunur (ödenmiş sipariş 15 dakikada bir, bir yıl boyunca). Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
 - Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
+- Dolu günler (`src/takvim.js`) iki akışta da reddedilir: onaylı rezervasyon, tamamı iade edilmemiş ödeme ve başkasının açık ödeme ekranı (40 dakika) günleri doldurur. Müşteri kendi rezervasyonunu aynı tarih ve e-postayla ödeyebilir. Ödenmiş rezervasyon iptal edilirse günler ödeme PayTR'den tam iade edilince açılır. Test ödemeleri yalnızca test modunda yer tutar.
 - Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Panel ikisini ilan, tarih ve e-posta aynıysa eşleştirir; müşteri başka e-postayla öderse rezervasyonda "Ödeme yok" yazar, ödeme Ödemeler listesinde durur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
 - Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
 - İstek sınırı D1 ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına). Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.

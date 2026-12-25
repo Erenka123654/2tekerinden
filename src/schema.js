@@ -52,5 +52,7 @@ export const PAYMENT_SCHEMA = [
 ];
 // PayTR'den sorgulama için sonradan eklenen sütunlar. checked_at: son sorgu; refund: 'partial' ya da 'full'.
 export const PAYMENT_CHECK_SCHEMA = ['ALTER TABLE payments ADD COLUMN checked_at TEXT', 'ALTER TABLE payments ADD COLUMN refund TEXT'];
+// Dolu gün denetimi ilan ve tarihe göre arar.
+export const PAYMENT_DATES_SCHEMA = ['CREATE INDEX IF NOT EXISTS payments_dates ON payments (listing_id, status, end_date)'];
 
 export { TABLES };

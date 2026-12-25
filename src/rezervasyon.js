@@ -7,6 +7,7 @@ import { readJson, today, validDate } from './util.js';
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
+import { busyRanges, FULL, seedTaken, takenBy } from './takvim.js';
 
 const MAX_RECORDS = 50_000;
 const MAX_ACTIVE_PER_EMAIL = 3;
@@ -15,7 +16,6 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPHABET[b & 31]).join('');
-const overlaps = (a, b) => a.start < b.end && a.end > b.start;
 
 // Panel: son 200 rezervasyon ve aramaya uyanlar (tam kod ya da e-posta).
 export async function listReservations(env, q = '') {
@@ -24,16 +24,6 @@ export async function listReservations(env, q = '') {
 const findByCode = async (env, code) => getById(env, 'reservations', await hash(code));
 
 const rentable = async (env, id) => (Object.hasOwn(CATALOG, id) && CATALOG[id].rent ? CATALOG[id] : await findApprovedRental(env, id));
-
-function seedBookings(listingId) {
-  return (CATALOG[listingId]?.booked || []).map((b) => ({ ...b }));
-}
-
-async function busyRanges(env, listingId) {
-  const db = await database(env);
-  const { results } = await db.prepare("SELECT start_date AS start, end_date AS end FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date >= ?").bind(listingId, today()).all();
-  return [...seedBookings(listingId), ...results.map(({ start, end }) => ({ start, end }))].sort((a, b) => a.start.localeCompare(b.start));
-}
 
 export async function cancelReservation(env, code) {
   return change(env, 'reservations', await hash(code), 'Rezervasyon bulunamadı.', (found) => ({
@@ -75,16 +65,16 @@ async function create(request, env) {
     total: item.price * days, name: person.name, email: person.email, phone: person.phone,
     status: 'confirmed', createdAt: new Date().toISOString(), ...(fitRef ? { fitRef } : {})
   };
-  const taken = "EXISTS (SELECT 1 FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date > ? AND start_date < ?)";
   const active = "(SELECT COUNT(*) FROM reservations WHERE email_hash = ? AND status = 'confirmed' AND end_date >= ?)";
   const row = await rowOf.reservations(env, reservation);
-  const params = [input.listingId, start, end, row.email_hash, today()];
-  const free = !seedBookings(input.listingId).some((b) => overlaps({ start, end }, b));
-  if (free && await insertIf(env, 'reservations', row, `NOT ${taken} AND ${active} < ${MAX_ACTIVE_PER_EMAIL} AND ${underCap('reservations', MAX_RECORDS)}`, params)) {
+  const taken = takenBy(env, 'reservation', { listingId: input.listingId, start, end, emailHash: row.email_hash });
+  const params = [...taken.params, row.email_hash, today()];
+  const free = !seedTaken(input.listingId, { start, end });
+  if (free && await insertIf(env, 'reservations', row, `NOT ${taken.sql} AND ${active} < ${MAX_ACTIVE_PER_EMAIL} AND ${underCap('reservations', MAX_RECORDS)}`, params)) {
     return json(reservation, 201);
   }
-  const why = await (await database(env)).prepare(`SELECT ${taken} AS taken, ${active} AS active`).bind(...params).first();
-  if (!free || why.taken) return json({ error: 'Seçilen tarih aralığı dolu.' }, 409);
+  const why = await (await database(env)).prepare(`SELECT ${taken.sql} AS taken, ${active} AS active`).bind(...params).first();
+  if (!free || why.taken) return json({ error: FULL }, 409);
   if (why.active >= MAX_ACTIVE_PER_EMAIL) return json({ error: `Bir e-posta ile en fazla ${MAX_ACTIVE_PER_EMAIL} aktif rezervasyon yapılabilir.` }, 429);
   return json({ error: 'Rezervasyon şu an alınamıyor.' }, 503);
 }
