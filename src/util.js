@@ -4,6 +4,9 @@ export function validDate(text) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
 }
 
+// Bugünün tarihi, Türkiye saatiyle (YYYY-AA-GG).
+export const today = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+
 // Gövde boyutu sınırlı JSON okuma (kötü niyetli büyük istekleri keser).
 export async function readJson(request, maxBytes = 8192) {
   const declared = Number(request.headers.get('Content-Length') || 0);

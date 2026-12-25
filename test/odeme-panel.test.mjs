@@ -57,6 +57,17 @@ assert.equal((await reservations())[0].payment.status, 'paid'); // iptal edilen 
 
 // Hatalı tarih
 assert.equal((await pay({ start: '2099-01-10' })).status, 400);
+{
+  // Türkiye'de 25 Aralık 00:30 iken UTC'de hâlâ 24 Aralık'tır; "bugün" Türkiye saatine göre 25 Aralık olmalı.
+  const realNow = Date.now;
+  Date.now = () => Date.parse('2026-12-24T21:30:00Z');
+  try {
+    const past = await pay({ start: '2026-12-24', end: '2026-12-27' });
+    assert.equal(past.status, 400);
+    assert.match((await past.json()).error, /geçmişte/);
+    assert.notEqual((await pay({ start: '2026-12-25', end: '2026-12-27' })).status, 400);
+  } finally { Date.now = realNow; }
+}
 assert.equal((await pay({ start: '2099-01-13', end: '2099-01-10' })).status, 400);
 
 // 30 günü geçen ödenmemiş denemeler silinir, ödenenler (ve PayTR'ye hiç sorulmamış olanlar) kalır
