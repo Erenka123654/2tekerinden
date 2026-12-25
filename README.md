@@ -9,7 +9,7 @@ Bisiklet pazaryeri, kiralama, servis ve sürüş grupları için **demo/prototip
 ```
 index.html, assets/     site
 src/index.js            tek Worker: yönlendirme
-src/odeme.js            PayTR ödemesi (/api/*)
+src/odeme.js            PayTR ödemesi (/api/*) ve moderatör > Ödemeler listesi
 src/moderator.js        moderatör konsolu (/moderator)
 src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
@@ -57,10 +57,10 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 ## Veritabanı
 
-İlanlar, satıcılar, rezervasyonlar, Bike Fit kayıtları ve istek sayaçları Cloudflare D1'de (`2tekerinden`), her kayıt ayrı satırda durur. Moderasyon durumu (`state`), siparişler (`order:`) ve satıcı oturumları (`sess:`) KV'dedir.
+İlanlar, satıcılar, rezervasyonlar, Bike Fit kayıtları, ödemeler ve istek sayaçları Cloudflare D1'de (`2tekerinden`), her kayıt ayrı satırda durur. Moderasyon durumu (`state`) ve satıcı oturumları (`sess:`) KV'dedir.
 
 - Elle kurulum gerekmez: Worker ilk istekte tabloları kurar ve eski KV listelerini tek işlemde aktarır. Aktarılan sayılar `SELECT value FROM meta WHERE key = 'kv_import'` ile görülür. Eski KV listeleri 30 gün yedek kalır, sonra kendiliğinden silinir; bu sürede silinen bir kayıt yedekte durmaya devam eder.
-- **Üst sınırlar:** 25.000 ilan, 100.000 Bike Fit, 50.000 rezervasyon, 10.000 satıcı. Hepsi en büyük boyutta dolsa da D1 ücretsiz planının 500 MB sınırına sığar. Ücretli planda (10 GB) `MAX_RECORDS` değerleri büyütülebilir.
+- **Üst sınırlar:** 25.000 ilan, 100.000 Bike Fit, 50.000 rezervasyon, 10.000 satıcı, 20.000 ödeme. Hepsi en büyük boyutta dolsa da D1 ücretsiz planının 500 MB sınırına sığar. Ücretli planda (10 GB) `MAX_RECORDS` değerleri büyütülebilir.
 - Ayrıca en fazla 200 ilan ve satıcı başına 3 ilan aynı anda onay bekleyebilir. Bir yıl güncellenmeyen Bike Fit kaydı silinir.
 - Vitrin ilanları 100'erlik parçalarla yükler (`/api/ilan/onayli?tur=&sehir=&ara=&once=`). Panel son 200 kaydı gösterir, eskiler arama kutusuyla bulunur.
 - Kişisel veriler `data` sütunundadır. Yayındaki ilanın zaten herkese açık alanları arama ve hız için ayrıca düz tutulur.
@@ -75,10 +75,10 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 ## Canlıya almadan önce eksikler
 
-- Siparişin sonucu PayTR bildirimiyle KV'ye (`order:<no>`) yazılır; alıcı bilgisi saklanmaz. Moderatör panelinde sipariş listesi yoktur, ayrıntılar PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
+- Siparişin sonucu PayTR bildirimiyle D1'e (`payments`) yazılır ve moderatör > Ödemeler'de görünür (ad, e-posta, telefon, tutar, sonuç; adres saklanmaz). İadeler panele yansımaz, PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
 - Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
-- Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
+- Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Panel ikisini ilan, tarih ve e-posta aynıysa eşleştirir; müşteri başka e-postayla öderse rezervasyonda "Ödeme yok" yazar, ödeme Ödemeler listesinde durur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.
 - Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
 - İstek sınırı D1 ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına). Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.

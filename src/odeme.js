@@ -1,6 +1,8 @@
 // PayTR iFrame API ödemesi.
-import { readJson } from './util.js';
-import { getJson, putJson } from './vault.js';
+import { readJson, validDate } from './util.js';
+import { getJson } from './vault.js';
+import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
+import { rowOf } from './satirlar.js';
 // API anahtarları yalnızca Worker "secret" olarak tutulur.
 
 // Fiyatlar sunucudadır; tarayıcıdan gelen tutara güvenilmez.
@@ -13,9 +15,9 @@ export const CATALOG = {
 
 const TOKEN_URL = 'https://www.paytr.com/odeme/api/get-token';
 const FRAME_URL = 'https://www.paytr.com/odeme/guvenli/';
-const PENDING_TTL = 7 * 86400; // tamamlanmayan sipariş kaydı 7 gün sonra silinir
+const UNPAID_KEEP_MS = 30 * 24 * 3600_000; // ödenmeyen sipariş (alıcı bilgisiyle birlikte) 30 gün sonra silinir
+const MAX_RECORDS = 20_000;
 
-const orderKey = (oid) => `order:${oid}`;
 const configured = (env) => Boolean(env.PAYTR_MERCHANT_ID && env.PAYTR_MERCHANT_KEY && env.PAYTR_MERCHANT_SALT);
 // Gerçek tahsilat yalnızca PAYTR_TEST_MODE açıkça "0" yapılırsa başlar.
 const testMode = (env) => (env.PAYTR_TEST_MODE === '0' ? '0' : '1');
@@ -67,7 +69,10 @@ async function checkout(request, env) {
   if (moderation.listings[input.listingId]?.status === 'suspended' || moderation.stolenSerials.includes(item.serial)) {
     return json({ error: 'Bu ilan askıya alınmış.' }, 409);
   }
-  const days = item.rent ? Number(input.days) : 1;
+  // Tarih verilirse gün sayısı ondan hesaplanır; panel ödemeyi rezervasyonla bu tarihlerle eşleştirir.
+  const dated = item.rent && (input.start || input.end);
+  if (dated && !(validDate(input.start) && validDate(input.end))) return json({ error: 'Tarih geçersiz.' }, 400);
+  const days = dated ? Math.round((Date.parse(input.end) - Date.parse(input.start)) / 86400000) : item.rent ? Number(input.days) : 1;
   if (!Number.isInteger(days) || days < 1 || days > 365) return json({ error: 'Gün sayısı 1–365 olmalı.' }, 400);
   const { buyer, invalid } = readBuyer(input.buyer);
   if (invalid) return json({ error: `Alan hatalı: ${invalid}` }, 400);
@@ -90,9 +95,14 @@ async function checkout(request, env) {
   const paytrToken = await hmacBase64(env.PAYTR_MERCHANT_KEY, Object.values(fields).join('') + env.PAYTR_MERCHANT_SALT);
   const back = `${new URL(request.url).origin}/?siparis=${oid}&odeme=`;
 
-  // Sipariş, bildirim gelmeden önce kaydedilmiş olmalı. Alıcı bilgisi saklanmaz.
-  const order = { listingId: input.listingId, days, amount, status: 'pending', test: fields.test_mode === '1', createdAt: new Date().toISOString() };
-  await putJson(env, orderKey(oid), order, { expirationTtl: PENDING_TTL });
+  // Sipariş, bildirim gelmeden önce kaydedilmiş olmalı. Moderatör kimin ödediğini görsün diye ad, e-posta ve telefon
+  // da saklanır; adres ve IP saklanmaz.
+  const order = {
+    id: oid, listingId: input.listingId, title: item.name, days, amount, status: 'pending', test: fields.test_mode === '1', createdAt: new Date().toISOString(),
+    name: `${buyer.name} ${buyer.surname}`, email: buyer.email.toLowerCase(), phone: buyer.gsmNumber, ...(dated ? { start: input.start, end: input.end } : {})
+  };
+  await remove(env, 'payments', "status IN ('pending', 'failed') AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
+  if (!(await insertIf(env, 'payments', await rowOf.payments(env, order), underCap('payments', MAX_RECORDS)))) return json({ error: 'Ödeme şu an alınamıyor.' }, 503);
 
   const response = await fetch(TOKEN_URL, {
     method: 'POST',
@@ -112,6 +122,7 @@ async function checkout(request, env) {
   const result = await response.json();
   if (result.status !== 'success' || typeof result.token !== 'string') {
     console.error('PayTR isteği reddetti:', result.reason);
+    await change(env, 'payments', oid, 'yok', (saved) => ({ record: { ...saved, status: 'failed' } }));
     return json({ error: order.test && result.reason ? `PayTR: ${result.reason}` : 'Ödeme başlatılamadı.' }, 502);
   }
   return json({ frameUrl: FRAME_URL + encodeURIComponent(result.token) }, 200);
@@ -134,27 +145,46 @@ async function callback(request, env) {
   const expected = await hmacBase64(env.PAYTR_MERCHANT_KEY, oid + env.PAYTR_MERCHANT_SALT + status + total);
   if (!sameText(expected, field('hash'))) return refuse('bad hash', 400);
 
-  const order = await getJson(env, orderKey(oid));
-  if (!order) return refuse('unknown order', 404);
-  if (order.status === 'paid') return new Response('OK'); // aynı bildirim birden çok kez gelebilir
-
-  if (status === 'success') {
+  const problem = await change(env, 'payments', oid, 'unknown order', (order) => {
+    if (order.status === 'paid') return { error: 'already paid' }; // aynı bildirim birden çok kez gelebilir
+    const updatedAt = new Date().toISOString();
+    if (status !== 'success') return { record: { ...order, status: 'failed', updatedAt } };
     // Taksitte tahsil edilen tutar sipariş tutarından fazla olabilir, az olamaz.
-    order.status = Number(total) >= order.amount ? 'paid' : 'mismatch';
-    if (order.status === 'mismatch') console.error('PayTR tutarı eksik:', oid);
-    order.total = Number(total);
-  } else {
-    order.status = 'failed';
-  }
-  order.updatedAt = new Date().toISOString();
-  await putJson(env, orderKey(oid), order);
-  return new Response('OK');
+    const result = Number(total) >= order.amount ? 'paid' : 'mismatch';
+    if (result === 'mismatch') console.error('PayTR tutarı eksik:', oid);
+    return { record: { ...order, status: result, total: Number(total), updatedAt } };
+  });
+  return problem === 'unknown order' ? refuse(problem, 404) : new Response('OK');
 }
 
 // Dönüş sayfası sonucu buradan okur; adresteki ?odeme= bilgisi kanıt değildir.
 async function orderStatus(env, oid) {
-  const order = /^[a-f0-9]{32}$/.test(oid) ? await getJson(env, orderKey(oid)) : null;
+  const order = /^[a-f0-9]{32}$/.test(oid) ? await getById(env, 'payments', oid) : null;
   return order ? json({ status: order.status, test: order.test }, 200) : json({ error: 'Sipariş bulunamadı.' }, 404);
+}
+
+// Panel: son 200 ödeme ve aramaya uyanlar (tam sipariş no ya da e-posta). Tutarlar ₺'ye çevrilir.
+export async function listPayments(env, q = '') {
+  const rows = await panelRows(env, 'payments', q ? { match: '(id = ? OR email_hash = ?)', params: [q.toLowerCase(), await hash(q.toLowerCase())] } : {});
+  return rows.map(({ amount, total, listingId, title, ...p }) => ({
+    ...p, title: title || CATALOG[listingId]?.name || 'Bilinmeyen ilan', amount: amount / 100, ...(total === undefined ? {} : { total: total / 100 })
+  }));
+}
+
+// Rezervasyonlara `payment` ekler: aynı ilan, tarih ve e-postayla yapılan ödeme. Birden çoksa gerçek işlem teste,
+// ödenmiş olan ödenmemişe, yeni olan eskiye yeğlenir.
+const RANK = ['paid', 'mismatch', 'pending', 'failed'];
+export async function withPayments(env, reservations) {
+  const db = await database(env);
+  const ids = await Promise.all(reservations.map((r) => hash(r.code)));
+  const { results } = await db.prepare(`SELECT r.id AS reservation, p.id, p.status, p.test FROM reservations r
+    JOIN payments p ON p.email_hash = r.email_hash AND p.listing_id = r.listing_id AND p.start_date = r.start_date AND p.end_date = r.end_date
+    WHERE r.id IN (SELECT value FROM json_each(?)) ORDER BY p.seq DESC`).bind(JSON.stringify(ids)).all();
+  results.sort((a, b) => a.test - b.test || RANK.indexOf(a.status) - RANK.indexOf(b.status));
+  return reservations.map((r, i) => {
+    const found = results.find((p) => p.reservation === ids[i]);
+    return { ...r, payment: found ? { id: found.id, status: found.status, test: Boolean(found.test) } : null };
+  });
 }
 
 // /api/* istekleri. Site ve API aynı adreste olduğu için CORS gerekmez.

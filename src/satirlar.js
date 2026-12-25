@@ -26,6 +26,10 @@ export const rowOf = {
     const id = await hash(record.code);
     return { id, status, listing_id: record.listingId, start_date: record.start, end_date: record.end, email_hash: await hash(record.email), ...(await sealRow(env, 'reservations', id, record)) };
   },
+  // KV'den gelen eski siparişlerde e-posta ve tarih yoktur; bunlar rezervasyonla eşleşmez.
+  async payments(env, { status, ...record }) {
+    return { id: record.id, status, test: record.test ? 1 : 0, listing_id: record.listingId, start_date: record.start || null, end_date: record.end || null, email_hash: record.email ? await hash(record.email) : null, created_at: record.createdAt, ...(await sealRow(env, 'payments', record.id, record)) };
+  },
   // Gizli anahtar (id) kayıtta tutulmaz, yalnızca özeti satırı bulmaya yarar.
   async fits(env, { id: secret, ...record }) {
     const id = await hash(secret);

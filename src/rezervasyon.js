@@ -2,7 +2,7 @@
 import { CATALOG } from './odeme.js';
 import { findApprovedRental } from './ilan.js';
 import { fitRefFor } from './bikefit.js';
-import { readJson } from './util.js';
+import { readJson, validDate } from './util.js';
 
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, underCap } from './db.js';
@@ -14,12 +14,6 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const today = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // Türkiye saati
-
-function validDate(text) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(text))) return false;
-  const d = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
-}
 
 const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPHABET[b & 31]).join('');
 const overlaps = (a, b) => a.start < b.end && a.end > b.start;

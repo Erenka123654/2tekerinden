@@ -12,7 +12,7 @@ const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };
 globalThis.fetch = async () => Response.json({ keys: [jwk] });
 
 const store = new Map();
-const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v) };
+const MODERATION = { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => store.set(k, v), list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) };
 const ASSETS = { fetch: async () => new Response('site', { status: 200 }) };
 const DB = fakeD1();
 const env = { DB, TEAM_DOMAIN: 'https://team.cloudflareaccess.com', POLICY_AUD: 'aud1', MODERATION, ASSETS, PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'k', PAYTR_MERCHANT_SALT: 's' };
