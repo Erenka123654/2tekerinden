@@ -2,7 +2,7 @@
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
 import { listReservations, cancelReservation } from './rezervasyon.js';
-import { listPayments, withPayments } from './odeme.js';
+import { listPayments, syncPayments, withPayments } from './odeme.js';
 import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
 import { encryptRows, totals } from './db.js';
@@ -125,6 +125,12 @@ export async function handleModerator(request, env, nonce = '') {
     let action;
     try { action = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
     const state = await load(env);
+    // Açık panelin kendiliğinden yenilenmesi: yalnızca ödemeler ve rezervasyonlar döner.
+    if (action?.type === 'syncPayments') {
+      const q = String(action.q ?? '').trim().slice(0, 200);
+      const syncError = await syncPayments(env);
+      return json({ syncError, payments: await listPayments(env, q), reservations: await withPayments(env, await listReservations(env, q)) });
+    }
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));

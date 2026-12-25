@@ -168,7 +168,7 @@ const VIEWS = {
   overview: ['Genel Bakış', 'Bekleyen işler ve platformun anlık durumu.'],
   subs: ['İlan Başvuruları', 'Kullanıcıların gönderdiği ilanları inceleyip onaylayın veya reddedin.'],
   res: ['Rezervasyonlar', 'Kiralama rezervasyonları ve müşterilerin kaydettiği Bike Fit ölçüleri.'],
-  pay: ['Ödemeler', 'Kim ödedi, kim ödemedi. Ödenmeyen denemeler 30 gün sonra silinir; iadeler PayTR panelinde görünür.'],
+  pay: ['Ödemeler', 'Ödemeler ve iadeler kendiliğinden güncellenir. Ödenmeyen denemeler 30 gün sonra silinir.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
   sellers: ['Satıcılar', 'Satıcı başvurularını inceleyin; onaylanan satıcıların ilanları Onaylı Satıcı rozeti alır.']
@@ -236,9 +236,36 @@ async function call(body, okText) {
 
 async function load() {
   $('refresh').disabled = true;
-  await call();
+  const ok = await call();
   $('refresh').disabled = false;
+  if (ok) sync();
 }
+
+// Sayfa açık ve görünürken ödemeler 30 saniyede bir yenilenir. Yazı yazılan kutu ve açık pencere bozulmaz.
+const SYNC_MS = 30000;
+let syncError = null;
+let syncing = false;
+async function sync() {
+  if (syncing || !data || document.hidden) return;
+  syncing = true;
+  const base = data;
+  const q = filters.q;
+  try {
+    const res = await fetch('/moderator/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'syncPayments', q }) });
+    const out = res.ok ? await res.json() : null;
+    if (!out || data !== base || filters.q !== q) return; // bu sırada başka işlem yapıldı, sonraki turda yenilenir
+    $('stamp').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    const before = JSON.stringify([syncError, data.payments, data.reservations]);
+    if (JSON.stringify([out.syncError, out.payments, out.reservations]) === before) return;
+    const known = data.payments.filter((p) => p.status === 'paid').map((p) => p.id);
+    out.payments.filter((p) => p.status === 'paid' && !known.includes(p.id) && !q).forEach((p) => toast('Ödeme geldi: ' + (p.name || p.title) + ', ' + money(p.amount) + (p.test ? ' (test)' : '')));
+    syncError = out.syncError;
+    data = Object.assign({}, data, { payments: out.payments, reservations: out.reservations });
+    if (document.activeElement && document.activeElement.type === 'search') { drawNav(); drawBody(); } else draw();
+  } catch { /* bağlantı yoksa sonraki turda yeniden denenir */ } finally { syncing = false; }
+}
+setInterval(sync, SYNC_MS);
+document.addEventListener('visibilitychange', sync);
 
 const empty = (title, text) => el('div', { class: 'empty' }, el('b', { text: title }), text);
 const matches = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
@@ -300,13 +327,14 @@ function fitRow(f) {
     el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Bike Fit kaydını sil', f.name + ' adlı kişinin ölçüleri kalıcı olarak silinecek ve geri alınamaz.', 'Sil', () => call({ type: 'removeFit', ref: f.ref }, 'Bike Fit kaydı silindi.'), true) })));
 }
 
-const payBadge = (p) => { const [label, cls] = PAY_STATUS[p.status] || [p.status, 'b-mute']; return badge(label + (p.test ? ' (test)' : ''), cls); };
+const payGroup = (p) => p.refund === 'full' ? 'refund' : p.status === 'paid' ? 'paid' : 'unpaid';
+const payBadge = (p) => { const [label, cls] = p.refund === 'full' ? ['İade edildi', 'b-info'] : p.refund === 'partial' ? ['Kısmen iade edildi', 'b-info'] : PAY_STATUS[p.status] || [p.status, 'b-mute']; return badge(label + (p.test ? ' (test)' : ''), cls); };
 function payRow(p) {
   const codes = data.reservations.filter((r) => r.payment && r.payment.id === p.id).map((r) => r.code);
   return el('div', { class: 'row' }, el('div', {},
     el('div', { class: 't' }, p.name || 'Müşteri bilgisi kayıtlı değil', payBadge(p)),
     el('div', { class: 'm' }, el('span', { text: p.title }), p.start ? el('span', { text: day(p.start) + ' → ' + day(p.end) }) : null, el('span', { text: money(p.amount) }),
-      p.total !== undefined && p.total !== p.amount ? el('span', { text: 'Tahsil edilen: ' + money(p.total) }) : null, el('span', { text: when(p.updatedAt || p.createdAt) })),
+      p.total !== undefined && p.total !== p.amount ? el('span', { text: 'Tahsil edilen: ' + money(p.total) }) : null, p.refunded ? el('span', { text: 'İade: ' + money(p.refunded) }) : null, el('span', { text: when(p.createdAt) })),
     p.email ? el('div', { class: 'm' }, safeMail(p.email), safeTel(p.phone)) : null,
     el('div', { class: 'm' }, codes.length ? el('span', { text: 'Rezervasyon: ' + codes.join(', ') }) : null, el('span', { text: 'Sipariş no: ' + p.id }))));
 }
@@ -362,12 +390,13 @@ function fillRes(body) {
 
 function drawPay(root) {
   const all = data.payments;
-  const paid = all.filter((p) => p.status === 'paid').length;
-  root.append(el('div', { class: 'toolbar' }, chipsRow('pay', [['all', 'Tümü (' + all.length + ')'], ['paid', 'Ödeyen (' + paid + ')'], ['unpaid', 'Ödemeyen (' + (all.length - paid) + ')']]), searchBox('Ad, e-posta, ilan veya sipariş no ara')));
+  const n = (group) => all.filter((p) => payGroup(p) === group).length;
+  if (syncError) root.append(el('div', { class: 'banner' }, el('span', { text: 'PayTR sorgulanamadı, aşağıdaki sonuçlar eski olabilir: ' + syncError })));
+  root.append(el('div', { class: 'toolbar' }, chipsRow('pay', [['all', 'Tümü (' + all.length + ')'], ['paid', 'Ödeyen (' + n('paid') + ')'], ['unpaid', 'Ödemeyen (' + n('unpaid') + ')'], ['refund', 'İade edilen (' + n('refund') + ')']]), searchBox('Ad, e-posta, ilan veya sipariş no ara')));
   const body = el('section', { class: 'card', id: 'body' }); root.append(body); fillPay(body);
 }
 function fillPay(body) {
-  const rows = data.payments.filter((p) => (filters.pay === 'all' || (filters.pay === 'paid') === (p.status === 'paid')) && matches(filters.q, p.name, p.email, p.phone, p.title, p.id));
+  const rows = data.payments.filter((p) => (filters.pay === 'all' || payGroup(p) === filters.pay) && matches(filters.q, p.name, p.email, p.phone, p.title, p.id));
   body.replaceChildren(...(rows.length ? rows.map(payRow) : [empty('Ödeme bulunamadı', 'Müşteri ödeme ekranını açtığında burada görünür.')]));
 }
 

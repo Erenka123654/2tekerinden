@@ -50,5 +50,7 @@ export const PAYMENT_SCHEMA = [
   'CREATE INDEX IF NOT EXISTS payments_status ON payments (status, created_at)',
   ...counted('payments')
 ];
+// PayTR'den sorgulama için sonradan eklenen sütunlar. checked_at: son sorgu; refund: 'partial' ya da 'full'.
+export const PAYMENT_CHECK_SCHEMA = ['ALTER TABLE payments ADD COLUMN checked_at TEXT', 'ALTER TABLE payments ADD COLUMN refund TEXT'];
 
 export { TABLES };
