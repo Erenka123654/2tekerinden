@@ -75,7 +75,7 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 ## Canlıya almadan önce eksikler
 
-- Siparişin sonucu PayTR bildirimiyle D1'e (`payments`) yazılır ve moderatör > Ödemeler'de görünür (ad, e-posta, telefon, tutar, sonuç; adres saklanmaz). İadeler panele yansımaz, PayTR panelindedir. Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
+- Siparişin sonucu PayTR bildirimiyle D1'e (`payments`) yazılır ve moderatör > Ödemeler'de görünür (ad, e-posta, telefon, tutar, sonuç; adres saklanmaz). Panel açıkken liste 30 saniyede bir yenilenir; bildirimi ulaşmayan ödemelerin sonucu ve PayTR'den yapılan iadeler PayTR Durum Sorgu servisinden okunur (ödenmiş sipariş 15 dakikada bir, bir yıl boyunca). Dönüş adresindeki `?odeme=` bilgisi kanıt sayılmaz.
 - Ödeme tek PayTR mağazasına gider. Başka satıcıların ürünleri için PayTR **Platform Transfer** (pazaryeri) yapısı gerekir.
 - Arayüzdeki ödeme bloke etme, satıcıya aktarım, iade ve hakem heyeti akışları gerçek değildir.
 - Rezervasyon ödemeye bağlı değildir; tarih ödeme beklemeden tutulur. Panel ikisini ilan, tarih ve e-posta aynıysa eşleştirir; müşteri başka e-postayla öderse rezervasyonda "Ödeme yok" yazar, ödeme Ödemeler listesinde durur. Moderatör panelinden iptal edilebilir. Bir e-posta en fazla 3 aktif rezervasyon yapabilir.

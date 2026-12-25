@@ -48,10 +48,10 @@ const first = oid;
 const [latest] = await listPayments(env);
 assert.deepEqual([latest.name, latest.email, latest.days, latest.amount, latest.status, latest.test], ['Ayşe Kaya', 'ayse@example.com', 3, 4950, 'pending', true]); // gün, gönderilen `days` yerine tarihten hesaplanır
 assert.ok(!JSON.stringify(latest).includes('Sokak'));
-assert.deepEqual((await reservations())[0].payment, { id: first, status: 'pending', test: true });
+assert.deepEqual((await reservations())[0].payment, { id: first, status: 'pending', test: true, refund: null });
 await notify(first, 'success', '495000');
 await pay(dates); await notify(oid, 'failed', '0'); // sonraki başarısız deneme ödenmiş görünmeyi bozmaz
-assert.deepEqual((await reservations())[0].payment, { id: first, status: 'paid', test: true });
+assert.deepEqual((await reservations())[0].payment, { id: first, status: 'paid', test: true, refund: null });
 await cancelReservation(env, (await reservations())[0].code);
 assert.equal((await reservations())[0].payment.status, 'paid'); // iptal edilen ödenmiş rezervasyon iade için görünür
 
@@ -59,8 +59,65 @@ assert.equal((await reservations())[0].payment.status, 'paid'); // iptal edilen 
 assert.equal((await pay({ start: '2099-01-10' })).status, 400);
 assert.equal((await pay({ start: '2099-01-13', end: '2099-01-10' })).status, 400);
 
-// 30 günü geçen ödenmemiş denemeler silinir, ödenenler kalır
-DB.sqlite.exec("UPDATE payments SET created_at = '2020-01-01'");
+// 30 günü geçen ödenmemiş denemeler silinir, ödenenler (ve PayTR'ye hiç sorulmamış olanlar) kalır
+DB.sqlite.exec("UPDATE payments SET created_at = '2020-01-01', checked_at = '2020-01-01'");
 await pay(dates);
 assert.deepEqual((await listPayments(env)).map((p) => p.status).sort(), ['paid', 'paid', 'paid', 'pending']);
 console.log('Ödeme paneli testleri geçti');
+
+// ---- PayTR'den sorgulama ----
+{
+  const { syncPayments, kurus } = await import('../src/odeme.js');
+  assert.deepEqual(['10,8', '10.80', '1650', '1.650,00', '1650.5', '1.650', 4950].map(kurus), [1080, 1080, 165000, 165000, 165050, 165000, 495000]);
+  assert.throws(() => kurus(''));
+
+  const answers = new Map(); const asked = [];
+  const token = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) !== 'https://www.paytr.com/odeme/durum-sorgu') return token(url, init);
+    const sent = Object.fromEntries(new URLSearchParams(init.body));
+    assert.equal(sent.paytr_token, createHmac('sha256', 'k').update(`1${sent.merchant_oid}s`).digest('base64'));
+    asked.push(sent.merchant_oid);
+    return Response.json(answers.get(sent.merchant_oid) || { status: 'error', err_no: '004', err_msg: 'merchant_oid ile basarili odeme bulunamadi' });
+  };
+  const fresh = { ...env, DB: fakeD1(), MODERATION: { ...MODERATION, list: async () => ({ keys: [], list_complete: true }) } };
+  const order = async () => { assert.equal((await worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...dates, buyer: { name: 'Ayşe', surname: 'Kaya', email: 'ayse@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } }) }), fresh)).status, 200); return oid; };
+  // İlk iki istek aynı anda gelse de sütunlar bir kez eklenir
+  await Promise.all([listPayments(fresh), listPayments(fresh)]);
+  // Kayıttaki oluşturma zamanı hem sütunda hem veride geri alınır
+  const age = (id, minutes) => { const at = new Date(Date.now() - minutes * 60000).toISOString(); fresh.DB.sqlite.prepare("UPDATE payments SET created_at = ?, data = json_set(data, '$.createdAt', ?), checked_at = NULL WHERE id = ?").run(at, at, id); };
+  const row = async (id) => (await listPayments(fresh)).find((p) => p.id === id);
+
+  const lost = await order(); // bildirimi ulaşmayan başarılı ödeme
+  assert.equal(await syncPayments(fresh), null);
+  assert.deepEqual(asked, []); // müşteri daha kart bilgisini giriyor
+  answers.set(lost, { status: 'success', payment_amount: '4950', payment_total: '4950', returns: [] });
+  age(lost, 5);
+  await Promise.all([syncPayments(fresh), syncPayments(fresh)]);
+  assert.deepEqual(asked, [lost]);
+  assert.deepEqual([(await row(lost)).status, (await row(lost)).total], ['paid', 4950]);
+
+  const left = await order(); // yarıda bırakılan
+  age(left, 10); await syncPayments(fresh);
+  assert.equal((await row(left)).status, 'pending');
+  age(left, 61); await syncPayments(fresh);
+  assert.equal((await row(left)).status, 'failed');
+
+  // İade: önce kısmi, sonra tam. Ödenmiş sipariş 15 dakika geçmeden yeniden sorgulanmaz.
+  asked.length = 0; await syncPayments(fresh); assert.deepEqual(asked, []);
+  answers.set(lost, { status: 'success', payment_total: '4950', returns: [{ return_amount: '950' }] });
+  age(lost, 20); await syncPayments(fresh);
+  assert.deepEqual([(await row(lost)).refund, (await row(lost)).refunded, (await row(lost)).status], ['partial', 950, 'paid']);
+  answers.set(lost, { status: 'success', payment_total: '4950', returns: [{ return_amount: '950' }, { return_amount: '4000.00' }] });
+  age(lost, 20); await syncPayments(fresh);
+  assert.equal((await row(lost)).refund, 'full');
+  assert.equal((await worker.fetch(new Request('https://w.test/api/rezervasyon', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...dates, name: 'Ayşe Kaya', email: 'ayse@example.com', phone: '+905000000000' }) }), fresh)).status, 201);
+  assert.equal((await withPayments(fresh, await listReservations(fresh)))[0].payment.refund, 'full');
+
+  // Sorgu hata verirse ya da ödeme "bulunamazsa" ödenmiş kayıt bozulmaz; hata panele bildirilir
+  answers.set(lost, { status: 'error', err_no: '001', err_msg: 'paytr_token gecersiz' });
+  age(lost, 20); assert.equal(await syncPayments(fresh), '001 paytr_token gecersiz');
+  answers.delete(lost); age(lost, 20); assert.equal(await syncPayments(fresh), null);
+  assert.equal((await row(lost)).status, 'paid');
+}
+console.log('PayTR sorgulama testleri geçti');

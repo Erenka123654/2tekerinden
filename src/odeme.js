@@ -14,6 +14,7 @@ export const CATALOG = {
 };
 
 const TOKEN_URL = 'https://www.paytr.com/odeme/api/get-token';
+const QUERY_URL = 'https://www.paytr.com/odeme/durum-sorgu';
 const FRAME_URL = 'https://www.paytr.com/odeme/guvenli/';
 const UNPAID_KEEP_MS = 30 * 24 * 3600_000; // ödenmeyen sipariş (alıcı bilgisiyle birlikte) 30 gün sonra silinir
 const MAX_RECORDS = 20_000;
@@ -101,7 +102,7 @@ async function checkout(request, env) {
     id: oid, listingId: input.listingId, title: item.name, days, amount, status: 'pending', test: fields.test_mode === '1', createdAt: new Date().toISOString(),
     name: `${buyer.name} ${buyer.surname}`, email: buyer.email.toLowerCase(), phone: buyer.gsmNumber, ...(dated ? { start: input.start, end: input.end } : {})
   };
-  await remove(env, 'payments', "status IN ('pending', 'failed') AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
+  await remove(env, 'payments', "(status = 'failed' OR (status = 'pending' AND checked_at IS NOT NULL)) AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
   if (!(await insertIf(env, 'payments', await rowOf.payments(env, order), underCap('payments', MAX_RECORDS)))) return json({ error: 'Ödeme şu an alınamıyor.' }, 503);
 
   const response = await fetch(TOKEN_URL, {
@@ -163,11 +164,77 @@ async function orderStatus(env, oid) {
   return order ? json({ status: order.status, test: order.test }, 200) : json({ error: 'Sipariş bulunamadı.' }, 404);
 }
 
+// ---- PayTR'den sorgulama (https://dev.paytr.com/durum-sorgu) ----
+// Panel açıkken çalışır: bildirimi ulaşmayan ödemelerin sonucunu ve PayTR'den yapılan iadeleri kayda işler.
+const MINUTE = 60_000;
+const QUERY_BATCH = 5; // bir yenilemede en fazla bu kadar sipariş sorgulanır, en uzun süredir sorgulanmayan önce
+const ABANDONED_MS = 60 * MINUTE; // ödeme ekranı 30 dakikada kapanır; 1 saat sonra ödeme yoksa başarısız sayılır
+
+// PayTR tutarları "10,8" ya da "10.80" biçiminde yazar; kuruşa çevrilir. Üç haneli son grup binliktir.
+export function kurus(text) {
+  const parts = String(text ?? '').trim().split(/[.,]/);
+  const fraction = parts.length > 1 && parts.at(-1).length < 3 ? parts.pop() : '';
+  const value = Number(`${parts.join('')}.${fraction || 0}`);
+  if (!parts.join('') || !Number.isFinite(value)) throw new Error('PayTR tutarı okunamadı.');
+  return Math.round(value * 100);
+}
+
+async function queryOrder(env, oid) {
+  const response = await fetch(QUERY_URL, {
+    method: 'POST',
+    signal: AbortSignal.timeout(8000),
+    body: new URLSearchParams({
+      merchant_id: env.PAYTR_MERCHANT_ID, merchant_oid: oid,
+      paytr_token: await hmacBase64(env.PAYTR_MERCHANT_KEY, env.PAYTR_MERCHANT_ID + oid + env.PAYTR_MERCHANT_SALT)
+    })
+  });
+  const result = await response.json();
+  if (result.status === 'success') {
+    const returns = Array.isArray(result.returns) ? result.returns : [];
+    return { total: kurus(result.payment_total), refunded: returns.reduce((sum, r) => sum + kurus(r.return_amount), 0) };
+  }
+  if (String(result.err_no) === '004') return null; // bu siparişe ait başarılı ödeme yok
+  throw new Error(`${result.err_no || ''} ${result.err_msg || 'yanıt anlaşılamadı'}`.trim());
+}
+
+async function checkOrder(env, oid) {
+  const found = await queryOrder(env, oid);
+  const problem = await change(env, 'payments', oid, 'yok', (order) => {
+    const updatedAt = new Date().toISOString();
+    if (!found) {
+      if (order.status !== 'pending' || Date.now() - Date.parse(order.createdAt) < ABANDONED_MS) return { error: 'değişmedi' };
+      return { record: { ...order, status: 'failed', updatedAt } };
+    }
+    const status = found.total >= order.amount ? 'paid' : 'mismatch';
+    const refund = !found.refunded ? null : found.refunded >= found.total ? 'full' : 'partial';
+    if (order.status === status && (order.refunded || 0) === found.refunded) return { error: 'değişmedi' };
+    return { record: { ...order, status, total: found.total, refunded: found.refunded, refund, updatedAt }, columns: { refund } };
+  });
+  return problem === null;
+}
+
+// Hata olursa kısa açıklamasını döner; kayıtlar olduğu gibi kalır ve sonra yeniden denenir.
+export async function syncPayments(env) {
+  if (!configured(env)) return null;
+  const db = await database(env);
+  const ago = (ms) => new Date(Date.now() - ms).toISOString();
+  // Seçme ve işaretleme tek sorgudur; iki açık panel aynı siparişi birlikte sorgulamaz.
+  const { results } = await db.prepare(`UPDATE payments SET checked_at = ? WHERE seq IN (SELECT seq FROM payments
+    WHERE (status = 'pending' AND created_at < ? AND (checked_at IS NULL OR checked_at < ?))
+      OR (status IN ('paid', 'mismatch') AND created_at > ? AND (checked_at IS NULL OR checked_at < ?))
+    ORDER BY status = 'pending' DESC, checked_at LIMIT ${QUERY_BATCH}) RETURNING id`)
+    .bind(ago(0), ago(2 * MINUTE), ago(2 * MINUTE), ago(365 * 1440 * MINUTE), ago(15 * MINUTE)).all();
+  const failed = (await Promise.allSettled(results.map(({ id }) => checkOrder(env, id)))).find((r) => r.status === 'rejected');
+  if (!failed) return null;
+  console.error('PayTR durum sorgusu başarısız:', failed.reason?.message);
+  return String(failed.reason?.message || 'bilinmeyen hata').slice(0, 200);
+}
+
 // Panel: son 200 ödeme ve aramaya uyanlar (tam sipariş no ya da e-posta). Tutarlar ₺'ye çevrilir.
 export async function listPayments(env, q = '') {
   const rows = await panelRows(env, 'payments', q ? { match: '(id = ? OR email_hash = ?)', params: [q.toLowerCase(), await hash(q.toLowerCase())] } : {});
-  return rows.map(({ amount, total, listingId, title, ...p }) => ({
-    ...p, title: title || CATALOG[listingId]?.name || 'Bilinmeyen ilan', amount: amount / 100, ...(total === undefined ? {} : { total: total / 100 })
+  return rows.map(({ amount, total, refunded, listingId, title, ...p }) => ({
+    ...p, title: title || CATALOG[listingId]?.name || 'Bilinmeyen ilan', amount: amount / 100, ...(total === undefined ? {} : { total: total / 100 }), ...(refunded ? { refunded: refunded / 100 } : {})
   }));
 }
 
@@ -177,13 +244,13 @@ const RANK = ['paid', 'mismatch', 'pending', 'failed'];
 export async function withPayments(env, reservations) {
   const db = await database(env);
   const ids = await Promise.all(reservations.map((r) => hash(r.code)));
-  const { results } = await db.prepare(`SELECT r.id AS reservation, p.id, p.status, p.test FROM reservations r
+  const { results } = await db.prepare(`SELECT r.id AS reservation, p.id, p.status, p.test, p.refund FROM reservations r
     JOIN payments p ON p.email_hash = r.email_hash AND p.listing_id = r.listing_id AND p.start_date = r.start_date AND p.end_date = r.end_date
     WHERE r.id IN (SELECT value FROM json_each(?)) ORDER BY p.seq DESC`).bind(JSON.stringify(ids)).all();
   results.sort((a, b) => a.test - b.test || RANK.indexOf(a.status) - RANK.indexOf(b.status));
   return reservations.map((r, i) => {
     const found = results.find((p) => p.reservation === ids[i]);
-    return { ...r, payment: found ? { id: found.id, status: found.status, test: Boolean(found.test) } : null };
+    return { ...r, payment: found ? { id: found.id, status: found.status, test: Boolean(found.test), refund: found.refund } : null };
   });
 }
 
