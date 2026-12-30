@@ -188,28 +188,7 @@ const state = {
       bookings: []
     }
   ],
-  events: [
-    {
-      id: 'ev-1',
-      club: 'İzmir Sabah Pelotonu',
-      title: 'Urla – Karaburun Sahil Tempo Sürüşü (82 km)',
-      date: 'Pazar 07:30 · Göztepe İskele',
-      pace: '31–33 km/s · Orta-İleri',
-      max: 24,
-      joined: 19,
-      userJoined: false
-    },
-    {
-      id: 'ev-2',
-      club: 'Belgrad Gravel Collective',
-      title: 'Kuzey Ormanları Kahve & Gravel Turu (48 km)',
-      date: 'Cumartesi 08:30 · Bahçeköy Girişi',
-      pace: '22–25 km/s · Sosyal Tempo',
-      max: 20,
-      joined: 14,
-      userJoined: false
-    }
-  ]
+  events: null // sunucudan gelir (moderatör ekler); null: henüz yüklenmedi
 };
 
 // 3. UTILITIES & SINGLE-STEP HISTORY
@@ -218,6 +197,9 @@ function escapeHtml(v) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
+
+// Arama için sadeleştirme: "İzmir" ile "izmir", "Cervélo" ile "cervelo" eşleşir (uyum.js fold ile aynı).
+const foldText = (text) => String(text ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
 
 let toastTimer = null;
 function showToast(msg) {
@@ -233,6 +215,7 @@ function pushHistorySnapshot() {
     view: state.view,
     activeTab: state.activeTab,
     city: state.city,
+    search: state.search,
     page: state.page
   });
   if (state.historyStack.length > 25) state.historyStack.shift();
@@ -251,6 +234,8 @@ function stepBackOne() {
   state.view = prev.view;
   state.activeTab = prev.activeTab;
   state.city = prev.city;
+  state.search = prev.search;
+  document.getElementById('searchInput').value = state.search;
   state.page = prev.page;
   document.getElementById('cityFilter').value = state.city;
   renderAll();
@@ -301,28 +286,35 @@ function applyLanguage() {
   renderSellerState();
 }
 
+let vitrinTimer;
 function renderListings() {
+  const more = Boolean(window.vitrin?.hasMore());
+  if (window.vitrin?.needsFirst()) {
+    clearTimeout(vitrinTimer);
+    vitrinTimer = setTimeout(() => window.vitrin.more().then(renderListings, () => showToast('İlanların devamı yüklenemedi.')), 300);
+  }
   const grid = document.getElementById('listingsGrid');
   const filtered = state.listings.filter((item) => {
     if (item.status !== 'active') return false;
     if (['sale', 'rent', 'service', 'part'].includes(state.activeTab) && item.type !== state.activeTab) return false;
     if (state.city && item.city !== state.city) return false;
-    if (state.search) {
-      const q = state.search.toLowerCase();
-      const hay = `${item.title} ${item.brand} ${item.city} ${item.expertise} ${item.seller}`.toLowerCase();
+    const q = foldText(state.search.trim());
+    if (q) {
+      const hay = foldText(`${item.title} ${item.brand} ${item.city} ${item.expertise} ${item.seller} ${item.serial || ''}`);
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+  state.totalPages = totalPages;
   if (state.page > totalPages) state.page = totalPages;
   const start = (state.page - 1) * state.pageSize;
   const pageItems = filtered.slice(start, start + state.pageSize);
 
-  document.getElementById('pageInfo').textContent = `Sayfa ${state.page} / ${totalPages} (${filtered.length} kayıt)`;
+  document.getElementById('pageInfo').textContent = `Sayfa ${state.page} / ${totalPages} (${filtered.length}${more ? '+' : ''} kayıt)`;
   document.getElementById('btnPrevPage').disabled = state.page <= 1;
-  document.getElementById('btnNextPage').disabled = state.page >= totalPages;
+  document.getElementById('btnNextPage').disabled = state.page >= totalPages && !more;
 
   if (pageItems.length === 0) {
     grid.innerHTML = `<div class="panel-box u-tam-genislik"><p class="card-meta">Aramanıza uygun aktif ilan bulunamadı.</p></div>`;
@@ -371,47 +363,103 @@ function renderListings() {
   });
 }
 
+const eventDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// Sekme her açıldığında liste yenilenir; ulaşılamazsa önceki liste ekranda kalır.
+async function loadEvents() {
+  const grid = document.getElementById('eventsGrid');
+  try {
+    const response = await fetch(`${window.PAYMENT_API || ''}/api/etkinlik`);
+    if (!response.ok) throw new Error('Etkinlikler alınamadı');
+    state.events = (await response.json()).events;
+    renderEvents();
+  } catch {
+    if (!state.events) grid.innerHTML = '<p class="card-meta u-tam-genislik">Etkinlikler yüklenemedi. Lütfen biraz sonra tekrar deneyin.</p>';
+  }
+}
+
+// Katıldığı etkinliklerin iptal kodları yalnızca bu tarayıcıda durur: { etkinlik no: kod }
+const JOIN_KEY = '2t_etkinlik_v1';
+let joinCodes = (() => { try { return JSON.parse(localStorage.getItem(JOIN_KEY)) || {}; } catch { return {}; } })();
+function saveJoinCodes() { try { localStorage.setItem(JOIN_KEY, JSON.stringify(joinCodes)); } catch { /* depolama kapalıysa sayfa açık kaldıkça geçerli */ } }
+
+function openJoin(ev) {
+  document.getElementById('joinEvent').textContent = `${ev.title} · ${eventDay(ev.date)} ${ev.time}`;
+  document.getElementById('joinForm').dataset.event = ev.id;
+  document.getElementById('joinModal').classList.add('open');
+  document.getElementById('joinName').focus();
+}
+async function postEvent(path, body) {
+  try {
+    const response = await fetch(`${window.PAYMENT_API || ''}/api/etkinlik/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) return data;
+    showToast(data.error || 'İşlem tamamlanamadı.');
+  } catch { showToast('Sunucuya ulaşılamadı.'); }
+  return null;
+}
+document.getElementById('joinForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = document.getElementById('btnSubmitJoin');
+  const eventId = e.currentTarget.dataset.event;
+  button.disabled = true;
+  const data = await postEvent('katil', { eventId, name: document.getElementById('joinName').value, phone: document.getElementById('joinPhone').value });
+  button.disabled = false;
+  if (data) {
+    joinCodes[eventId] = data.code;
+    saveJoinCodes();
+    document.getElementById('joinModal').classList.remove('open');
+    showToast('Sürüşe katıldınız!');
+  }
+  loadEvents(); // dolduysa ya da kaldırıldıysa liste güncellensin
+});
+document.getElementById('eventsGrid').addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-join], [data-leave]');
+  if (!button) return;
+  if (button.dataset.join) {
+    const ev = state.events.find((x) => x.id === button.dataset.join);
+    if (ev) openJoin(ev);
+    return;
+  }
+  const id = button.dataset.leave;
+  if (!window.confirm('Katılımınız iptal edilsin mi?')) return;
+  button.disabled = true;
+  if (await postEvent('ayril', { code: joinCodes[id] })) {
+    delete joinCodes[id];
+    saveJoinCodes();
+    showToast('Katılımınız iptal edildi.');
+  }
+  loadEvents();
+});
+
+function joinButton(ev) {
+  if (joinCodes[ev.id]) return `<button type="button" class="btn-pill" data-leave="${escapeHtml(ev.id)}">Katılımdan Ayrıl</button>`;
+  const full = ev.capacity && ev.joined >= ev.capacity;
+  return `<button type="button" class="btn-primary" data-join="${escapeHtml(ev.id)}"${full ? ' disabled' : ''}>${full ? 'Kontenjan Dolu' : 'Sürüşe Katıl'}</button>`;
+}
+
 function renderEvents() {
   const grid = document.getElementById('eventsGrid');
-  grid.innerHTML = state.events.map((ev) => {
-    const full = ev.joined >= ev.max && !ev.userJoined;
-    return `
+  if (!state.events) { grid.innerHTML = '<p class="card-meta u-tam-genislik">Etkinlikler yükleniyor…</p>'; return; }
+  grid.innerHTML = state.events.map((ev) => `
       <article class="card">
         <div class="u-izgara-8">
           <div class="badge-row">
             <span class="tag tag-sky">🚴 ${escapeHtml(ev.club)}</span>
-            <span class="tag tag-sage">Kontenjan: ${ev.joined} / ${ev.max}</span>
+            <span class="tag tag-sage">${ev.capacity ? `Kontenjan: ${Number(ev.joined)} / ${Number(ev.capacity)}` : `Katılan: ${Number(ev.joined)}`}</span>
           </div>
           <h3 class="card-title">${escapeHtml(ev.title)}</h3>
-          <div class="card-meta">📅 ${escapeHtml(ev.date)}</div>
-          <div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>
+          <div class="card-meta">📅 ${escapeHtml(eventDay(ev.date))} · ${escapeHtml(ev.time)}</div>
+          <div class="card-meta">📍 ${escapeHtml(ev.place)}</div>
+          ${ev.pace ? `<div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>` : ''}
+          ${ev.link ? `<div class="card-meta">🔗 <a href="${escapeHtml(ev.link)}" target="_blank" rel="noopener noreferrer">Etkinlik bilgisi</a></div>` : ''}
         </div>
         <div class="card-footer">
-          <span class="card-meta">${ev.userJoined ? '✅ Katılım onaylandı' : 'Açık grup sürüşü'}</span>
-          <button type="button" class="${ev.userJoined ? 'btn-pill' : 'btn-primary'}" ${full ? 'disabled' : ''} data-rsvp="${escapeHtml(ev.id)}">
-            ${ev.userJoined ? 'Katılımdan Ayrıl' : full ? 'Kontenjan Dolu' : 'Sürüşe Katıl'}
-          </button>
+          <span class="card-meta">${joinCodes[ev.id] ? '✅ Katılıyorsunuz' : 'Açık grup sürüşü'}</span>
+          ${joinButton(ev)}
         </div>
       </article>
-    `;
-  }).join('');
-
-  grid.querySelectorAll('[data-rsvp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const ev = state.events.find((e) => e.id === btn.getAttribute('data-rsvp'));
-      if (!ev) return;
-      if (ev.userJoined) {
-        ev.userJoined = false;
-        ev.joined = Math.max(0, ev.joined - 1);
-        showToast('Etkinlik katılımınız iptal edildi.');
-      } else if (ev.joined < ev.max) {
-        ev.userJoined = true;
-        ev.joined += 1;
-        showToast('Sürüş grubuna katıldınız!');
-      }
-      renderEvents();
-    });
-  });
+    `).join('') || '<p class="card-meta u-tam-genislik">Yaklaşan etkinlik yok. Yeni etkinlikler burada duyurulur.</p>';
 }
 
 function renderAll() {
@@ -430,13 +478,12 @@ function renderAll() {
   document.getElementById('sosPanel').classList.toggle('hidden', state.activeTab !== 'sos');
 
   if (isListingsTab) renderListings();
-  if (state.activeTab === 'events') renderEvents();
+  if (state.activeTab === 'events') { renderEvents(); loadEvents(); }
 
   runLayoutOverflowAudit();
 }
 
 // 5. LISTING DETAIL & RENTAL
-const isoDay = (n) => new Date(Date.now() + 3 * 3600_000 + n * 86400_000).toISOString().slice(0, 10); // Türkiye tarihi
 const SELLER_KIND = { bireysel: 'Bireysel satıcı', esnaf: 'Esnaf', tacir: 'Tacir' };
 // Satıcı kimliği (e-ticaret mevzuatı)
 function sellerBlock(item) {
@@ -447,6 +494,34 @@ function sellerBlock(item) {
     <span>${escapeHtml(SELLER_KIND[s.kind] || '')} · ${escapeHtml(item.city)}${s.mersis ? ` · MERSİS: ${escapeHtml(s.mersis)}` : ''}${s.kep ? ` · KEP: ${escapeHtml(s.kep)}` : ''}</span>
     <span>Satıcının telefon ve e-posta bilgisi platformda kayıtlıdır. Sorun mu var? <a href="iletisim.html#basvuru">Bildirin</a>.</span></div>`;
 }
+
+// Bugünden n gün sonrası, Türkiye saatiyle (YYYY-AA-GG).
+const rentDay = (n = 0) => new Date(Date.now() + 3 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+const addDays = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
+
+// Takvimde elle yazılan tarihler min/max sınırını aşabildiği için gönderirken de denetlenir.
+function rentDateError(start, end) {
+  if (!start || !end) return 'Başlangıç ve bitiş tarihini seçin.';
+  if (start < rentDay()) return 'Başlangıç tarihi geçmişte olamaz.';
+  if (start >= end) return 'Bitiş tarihi başlangıçtan sonra olmalıdır.';
+  if (end > addDays(start, 365)) return 'Kiralama süresi en fazla 365 gün olabilir.';
+  return '';
+}
+
+function bindRentDates() {
+  const start = document.getElementById('rentStart');
+  const end = document.getElementById('rentEnd');
+  const sync = () => {
+    start.min = rentDay();
+    if (!start.value || start.value < start.min) return;
+    end.min = addDays(start.value, 1);
+    end.max = addDays(start.value, 365);
+    if (end.value && end.value < end.min) end.value = end.min;
+  };
+  start.addEventListener('change', sync);
+  sync();
+}
+
 function openListingDetail(id) {
   const item = state.listings.find((x) => x.id === id);
   if (!item) return;
@@ -459,15 +534,16 @@ function openListingDetail(id) {
         <strong>Kiralama Takvimi &amp; Çakışma Kilidi (1–365 Gün)</strong>
         <span>Mevcut dolu aralıklar:</span>
         <ul class="u-liste" id="bookedList"></ul>
+        <span id="rentBusy" role="status"></span>
       </div>
       <div class="filter-bar u-cercevesiz">
         <div>
-          <label class="card-meta">Başlangıç Tarihi</label>
-          <input type="date" id="rentStart" min="${isoDay(0)}" value="${isoDay(1)}" />
+          <label class="card-meta" for="rentStart">Başlangıç Tarihi</label>
+          <input type="date" id="rentStart" value="${rentDay(1)}" />
         </div>
         <div>
-          <label class="card-meta">Bitiş Tarihi</label>
-          <input type="date" id="rentEnd" min="${isoDay(1)}" value="${isoDay(4)}" />
+          <label class="card-meta" for="rentEnd">Bitiş Tarihi</label>
+          <input type="date" id="rentEnd" value="${rentDay(4)}" />
         </div>
       </div>
       <div class="filter-bar u-cercevesiz">
@@ -479,7 +555,19 @@ function openListingDetail(id) {
       <label class="onay"><input type="checkbox" id="rentTerms" /> <span><a href="kosullar.html" target="_blank" rel="noopener">Kullanım Koşulları</a>'nı kabul ediyorum, <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum. Başlangıç gününden önce ücretsiz iptal edebilirim.</span></label>
       <div id="rentFeedback" class="result-banner res-neutral">Tarih ve iletişim bilgisi girin. Rezervasyon sunucuda kaydedilir, size bir rezervasyon kodu verilir.</div>
     `;
+    bindRentDates();
+    let booked = [];
+    // Yalnızca uyarır: dolu günler müşterinin kendi rezervasyonu olabilir. Son kararı sunucu verir.
+    const warnBusy = () => {
+      const s = document.getElementById('rentStart').value;
+      const e = document.getElementById('rentEnd').value;
+      const busy = s && e && booked.some((r) => s < r.end && e > r.start);
+      document.getElementById('rentBusy').textContent = busy ? 'Seçtiğiniz günler dolu, başka tarih seçin. Bu günler sizin rezervasyonunuzsa aynı e-postayla ödeyebilirsiniz.' : '';
+    };
+    ['rentStart', 'rentEnd'].forEach((key) => document.getElementById(key).addEventListener('change', warnBusy));
     const renderBooked = (ranges) => {
+      booked = ranges;
+      warnBusy();
       document.getElementById('bookedList').innerHTML = ranges.map((r) => `<li>${escapeHtml(r.start)} → ${escapeHtml(r.end)} (Dolu)</li>`).join('') || '<li>Henüz dolu tarih yok</li>';
     };
     renderBooked(item.bookings || []);
@@ -496,7 +584,8 @@ function openListingDetail(id) {
       const fb = document.getElementById('rentFeedback');
       const btn = document.getElementById('btnConfirmRent');
       const fail = (m) => { fb.className = 'result-banner res-stolen'; fb.textContent = m; btn.disabled = false; };
-      if (!s || !e || s >= e) return fail('Bitiş tarihi başlangıçtan sonra olmalıdır.');
+      const dateError = rentDateError(s, e);
+      if (dateError) return fail(dateError);
       btn.disabled = true;
       fb.className = 'result-banner res-neutral';
       fb.textContent = 'Rezervasyon kaydediliyor…';
@@ -547,21 +636,24 @@ function sanitizeGeminiReply(text) {
 }
 
 function generateAssistantReply(prompt) {
-  const q = prompt.toLowerCase();
-  if (q.includes('kiralık') || q.includes('rent')) {
-    state.activeTab = 'rent';
+  const q = foldText(prompt);
+  const openTab = (tab) => {
+    pushHistorySnapshot();
+    state.activeTab = tab;
+    state.page = 1;
     renderAll();
+  };
+  if (q.includes('kiralik') || q.includes('rent')) {
+    openTab('rent');
     return 'Seni doğrudan Kiralık Bisikletler sekmesine yönlendirdim. Takvimde çakışan tarihler otomatik olarak engellenir.';
   }
-  if (q.includes('kadro') || q.includes('seri') || q.includes('çalıntı')) {
-    state.activeTab = 'frame';
-    renderAll();
+  if (q.includes('kadro') || q.includes('seri') || q.includes('calinti')) {
+    openTab('frame');
     return 'Kadro Seri No Sorgu ekranını açtım. Örnek olarak SN-2026-STOLEN veya SN-2026-TCR01 kodlarını test edebilirsin.';
   }
-  if (q.includes('sürüş') || q.includes('etkinlik') || q.includes('grup')) {
-    state.activeTab = 'events';
-    renderAll();
-    return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
+  if (q.includes('surus') || q.includes('etkinlik') || q.includes('grup')) {
+    openTab('events');
+    return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Yaklaşan sürüşlerin tarihini ve buluşma yerini burada görebilirsin.';
   }
   if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
     return 'Kartla ödenen ürünlerde teslimat ücretsizdir. Teslimattan itibaren 14 gün içinde gerekçe göstermeden cayabilirsin; anlaşmalı kargoyla iade ücretsizdir ve bedel en geç 14 gün içinde iade edilir. Kiralamayı başlangıç gününden önce ücretsiz iptal edebilirsin. Ayrıntılar sayfanın altındaki Cayma, İade ve Teslimat bağlantısında.';
@@ -673,14 +765,24 @@ document.getElementById('btnPrevPage').addEventListener('click', () => {
   }
 });
 
-document.getElementById('btnNextPage').addEventListener('click', () => {
+document.getElementById('btnNextPage').addEventListener('click', async () => {
   pushHistorySnapshot();
+  // Son sayfadaysak ilanların devamını sunucudan iste (renderListings, sayfa yoksa sonuncuya döner).
+  if (state.page >= state.totalPages && window.vitrin?.hasMore()) {
+    try { await window.vitrin.more(); } catch { showToast('İlanların devamı yüklenemedi.'); return; }
+  }
   state.page++;
   renderListings();
 });
 
+document.getElementById('brandHome').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  e.currentTarget.click();
+});
+
 // Frame Checker
-function checkFrameSerial(serialRaw) {
+async function checkFrameSerial(serialRaw) {
   const serial = String(serialRaw || '').trim().toUpperCase();
   const box = document.getElementById('frameCheckResult');
   if (serial.length < 4) {
@@ -693,6 +795,7 @@ function checkFrameSerial(serialRaw) {
     box.textContent = `🚨 UYARI (${serial}): Bu kadro seri numarası bu siteye ÇALINTI olarak bildirilmiştir! İlan açılması ve satışı engellenmiştir.`;
     return;
   }
+  await window.vitrin?.findSerial(serial).catch(() => {});
   const found = state.listings.find((l) => l.serial === serial);
   if (found) {
     box.className = 'result-banner res-clean';
@@ -740,11 +843,11 @@ document.getElementById('btnOpenFounder').addEventListener('click', () => {
 });
 document.getElementById('btnRedeemFounder').addEventListener('click', () => {
   const code = document.getElementById('founderCodeInput').value.trim().toUpperCase();
-  if (code === 'PELOTON2026' || code.length >= 6) {
+  if (code === 'PELOTON2026') {
     state.isFounder = true;
     document.getElementById('founderModal').classList.remove('open');
     renderAll();
-    showToast('🏅 Kurucu Üye rozeti hesabınıza tanımlandı!');
+    showToast('🏅 Kurucu Üye rozeti bu ziyaret için açıldı!');
   } else {
     showToast('Geçersiz davet kodu. Test için: PELOTON2026');
   }
@@ -948,6 +1051,12 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) backdrop.classList.remove('open');
   });
+});
+
+// Escape açık pencereyi kapatır (profil penceresi kendi içinde yönetir).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  document.querySelector('.modal-backdrop.open:not(#profileModal)')?.classList.remove('open');
 });
 
 window.addEventListener('resize', runLayoutOverflowAudit);

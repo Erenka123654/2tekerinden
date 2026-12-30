@@ -1,12 +1,15 @@
 // Moderatör konsolu. Cloudflare Access arkasında çalışır ve her istekte Access JWT'sini doğrular.
 import { LISTINGS, SELLERS } from './data.js';
 import { PAGE } from './page.js';
-import { listReservations, cancelReservation, markRefunded } from './rezervasyon.js';
+import { listReservations, cancelReservation } from './rezervasyon.js';
+import { listPayments, syncPayments, withPayments } from './odeme.js';
 import { listFits, removeFit, fitView } from './bikefit.js';
 import { getJson, putJson, encryptAll } from './vault.js';
+import { encryptRows, totals } from './db.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
-import { listRequests, closeRequest } from './talep.js';
+import { addEvent, listEvents, removeEvent, removeJoin } from './etkinlik.js';
+import { closeRequest, listRequests } from './talep.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -96,14 +99,15 @@ function apply(state, action) {
 
 const headers = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
-async function reservationsWithFits(env) {
-  const reservations = (await listReservations(env)).slice().reverse().slice(0, 200);
-  const linked = new Set(reservations.map((r) => r.fitRef).filter(Boolean));
-  const all = (await listFits(env)).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  // Son 200 kayıt + listedeki rezervasyonlara bağlı olanlar
-  return { reservations, fits: all.filter((f, i) => i < 200 || linked.has(f.ref)).map(fitView) };
+// Liste başına son 200 kayıt gelir; q verilirse veritabanında aranıp uyan eski kayıtlar da eklenir.
+async function fullView(env, state, q = '') {
+  const reservations = await withPayments(env, await listReservations(env, q));
+  const refs = [...new Set(reservations.map((r) => r.fitRef).filter(Boolean)), q].filter(Boolean);
+  return {
+    ...view(state), reservations, payments: await listPayments(env, q), fits: (await listFits(env, refs)).map(fitView),
+    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env), events: await listEvents(env), requests: await listRequests(env, q)
+  };
 }
-const fullView = async (env, state) => ({ ...view(state), requests: (await listRequests(env)).slice().reverse().slice(0, 200), ...(await reservationsWithFits(env)), submissions: (await listSubmissions(env)).slice().reverse().slice(0, 200), sellerApps: (await listSellerApps(env)).slice().reverse().slice(0, 200).map(publicApp) });
 
 // /moderator yolu. Her istek Access doğrulamasından geçer.
 export async function handleModerator(request, env, nonce = '') {
@@ -115,19 +119,34 @@ export async function handleModerator(request, env, nonce = '') {
   }
   if (request.method === 'GET' && path === '/moderator/api/state') {
     await encryptAll(env); // DATA_KEY yeni eklendiyse eski düz kayıtlar şifrelenir
-    return json(await fullView(env, await load(env)));
+    const rekeying = await encryptRows(env);
+    return json({ ...(await fullView(env, await load(env), (url.searchParams.get('q') || '').trim().slice(0, 200))), rekeying });
   }
   if (request.method === 'POST' && path === '/moderator/api/action') {
     if (request.headers.get('Origin') !== url.origin) return json({ error: 'İstek reddedildi.' }, 403);
     let action;
     try { action = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
     const state = await load(env);
+    // Açık panelin kendiliğinden yenilenmesi: yalnızca ödemeler ve rezervasyonlar döner.
+    if (action?.type === 'syncPayments') {
+      const q = String(action.q ?? '').trim().slice(0, 200);
+      const syncError = await syncPayments(env);
+      return json({ syncError, payments: await listPayments(env, q), reservations: await withPayments(env, await listReservations(env, q)) });
+    }
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
-    if (action?.type === 'markRefunded' || action?.type === 'closeRequest') {
-      const failed = await (action.type === 'markRefunded' ? markRefunded : closeRequest)(env, String(action.code ?? ''));
+    if (action?.type === 'addEvent' || action?.type === 'removeEvent') {
+      const failed = action.type === 'addEvent' ? await addEvent(env, action) : await removeEvent(env, action.id);
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'removeJoin') {
+      const failed = await removeJoin(env, action.id);
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'closeRequest') {
+      const failed = await closeRequest(env, String(action.code ?? ''));
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeFit') {

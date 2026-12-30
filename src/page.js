@@ -82,6 +82,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface)
 dialog::backdrop{background:rgba(10,18,15,.5)}
 dialog h3{padding:16px 16px 0;font-size:16px}
 dialog .body{padding:10px 16px;color:var(--muted)}
+dialog .form{padding:0}
+.tags.first{padding-top:16px}
+.temp{margin-top:10px;font-size:20px;font-weight:700;letter-spacing:1px;user-select:all;color:var(--ink)}
 dialog .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 14px 14px}
 #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50}
 .toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:340px}
@@ -127,9 +130,11 @@ const ICONS = {
   overview: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   subs: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   res: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18',
+  pay: 'M2 5h20v14H2zM2 10h20M6 15h4',
   list: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01',
-  stolen: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01',
+  events: 'M5.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 17.5V14l-3-3 4-3 2 3h2',
   req: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  stolen: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01',
   sellers: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
 };
 function icon(name) {
@@ -151,24 +156,27 @@ function el(tag, props, ...children) {
 }
 const TYPE = { sale: 'Satılık', rent: 'Kiralık', service: 'Servis', part: 'Yedek Parça' };
 const SUB_STATUS = { pending: ['Onay bekliyor', 'b-warn'], approved: ['Onaylandı', 'b-ok'], rejected: ['Reddedildi', 'b-bad'] };
+const PAY_STATUS = { paid: ['Ödendi', 'b-ok'], pending: ['Ödeme bekleniyor', 'b-warn'], failed: ['Ödeme başarısız', 'b-bad'], mismatch: ['Eksik tutar', 'b-bad'] };
 const money = (n) => Number(n || 0).toLocaleString('tr-TR') + ' ₺';
 const when = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : ''; };
 const day = (s) => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 const badge = (text, cls) => el('span', { class: 'badge ' + cls, text });
 const safeMail = (v) => /^[^ @]+@[^ @]+$/.test(v || '') ? el('a', { href: 'mailto:' + v, text: v }) : el('span', { text: v || '' });
 const safeTel = (v) => /^[+]?[0-9]{10,14}$/.test(v || '') ? el('a', { href: 'tel:' + v, text: v }) : el('span', { text: v || '' });
 
 let data = null;
 let view = 'overview';
-const filters = { subs: 'pending', res: 'confirmed', sel: 'pending', req: 'open', q: '' };
+const filters = { subs: 'pending', res: 'confirmed', pay: 'all', sel: 'pending', req: 'open', q: '' };
 
 const VIEWS = {
   overview: ['Genel Bakış', 'Bekleyen işler ve platformun anlık durumu.'],
   subs: ['İlan Başvuruları', 'Kullanıcıların gönderdiği ilanları inceleyip onaylayın veya reddedin.'],
   res: ['Rezervasyonlar', 'Kiralama rezervasyonları ve müşterilerin kaydettiği Bike Fit ölçüleri.'],
+  pay: ['Ödemeler', 'Ödemeler ve iadeler kendiliğinden güncellenir. Ödenmeyen denemeler 30 gün sonra silinir.'],
   req: ['Başvurular', 'Cayma, şikâyet, ilan bildirimi ve KVKK başvuruları. KVKK başvurularını 30 gün içinde yanıtlayın; cayma bedelini 14 gün içinde iade edin.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
+  events: ['Etkinlikler', 'Sürüş gruplarını ve etkinlikleri ekleyin veya silin. Günü geçen etkinlik siteden kendiliğinden kalkar.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
   sellers: ['Satıcılar', 'Satıcı başvurularını inceleyin; onaylanan satıcıların ilanları Onaylı Satıcı rozeti alır.']
 };
@@ -191,7 +199,7 @@ function go(next) { view = next; filters.q = ''; location.hash = next; draw(); w
 
 function drawNav() {
   const c = counts();
-  const badgeFor = { subs: c.pending, sellers: c.unapproved, req: (data?.requests || []).filter((r) => !r.closedAt).length, res: data ? data.reservations.filter((r) => r.refundDue).length : 0 };
+  const badgeFor = { subs: c.pending, sellers: c.unapproved, req: data ? data.requests.filter((r) => !r.closedAt).length : 0, res: data ? data.reservations.filter((r) => r.refundDue).length : 0 };
   $('nav').replaceChildren(...Object.keys(VIEWS).map((key) => el('button', { type: 'button', 'aria-current': key === view ? 'page' : null, onclick: () => go(key) },
     icon(key), VIEWS[key][0], el('span', { class: 'count', hidden: !badgeFor[key], text: String(badgeFor[key] || '') }))));
 }
@@ -219,6 +227,7 @@ async function call(body, okText) {
     try { out = await res.json(); } catch { /* boş yanıt */ }
     if (!res.ok) throw new Error(out.error || (res.status === 403 ? 'Oturum süresi doldu, sayfayı yenileyin.' : 'İşlem tamamlanamadı.'));
     data = out;
+    if (out.rekeying) toast('Kayıtların şifrelenmesi sürüyor. Bitene kadar sayfayı birkaç kez yenileyin.');
     $('banner').replaceChildren();
     $('stamp').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     if (body) toast((okText || 'Kaydedildi.') + ' Sitede görünmesi yaklaşık 1 dakika sürebilir.');
@@ -234,20 +243,75 @@ async function call(body, okText) {
 
 async function load() {
   $('refresh').disabled = true;
-  await call();
+  const ok = await call();
   $('refresh').disabled = false;
+  if (ok) sync();
 }
 
+// Sayfa açık ve görünürken ödemeler 30 saniyede bir yenilenir. Yazı yazılan kutu ve açık pencere bozulmaz.
+const SYNC_MS = 30000;
+let syncError = null;
+let syncing = false;
+async function sync() {
+  if (syncing || !data || document.hidden) return;
+  syncing = true;
+  const base = data;
+  const q = filters.q;
+  try {
+    const res = await fetch('/moderator/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'syncPayments', q }) });
+    const out = res.ok ? await res.json() : null;
+    if (!out || data !== base || filters.q !== q) return; // bu sırada başka işlem yapıldı, sonraki turda yenilenir
+    $('stamp').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    const before = JSON.stringify([syncError, data.payments, data.reservations]);
+    if (JSON.stringify([out.syncError, out.payments, out.reservations]) === before) return;
+    const known = data.payments.filter((p) => p.status === 'paid').map((p) => p.id);
+    out.payments.filter((p) => p.status === 'paid' && !known.includes(p.id) && !q).forEach((p) => toast('Ödeme geldi: ' + (p.name || p.title) + ', ' + money(p.amount) + (p.test ? ' (test)' : '')));
+    syncError = out.syncError;
+    data = Object.assign({}, data, { payments: out.payments, reservations: out.reservations });
+    if (document.activeElement && document.activeElement.type === 'search') { drawNav(); drawBody(); } else draw();
+  } catch { /* bağlantı yoksa sonraki turda yeniden denenir */ } finally { syncing = false; }
+}
+setInterval(sync, SYNC_MS);
+document.addEventListener('visibilitychange', sync);
+
 const empty = (title, text) => el('div', { class: 'empty' }, el('b', { text: title }), text);
-const matches = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
+// Türkçe harf ve aksan farkını yok sayar (uyum.js fold ile aynı; bu dosyada ters eğik çizgi kullanılamaz).
+const MARKS = new RegExp('[' + String.fromCharCode(768) + '-' + String.fromCharCode(879) + ']', 'g');
+const fold = (text) => String(text).toLowerCase().normalize('NFD').replace(MARKS, '').replaceAll('ı', 'i');
+const matches = (q, ...parts) => !q.trim() || fold(parts.join(' ')).includes(fold(q.trim()));
 
 function chipsRow(group, options) {
   return el('div', { class: 'chips', role: 'group' }, options.map(([value, label]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': filters[group] === value ? 'true' : 'false', text: label, onclick: () => { filters[group] = value; draw(); } })));
 }
 function searchBox(placeholder) {
   const input = el('input', { class: 'search', type: 'search', placeholder, 'aria-label': placeholder, value: filters.q });
-  input.addEventListener('input', () => { filters.q = input.value; drawBody(); });
-  return input;
+  const total = data && data.totals ? data.totals[LISTS[view][0]] || 0 : 0;
+  const partial = total > LIST_LIMIT;
+  let timer;
+  input.addEventListener('input', () => {
+    filters.q = input.value; drawBody();
+    clearTimeout(timer);
+    if (partial && input.value.trim().length > 2) timer = setTimeout(() => searchServer(input.value.trim()), 500);
+  });
+  return partial ? el('div', {}, input, el('small', { text: 'Toplam ' + total + ' kaydın son ' + LIST_LIMIT + ' tanesi listede. Eski kayıt için ' + LISTS[view][1] + ' arayın.' })) : input;
+}
+
+// Listede olmayan eski kayıtları veritabanında arar ve bulunanları listeye ekler.
+const LIST_LIMIT = 200;
+const LISTS = {
+  subs: ['listings', 'tam e-posta ya da yayındaki ilanın başlığını'],
+  res: ['reservations', 'tam rezervasyon kodu ya da e-posta'],
+  pay: ['payments', 'tam sipariş no ya da e-posta'],
+  sellers: ['sellers', 'tam e-posta'],
+  req: ['requests', 'tam başvuru kodu ya da e-posta']
+};
+async function searchServer(q) {
+  try {
+    const res = await fetch('/moderator/api/state?q=' + encodeURIComponent(q));
+    if (!res.ok || filters.q.trim() !== q) return;
+    data = await res.json();
+    drawBody();
+  } catch { /* yerel sonuçlar ekranda kalır */ }
 }
 
 function subRow(s, compact) {
@@ -274,15 +338,28 @@ function fitRow(f) {
     el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Bike Fit kaydını sil', f.name + ' adlı kişinin ölçüleri kalıcı olarak silinecek ve geri alınamaz.', 'Sil', () => call({ type: 'removeFit', ref: f.ref }, 'Bike Fit kaydı silindi.'), true) })));
 }
 
+const payGroup = (p) => p.refund === 'full' ? 'refund' : p.status === 'paid' ? 'paid' : 'unpaid';
+const payBadge = (p) => { const [label, cls] = p.refund === 'full' ? ['İade edildi', 'b-info'] : p.refund === 'partial' ? ['Kısmen iade edildi', 'b-info'] : PAY_STATUS[p.status] || [p.status, 'b-mute']; return badge(label + (p.test ? ' (test)' : ''), cls); };
+const clashBadge = (p) => p.clash ? badge('Tarih çakışıyor, iade gerekebilir', 'b-bad') : null;
+function payRow(p) {
+  const codes = data.reservations.filter((r) => r.payment && r.payment.id === p.id).map((r) => r.code);
+  return el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't' }, p.name || 'Müşteri bilgisi kayıtlı değil', payBadge(p), clashBadge(p)),
+    el('div', { class: 'm' }, el('span', { text: p.title }), p.start ? el('span', { text: day(p.start) + ' → ' + day(p.end) }) : null, el('span', { text: money(p.amount) }),
+      p.total !== undefined && p.total !== p.amount ? el('span', { text: 'Tahsil edilen: ' + money(p.total) }) : null, p.refunded ? el('span', { text: 'İade: ' + money(p.refunded) }) : null, el('span', { text: when(p.createdAt) })),
+    p.email ? el('div', { class: 'm' }, safeMail(p.email), safeTel(p.phone)) : null,
+    el('div', { class: 'm' }, codes.length ? el('span', { text: 'Rezervasyon: ' + codes.join(', ') }) : null, el('span', { text: 'Sipariş no: ' + p.id }), p.agreedAt ? el('span', { text: 'Sözleşme onayı: ' + when(p.agreedAt) + ' (sürüm ' + p.agreementVersion + ')' }) : null)));
+}
+
 function resRow(r, compact) {
   const fit = compact || !r.fitRef ? null : (data.fits || []).find((f) => f.ref === r.fitRef);
   const cancelled = r.status === 'cancelled';
   return el('div', { class: 'row' }, el('div', {},
-    el('div', { class: 't' }, r.title, r.status === 'pending' ? badge('Ödeme bekleniyor', 'b-warn') : badge(cancelled ? 'İptal' : 'Onaylı', cancelled ? 'b-mute' : 'b-ok'), r.paid ? badge('Ödendi', 'b-info') : null, r.refundDue ? badge('İade bekliyor', 'b-bad') : null),
-    el('div', { class: 'm' }, el('span', { text: day(r.start) + ' → ' + day(r.end) }), el('span', { text: money(r.total) }), el('span', { text: 'Kod: ' + r.code }), r.orderNo ? el('span', { text: 'PayTR sipariş: ' + r.orderNo }) : null),
+    el('div', { class: 't' }, r.title, badge(cancelled ? 'İptal' : 'Onaylı', cancelled ? 'b-mute' : 'b-ok'), r.payment ? payBadge(r.payment) : badge('Ödeme yok', 'b-mute'), r.refundDue ? badge('İade bekliyor', 'b-bad') : null),
+    el('div', { class: 'm' }, el('span', { text: day(r.start) + ' → ' + day(r.end) }), el('span', { text: money(r.total) }), el('span', { text: 'Kod: ' + r.code })),
     compact ? null : el('div', { class: 'm' }, el('span', { text: r.name }), safeMail(r.email), safeTel(r.phone)),
     fit ? el('details', { class: 'fitbox' }, el('summary', { text: 'Bike Fit ölçüleri (' + fit.name + ')' }), fitList(fit)) : null),
-    el('div', { class: 'acts' }, r.refundDue ? el('button', { class: 'btn sm primary', type: 'button', text: 'İade edildi', onclick: () => confirmBox('İadeyi işaretle', r.code + ' için ' + money(r.total) + ' tutarındaki iadeyi PayTR panelinden yaptınız mı? Bu düğme para göndermez.', 'Evet, iade ettim', () => call({ type: 'markRefunded', code: r.code }, 'İade işaretlendi.')) }) : null, cancelled ? null : el('button', { class: 'btn sm danger', type: 'button', text: 'İptal et', onclick: () => confirmBox('Rezervasyonu iptal et', r.code + ' kodlu rezervasyon iptal edilecek ve tarihler tekrar müsait olacak.', 'İptal et', () => call({ type: 'cancelReservation', code: r.code }, 'Rezervasyon iptal edildi.'), true) })));
+    el('div', { class: 'acts' }, cancelled ? null : el('button', { class: 'btn sm danger', type: 'button', text: 'İptal et', onclick: () => confirmBox('Rezervasyonu iptal et', r.code + ' kodlu rezervasyon iptal edilecek ve tarihler tekrar müsait olacak.', 'İptal et', () => call({ type: 'cancelReservation', code: r.code }, 'Rezervasyon iptal edildi.'), true) })));
 }
 
 function drawOverview(root) {
@@ -323,6 +400,18 @@ function fillRes(body) {
   $('fits').replaceChildren(el('h2', { text: 'Bike Fit kayıtları (' + fits.length + ')' }), ...(fits.length ? fits.map(fitRow) : [empty('Bike Fit kaydı yok', 'Müşteriler ölçülerini onay vererek kaydettiğinde burada görünür.')]));
 }
 
+function drawPay(root) {
+  const all = data.payments;
+  const n = (group) => all.filter((p) => payGroup(p) === group).length;
+  if (syncError) root.append(el('div', { class: 'banner' }, el('span', { text: 'PayTR sorgulanamadı, aşağıdaki sonuçlar eski olabilir: ' + syncError })));
+  root.append(el('div', { class: 'toolbar' }, chipsRow('pay', [['all', 'Tümü (' + all.length + ')'], ['paid', 'Ödeyen (' + n('paid') + ')'], ['unpaid', 'Ödemeyen (' + n('unpaid') + ')'], ['refund', 'İade edilen (' + n('refund') + ')']]), searchBox('Ad, e-posta, ilan veya sipariş no ara')));
+  const body = el('section', { class: 'card', id: 'body' }); root.append(body); fillPay(body);
+}
+function fillPay(body) {
+  const rows = data.payments.filter((p) => (filters.pay === 'all' || payGroup(p) === filters.pay) && matches(filters.q, p.name, p.email, p.phone, p.title, p.id));
+  body.replaceChildren(...(rows.length ? rows.map(payRow) : [empty('Ödeme bulunamadı', 'Müşteri ödeme ekranını açtığında burada görünür.')]));
+}
+
 function editExpertise(s) {
   const geo = s.geo || {};
   const num = (value, placeholder, step) => el('input', { class: 'field', type: 'number', step: step || '1', min: '0', placeholder, value: value ?? '' });
@@ -335,7 +424,7 @@ function editExpertise(s) {
   const verified = el('input', { type: 'checkbox' }); verified.checked = Boolean(s.geoVerified);
   const dlg = $('dlg');
   $('dlgTitle').textContent = 'Ekspertiz: ' + s.title;
-  $('dlgBody').replaceChildren(el('div', { class: 'form', style: 'padding:0' },
+  $('dlgBody').replaceChildren(el('div', { class: 'form' },
     el('label', {}, 'Gerçek ağırlık (kg)', weight), el('label', {}, 'Gidon genişliği (mm)', bar), el('label', {}, 'Gidon boğazı (mm)', stem), el('label', {}, 'Krank boyu', crank), el('label', {}, 'Ekspertiz / bike fit notu', note),
     el('label', {}, el('span', {}, verified, ' Geometri (stack/reach) ölçüldü ve doğrulandı'))));
   $('dlgFoot').replaceChildren(
@@ -352,7 +441,7 @@ function editListing(l) {
   const market = el('textarea', { class: 'field', maxlength: '300' }); market.value = l.marketComp || '';
   const dlg = $('dlg');
   $('dlgTitle').textContent = l.title;
-  $('dlgBody').replaceChildren(el('div', { class: 'form', style: 'padding:0' },
+  $('dlgBody').replaceChildren(el('div', { class: 'form' },
     el('label', {}, 'Durum', status), el('label', {}, 'Ağırlık (kg)', weight), el('label', {}, 'Ekspertiz notu', expertise), el('label', {}, 'Piyasa karşılaştırması', market)));
   $('dlgFoot').replaceChildren(
     el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }),
@@ -371,13 +460,57 @@ function drawList(root) {
   root.append(card);
 }
 
+function addEventBox() {
+  const field = (props) => el('input', { class: 'field', ...props });
+  const title = field({ required: true, minlength: '5', maxlength: '100', placeholder: 'Örn. Urla – Karaburun Sahil Sürüşü (82 km)' });
+  const club = field({ required: true, minlength: '2', maxlength: '60', placeholder: 'Örn. İzmir Sabah Pelotonu' });
+  const date = field({ type: 'date', required: true, min: todayStr() });
+  const time = field({ type: 'time', required: true });
+  const place = field({ required: true, minlength: '2', maxlength: '100', placeholder: 'Örn. Göztepe İskele' });
+  const pace = field({ maxlength: '60', placeholder: 'Örn. 22–25 km/s · Sosyal tempo' });
+  const capacity = field({ type: 'number', min: '1', max: '10000', step: '1', placeholder: 'Boşsa sınırsız' });
+  const link = field({ type: 'url', maxlength: '300', pattern: 'https://.+', title: 'https:// ile başlamalı', placeholder: 'https:// (WhatsApp, Strava, form...)' });
+  const dlg = $('dlg');
+  const save = el('button', { class: 'btn primary', type: 'submit', form: 'eventForm', text: 'Ekle' });
+  const form = el('form', { class: 'form', id: 'eventForm', onsubmit: async (e) => {
+    e.preventDefault();
+    save.disabled = true;
+    const ok = await call({ type: 'addEvent', title: title.value, club: club.value, date: date.value, time: time.value, place: place.value, pace: pace.value, capacity: capacity.value, link: link.value }, 'Etkinlik eklendi.');
+    save.disabled = false;
+    if (ok) dlg.close();
+  } },
+    el('label', {}, 'Başlık', title), el('label', {}, 'Grup / kulüp', club),
+    el('div', { class: 'grid2' }, el('label', {}, 'Tarih', date), el('label', {}, 'Saat', time)),
+    el('label', {}, 'Buluşma yeri', place), el('label', {}, 'Tempo (isteğe bağlı)', pace), el('label', {}, 'Kontenjan (isteğe bağlı)', capacity), el('label', {}, 'Bilgi bağlantısı (isteğe bağlı)', link));
+  $('dlgTitle').textContent = 'Etkinlik ekle';
+  $('dlgBody').replaceChildren(form);
+  $('dlgFoot').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }), save);
+  dlg.showModal();
+}
+
+function eventRow(ev) {
+  const past = ev.date < todayStr();
+  return el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't' }, ev.title, badge(past ? 'Geçti' : 'Sitede', past ? 'b-mute' : 'b-ok')),
+    el('div', { class: 'm' }, el('span', { text: ev.club }), el('span', { text: day(ev.date) + ' ' + ev.time }), el('span', { text: ev.place }), ev.pace ? el('span', { text: ev.pace }) : null, el('span', { text: 'Katılan: ' + ev.joined + (ev.capacity ? ' / ' + ev.capacity : '') })),
+    ev.link ? el('div', { class: 'm' }, el('a', { href: ev.link, target: '_blank', rel: 'noopener noreferrer', text: ev.link })) : null,
+    ev.people.length ? el('details', { class: 'fitbox' }, el('summary', { text: 'Katılımcılar (' + ev.joined + ')' }), ev.people.map((p) => el('div', { class: 'm' }, el('span', { text: p.name }), safeTel(p.phone),
+      el('button', { class: 'btn sm danger', type: 'button', text: 'Çıkar', 'aria-label': p.name + ' katılımını sil', onclick: () => confirmBox('Katılımcıyı çıkar', p.name + ' etkinlikten çıkarılacak ve bilgileri silinecek.', 'Çıkar', () => call({ type: 'removeJoin', id: p.id }, 'Katılımcı çıkarıldı.'), true) })))) : null),
+    el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Etkinliği sil', '"' + ev.title + '" etkinliği ve katılımcı listesi silinecek, geri alınamaz.', 'Sil', () => call({ type: 'removeEvent', id: ev.id }, 'Etkinlik silindi.'), true) })));
+}
+
+function drawEvents(root) {
+  root.append(el('div', { class: 'toolbar' }, el('button', { class: 'btn primary', type: 'button', text: '+ Etkinlik ekle', onclick: addEventBox })),
+    el('section', { class: 'card' }, data.events.length ? data.events.map(eventRow) : empty('Etkinlik yok', 'Eklediğiniz etkinlikler sitedeki Sürüş Grupları sekmesinde görünür.')));
+}
+
 function drawStolen(root) {
   const serial = el('input', { class: 'field', placeholder: 'Seri numarası (örn. SN-2026-STOLEN)', maxlength: '40', 'aria-label': 'Seri numarası' });
   const add = () => { if (serial.value.trim()) call({ type: 'stolen', serial: serial.value }, 'Seri numarası çalıntı olarak işaretlendi.'); };
   serial.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
   root.append(el('section', { class: 'card' }, el('h2', { text: 'Yeni kayıt ekle' }), el('div', { class: 'inline' }, serial, el('button', { class: 'btn primary', type: 'button', text: 'Çalıntı olarak işaretle', onclick: add }))),
     el('section', { class: 'card' }, el('h2', { text: 'Kayıtlı seri numaraları (' + data.stolenSerials.length + ')' }),
-      data.stolenSerials.length ? el('div', { class: 'tags', style: 'padding-top:16px' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
+      data.stolenSerials.length ? el('div', { class: 'tags first' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
 }
 
 async function resetPassword(a) {
@@ -386,7 +519,7 @@ async function resetPassword(a) {
   delete data.tempPassword;
   const dlg = $('dlg');
   $('dlgTitle').textContent = 'Geçici şifre';
-  $('dlgBody').replaceChildren(el('p', { text: a.name + ' için geçici şifre aşağıdadır. Bu şifre yalnızca şimdi gösterilir; saklanmaz. Satıcıya telefonla veya güvenli bir kanaldan iletin.' }), el('p', { class: 't', style: 'font-size:20px;letter-spacing:1px;user-select:all', text: temp }));
+  $('dlgBody').replaceChildren(el('p', { text: a.name + ' için geçici şifre aşağıdadır. Bu şifre yalnızca şimdi gösterilir; saklanmaz. Satıcıya telefonla veya güvenli bir kanaldan iletin.' }), el('p', { class: 'temp', text: temp }));
   $('dlgFoot').replaceChildren(el('button', { class: 'btn primary', type: 'button', text: 'Tamam', onclick: () => dlg.close() }));
   dlg.showModal();
 }
@@ -436,7 +569,7 @@ function fillReq(body) {
 function drawBody() {
   const body = $('body');
   if (!body) return;
-  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body); else if (view === 'sellers') fillSellers(body); else if (view === 'req') fillReq(body);
+  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body); else if (view === 'pay') fillPay(body); else if (view === 'sellers') fillSellers(body); else if (view === 'req') fillReq(body);
 }
 
 function draw() {
@@ -447,7 +580,7 @@ function draw() {
   const root = $('view');
   root.replaceChildren();
   if (!data) { root.append(el('section', { class: 'card' }, el('div', { class: 'skel' }), el('div', { class: 'skel' }), el('div', { class: 'skel' }))); return; }
-  ({ overview: drawOverview, subs: drawSubs, res: drawRes, list: drawList, stolen: drawStolen, sellers: drawSellers, req: drawReq })[view](root);
+  ({ overview: drawOverview, subs: drawSubs, res: drawRes, pay: drawPay, list: drawList, events: drawEvents, stolen: drawStolen, sellers: drawSellers, req: drawReq })[view](root);
 }
 
 $('refresh').addEventListener('click', load);

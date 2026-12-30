@@ -20,9 +20,10 @@
     const form = document.createElement('form');
     form.id = 'payForm';
     form.style.cssText = 'display:grid;gap:8px;';
+    const test = state.testPayments !== false; // sunucu söyleyene kadar test sayılır
     form.innerHTML = `
-      <div class="trust-pill"><strong>Kartla öde (PayTR, test modu)</strong>
-      <span>Şu an gerçek para çekilmez, gerçek kart bilgisi girmeyin. Bilgileriniz siparişi yürütmek için işlenir: <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Yukarıdaki tarihler kullanılır; ödeme tamamlanınca rezervasyon da yapılır.' : ''}</span></div>
+      <div class="trust-pill"><strong>Kartla öde (PayTR${test ? ', test modu' : ''})</strong>
+      <span>${test ? 'Şu an gerçek para çekilmez, gerçek kart bilgisi girmeyin.' : 'Kart bilgisi yalnızca PayTR ekranında girilir.'} Bilgileriniz siparişi yürütmek için işlenir: <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Yukarıdaki tarihler kullanılır; ödeme tamamlanınca rezervasyon da yapılır.' : ''}</span></div>
       ${FIELDS.map(([key, label, type, auto]) =>
         `<input name="${key}" type="${type}" autocomplete="${auto}" placeholder="${label}" aria-label="${label}" required />`).join('')}
       <button type="submit" class="btn-primary">Devam et</button>
@@ -53,7 +54,8 @@
       if (rent) {
         order.start = document.getElementById('rentStart').value;
         order.end = document.getElementById('rentEnd').value;
-        if (!order.start || !order.end || order.start >= order.end) return fail('Geçerli bir kiralama tarih aralığı seçin.');
+        const dateError = rentDateError(order.start, order.end);
+        if (dateError) return fail(dateError);
       }
       button.disabled = true;
       feedback.className = 'result-banner res-neutral';

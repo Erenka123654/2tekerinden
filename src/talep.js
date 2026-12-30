@@ -1,8 +1,7 @@
 // Cayma, şikâyet, ilan bildirimi ve KVKK başvuruları (/api/talep). Moderatör panelindeki Başvurular bölümünde görünür.
 import { readJson } from './util.js';
-import { getJson, putJson } from './vault.js';
+import { change, hash, insertIf, panelRows, remove, sealRow } from './db.js';
 
-const KEY = 'requests';
 const MAX_OPEN = 1000;
 const KEEP_MS = 3 * 366 * 86400_000; // başvuru kayıtları kapandıktan sonra üç yıl saklanır
 const TYPES = ['cayma', 'sikayet', 'ilan', 'kvkk'];
@@ -11,8 +10,11 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const makeCode = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => ALPHABET[b & 31]).join('');
 
-export const listRequests = async (env) => (await getJson(env, KEY))?.list || [];
-const save = (env, list) => putJson(env, KEY, { list: list.filter((r) => !r.closedAt || Date.parse(r.closedAt) + KEEP_MS > Date.now()) });
+// Panel: açık başvurular, son 200 kayıt ve aramaya uyanlar (tam kod ya da e-posta).
+export async function listRequests(env, q = '') {
+  return panelRows(env, 'requests', { pending: true, ...(q ? { match: '(id = ? OR email_hash = ?)', params: [await hash(q.toUpperCase()), await hash(q.toLowerCase())] } : {}) });
+}
+export const purgeRequests = (env) => remove(env, 'requests', "status = 'closed' AND closed_at < ?", [new Date(Date.now() - KEEP_MS).toISOString()]);
 
 export async function handleRequests(request, env) {
   const url = new URL(request.url);
@@ -29,19 +31,20 @@ export async function handleRequests(request, env) {
   if (input.type === 'cayma' && !ref) return json({ error: 'Cayma bildirimi için sipariş numarası veya rezervasyon kodu gerekir.' }, 400);
   if (message.length > 2000 || (input.type !== 'cayma' && message.length < 10)) return json({ error: 'Açıklama 10–2000 karakter olmalı.' }, 400);
 
-  const list = await listRequests(env);
-  if (list.filter((r) => !r.closedAt).length >= MAX_OPEN) return json({ error: 'Başvuru şu an alınamıyor. Lütfen e-posta ile iletin.' }, 503);
   const record = { code: makeCode(), type: input.type, name, email, ref, message, createdAt: new Date().toISOString() };
-  await save(env, [...list, record]);
+  const id = await hash(record.code);
+  const row = { id, status: 'pending', email_hash: await hash(email.toLowerCase()), ...(await sealRow(env, 'requests', id, record)) };
+  if (!(await insertIf(env, 'requests', row, `(SELECT COUNT(*) FROM requests WHERE status = 'pending') < ${MAX_OPEN}`, []))) {
+    return json({ error: 'Başvuru şu an alınamıyor. Lütfen e-posta ile iletin.' }, 503);
+  }
   return json({ code: record.code, createdAt: record.createdAt }, 201); // cayma bildiriminin ulaştığı hemen teyit edilir
 }
 
 // Moderatör başvuruyu yanıtlayınca kapatır. Hata metni ya da null döner.
 export async function closeRequest(env, code) {
-  const list = await listRequests(env);
-  const found = list.find((r) => r.code === String(code ?? '') && !r.closedAt);
-  if (!found) return 'Açık başvuru bulunamadı.';
-  found.closedAt = new Date().toISOString();
-  await save(env, list);
-  return null;
+  return change(env, 'requests', await hash(code), 'Açık başvuru bulunamadı.', (found) => {
+    if (found.closedAt) return { error: 'Açık başvuru bulunamadı.' };
+    const closedAt = new Date().toISOString();
+    return { record: { ...found, status: 'closed', closedAt }, columns: { closed_at: closedAt } };
+  });
 }
