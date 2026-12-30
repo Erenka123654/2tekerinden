@@ -1,9 +1,23 @@
 // Yasal sayfalar: künye alanlarını doldurur, sözleşme örneğini ve başvuru formunu çalıştırır.
-import { bilgi } from './isletme.js';
+import { ISLETME, bilgi, eksikBilgiler } from './isletme.js';
 import { onBilgilendirme, mesafeliSozlesme } from './sozlesme.js';
 
 const $ = (id) => document.getElementById(id);
-document.querySelectorAll('[data-isletme]').forEach((el) => { el.textContent = bilgi(el.dataset.isletme); });
+// data-bos: alan boşken cümleye uyan karşılık
+document.querySelectorAll('[data-isletme]').forEach((el) => {
+  const key = el.dataset.isletme;
+  el.textContent = ISLETME[key] || el.dataset.bos || bilgi(key);
+});
+// İletişim sayfasında yalnızca dolu satırlar görünür.
+document.querySelectorAll('.kunye dd').forEach((dd) => {
+  const bos = [...dd.querySelectorAll('[data-isletme]')].every((el) => !ISLETME[el.dataset.isletme]);
+  dd.hidden = bos;
+  dd.previousElementSibling.hidden = bos;
+});
+document.querySelectorAll('.kunye').forEach((dl) => { dl.previousElementSibling.hidden = ![...dl.querySelectorAll('dd')].some((dd) => !dd.hidden); });
+// Künye tamamlanana kadar not görünür; tamamlanınca kendiliğinden kalkar.
+const eksik = eksikBilgiler().length > 0;
+document.querySelectorAll('[data-eksikken]').forEach((el) => { el.hidden = !eksik; });
 
 const tur = $('ornekTur');
 if (tur) {

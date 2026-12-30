@@ -56,7 +56,7 @@ Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylan
 
 Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldırı senaryoları) vb.
 
-**Yasal bilgiler:** `assets/js/isletme.js` içindeki künyeyi doldurun; boş alanlar sitede köşeli parantezle görünür. Zorunlu alanlar ve `DATA_KEY` tamamlanmadan `PAYTR_TEST_MODE = "0"` yapılsa bile ödeme açılmaz. Metinler hukukçu onayı almamış taslaktır. `sozlesme.js` metni değişirse `SURUM` da değişmelidir. Cayma, şikâyet ve KVKK başvuruları moderatör > **Başvurular** bölümündedir.
+**Yasal bilgiler:** `assets/js/isletme.js` içindeki künyeyi doldurun; zorunlu alanlar dolana kadar yasal sayfalarda "İşletme bilgileri hazırlanıyor" notu görünür, dolunca kendiliğinden kalkar. Zorunlu alanlar ve `DATA_KEY` tamamlanmadan `PAYTR_TEST_MODE = "0"` yapılsa bile ödeme açılmaz. Metinler hukukçu onayı almamış taslaktır. `sozlesme.js` metni değişirse `SURUM` da değişmelidir. Cayma, şikâyet ve KVKK başvuruları moderatör > **Başvurular** bölümündedir.
 
 **Şifreleme:** başvurular, ilanlar, rezervasyonlar, Bike Fit kayıtları, moderasyon durumu ve satıcı oturumları AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır; "şifrelenmesi sürüyor" uyarısı çıkarsa bitene kadar yenileyin), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
