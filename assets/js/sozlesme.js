@@ -9,6 +9,7 @@ const tl = (n) => `${Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 
 const gun = (iso) => iso.split('-').reverse().join('.');
 
 function saticiBilgisi() {
+  if (!ISLETME.unvan) return ['Satıcı bilgileri hazırlanıyor. Tamamlanana kadar yalnızca test siparişi alınır, para çekilmez.', `Şikâyet ve talepler: ${SITE}/iletisim`];
   return [
     `Unvan: ${bilgi('unvan')}`,
     `Adres: ${bilgi('adres')}`,
@@ -56,7 +57,7 @@ const CAYMA = {
 function caymaBilgisi(kind) {
   return [
     ...CAYMA[kind],
-    `Bildirim yolları: ${SITE}/iletisim adresindeki form, ${bilgi('eposta')} e-posta adresi veya yukarıdaki açık adres. Örnek cayma formu ${SITE}/iade sayfasındadır.`,
+    `Bildirim yolları: ${SITE}/iletisim adresindeki form${ISLETME.eposta && ISLETME.adres ? `, ${ISLETME.eposta} e-posta adresi veya yukarıdaki açık adres` : ''}. Örnek cayma formu ${SITE}/iade sayfasındadır.`,
     ...(kind === 'sale' ? [`Anlaşmalı iade kargosu: ${bilgi('iadeKargo')}. Bu firmanın alıcının bulunduğu yerde şubesi yoksa ürün, ek masraf istenmeden alıcıdan alınır.`] : []),
     'Bedel, en geç 14 gün içinde ve ödemede kullanılan araca uygun şekilde tek seferde iade edilir.'
   ];
