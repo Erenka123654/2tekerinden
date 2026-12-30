@@ -25,7 +25,7 @@ export const rowOf = {
   },
   async reservations(env, { status, ...record }) {
     const id = await hash(record.code);
-    return { id, status, listing_id: record.listingId, start_date: record.start, end_date: record.end, email_hash: await hash(record.email), ...(await sealRow(env, 'reservations', id, record)) };
+    return { id, status, listing_id: record.listingId, start_date: record.start, end_date: record.end, email_hash: await hash(record.email), ...(record.test ? { test: 1 } : {}), ...(await sealRow(env, 'reservations', id, record)) };
   },
   // KV'den gelen eski siparişlerde e-posta ve tarih yoktur; bunlar rezervasyonla eşleşmez.
   async payments(env, { status, ...record }) {

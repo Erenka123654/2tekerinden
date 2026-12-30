@@ -1,7 +1,7 @@
 // D1 tabloları. Worker ilk istekte kendisi kurar (src/db.js); elle komut çalıştırmak gerekmez.
 // Kişisel veriler yalnızca `data` sütunundadır (DATA_KEY varsa şifreli). Aramada kullanılan e-posta, rezervasyon kodu ve
 // Bike Fit anahtarı özet (SHA-256) olarak durur. `public`, `search` ve `serial` yalnızca yayındaki ilanda doludur.
-const TABLES = ['listings', 'sellers', 'reservations', 'fits', 'payments', 'joins'];
+const TABLES = ['listings', 'sellers', 'reservations', 'fits', 'payments', 'joins', 'requests'];
 
 // Kayıt sayısını tetikleyiciler tutar; üst sınır denetimi için tüm tabloyu saymak gerekmez.
 const counted = (t) => [
@@ -70,5 +70,14 @@ export const JOIN_SCHEMA = [
     seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event_id TEXT NOT NULL, phone_hash TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL,
     UNIQUE (event_id, phone_hash))`
 ];
+
+// Başvurular (src/talep.js). status: 'pending' (açık) ya da 'closed'.
+// reservations.test: test ödemesiyle oluşan rezervasyon; test ödemesi gibi yalnızca test modunda yer tutar.
+export const REQUEST_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS requests (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, email_hash TEXT NOT NULL, closed_at TEXT, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS requests_status ON requests (status)'
+];
+export const RESERVATION_TEST_SCHEMA = ['ALTER TABLE reservations ADD COLUMN test INTEGER NOT NULL DEFAULT 0'];
 
 export { TABLES };

@@ -7,6 +7,7 @@ import { rowOf } from '../src/satirlar.js';
 import { reviewSubmission, listSubmissions } from '../src/ilan.js';
 import { checkAuthenticity, checkPart, fitScore, fold } from '../assets/js/uyum.js';
 import { fakeD1 } from './d1.mjs';
+import { approveAndPay } from './siparis.mjs';
 
 const MODERATION = { get: async () => null, put: async () => {}, list: async () => ({ keys: [], list_complete: true }) };
 const newEnv = () => ({ DB: fakeD1(), MODERATION, PAYTR_MERCHANT_ID: '1', PAYTR_MERCHANT_KEY: 'k', PAYTR_MERCHANT_SALT: 's' });
@@ -27,7 +28,7 @@ const search = async (env, q) => (await (await worker.fetch(new Request(`https:/
 }
 { // Reddedilen eski başvuru, yenisi varken onaylanamaz
   const env = newEnv();
-  const apply = async () => (await (await post(env, '/api/satici', { name: 'Ali Veli', city: 'Muğla', email: 'ali@example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: 'dogru-sifre-2026', adult: true, consent: true })).json()).id;
+  const apply = async () => (await (await post(env, '/api/satici', { name: 'Ali Veli', city: 'Muğla', email: 'ali@example.com', phone: '+905000000000', about: 'Bisiklet satıcısıyım.', password: 'dogru-sifre-2026', adult: true, consent: true, terms: true })).json()).id;
   const first = await apply();
   assert.equal(await reviewSellerApp(env, first, 'reject'), null);
   const second = await apply();
@@ -42,10 +43,10 @@ const search = async (env, q) => (await (await worker.fetch(new Request(`https:/
   const buyer = { name: 'Test', surname: 'Kişi', email: 'a@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' };
   for (const broken of [async () => { throw new TypeError('ağ'); }, async () => new Response('<html>')]) {
     globalThis.fetch = broken;
-    assert.equal((await post(env, '/api/checkout', { ...range, buyer })).status, 502);
+    assert.equal((await approveAndPay((b) => post(env, '/api/checkout', b), { ...range, buyer })).status, 502);
   }
   assert.deepEqual(env.DB.sqlite.prepare('SELECT DISTINCT status FROM payments').all().map((r) => r.status), ['failed']);
-  assert.equal((await post(env, '/api/rezervasyon', { ...range, name: 'Veli', email: 'v@example.com', phone: '+905000000000' })).status, 201);
+  assert.equal((await post(env, '/api/rezervasyon', { ...range, name: 'Veli', email: 'v@example.com', phone: '+905000000000', terms: true })).status, 201);
   assert.equal((await post(env, '/api/checkout', { ...range, listingId: [range.listingId], buyer })).status, 404);
 
   // Saatlik bakım süresi dolan kayıtları siler, yenileri bırakır

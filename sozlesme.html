@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="2 Tekerinden ön bilgilendirme formu ve mesafeli satış sözleşmesi örneği." />
+  <title>Mesafeli Satış Sözleşmesi | 2 Tekerinden</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <main class="legal">
+    <p><a href="/">← Ana sayfaya dön</a></p>
+    <h1>Mesafeli Satış Sözleşmesi</h1>
+    <p>Sitede kartla ödenen siparişlerde kullanılan metinlerin örneğidir. Ödeme öncesinde size, siparişinizin bilgileriyle doldurulmuş hâli gösterilir ve onayınız istenir.</p>
+    <label>Sipariş türü
+      <select id="ornekTur">
+        <option value="sale">Ürün satışı</option>
+        <option value="rent">Bisiklet kiralama</option>
+        <option value="service">Servis / Bike Fit</option>
+      </select></label>
+    <noscript><p>Metni görmek için tarayıcınızda JavaScript açık olmalıdır.</p></noscript>
+    <h2>Ön bilgilendirme formu</h2>
+    <div class="metin" id="ornekOnBilgi"></div>
+    <h2>Sözleşme</h2>
+    <div class="metin" id="ornekSozlesme"></div>
+  </main>
+  <nav class="site-footer" aria-label="Yasal bilgiler">
+    <a href="iletisim.html">İletişim ve Künye</a>
+    <a href="kosullar.html">Kullanım Koşulları</a>
+    <a href="sozlesme.html">Mesafeli Satış Sözleşmesi</a>
+    <a href="iade.html">Cayma, İade ve Teslimat</a>
+    <a href="kvkk.html">KVKK Aydınlatma Metni</a>
+    <a href="kvkk.html#cerezler">Çerezler</a>
+  </nav>
+  <script type="module" src="assets/js/yasal.js"></script>
+</body>
+</html>

@@ -4,7 +4,9 @@ import { createHmac } from 'node:crypto';
 import worker from '../src/index.js';
 import { listPayments } from '../src/odeme.js';
 import { cancelReservation } from '../src/rezervasyon.js';
+import { ISLETME } from '../assets/js/isletme.js';
 import { fakeD1 } from './d1.mjs';
+import { approveAndPay } from './siparis.mjs';
 
 const MODERATION = { get: async () => null, put: async () => {}, list: async () => ({ keys: [], list_complete: true }) };
 const listing = '11111111-1111-4111-8111-111111111104';
@@ -17,9 +19,9 @@ function setup() {
   const range = (a, b) => ({ listingId: listing, start: `2099-03-${a}`, end: `2099-03-${b}` });
   return {
     env,
-    book: (who, a, b) => post('/api/rezervasyon', { ...range(a, b), name: 'Test Kişi', email: `${who}@example.com`, phone: '+905000000000' }),
+    book: (who, a, b) => post('/api/rezervasyon', { ...range(a, b), name: 'Test Kişi', email: `${who}@example.com`, phone: '+905000000000', terms: true }),
     pay: async (who, a, b, e = env) => {
-      const r = await post('/api/checkout', { ...range(a, b), buyer: { name: 'Test', surname: 'Kişi', email: `${who}@example.com`, gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } }, e);
+      const r = await approveAndPay((body) => post('/api/checkout', body, e), { ...range(a, b), buyer: { name: 'Test', surname: 'Kişi', email: `${who}@example.com`, gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } });
       return { status: r.status, id: oid, error: (await r.json()).error };
     },
     notify: (id, status, total) => worker.fetch(new Request('https://w.test/api/callback', { method: 'POST', body: new URLSearchParams({ merchant_oid: id, status, total_amount: total, hash: createHmac('sha256', 'k').update(`${id}s${status}${total}`).digest('base64') }) }), env),
@@ -55,7 +57,7 @@ function setup() {
   assert.equal((await t.book('veli', 11, 12)).status, 409);
   assert.equal((await t.pay('veli', 9, 11)).status, 400); // geçersiz tarih biçimi (2099-03-9)
   assert.equal((await t.pay('veli', '09', 11)).status, 409);
-  assert.equal((await t.book('ali', 10, 13)).status, 201);
+  assert.equal((await t.book('ali', 10, 13)).status, 409); // ödeme gelince rezervasyonu zaten oluştu
 }
 { // Açık ödeme ekranı günleri kısa süre tutar; başarısız ya da yarıda kalan ödeme bırakır
   const t = setup();
@@ -80,6 +82,7 @@ function setup() {
   const t = setup();
   const { id } = await t.pay('ali', 10, 13);
   await t.notify(id, 'success', '495000');
-  assert.equal((await t.pay('veli', 10, 13, { ...t.env, PAYTR_TEST_MODE: '0' })).status, 200);
+  for (const key of Object.keys(ISLETME)) ISLETME[key] = 'dolu'; // künye eksikken gerçek ödeme açılmaz
+  assert.equal((await t.pay('veli', 10, 13, { ...t.env, PAYTR_TEST_MODE: '0', DATA_KEY: Buffer.alloc(32, 1).toString('base64') })).status, 200);
 }
 console.log('Dolu gün testleri geçti');

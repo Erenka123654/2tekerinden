@@ -1,6 +1,6 @@
 // Kayıtlar (ilan, satıcı, rezervasyon, Bike Fit, ödeme) Cloudflare D1'de, her kayıt ayrı satırda durur.
 // Sınır ve çakışma denetimleri INSERT'in içindedir; aynı anda gelen iki istek birbirini ezemez.
-import { SCHEMA, PAYMENT_SCHEMA, PAYMENT_CHECK_SCHEMA, PAYMENT_DATES_SCHEMA, SEARCH_FOLD_SCHEMA, EVENT_SCHEMA, JOIN_SCHEMA, TABLES } from './schema.js';
+import { SCHEMA, PAYMENT_SCHEMA, PAYMENT_CHECK_SCHEMA, PAYMENT_DATES_SCHEMA, SEARCH_FOLD_SCHEMA, EVENT_SCHEMA, JOIN_SCHEMA, REQUEST_SCHEMA, RESERVATION_TEST_SCHEMA, TABLES } from './schema.js';
 import { rowOf } from './satirlar.js';
 import { getJson, putJson, seal, unseal, keyId } from './vault.js';
 
@@ -20,7 +20,7 @@ export async function database(env) {
   if (!db) throw new Error('D1 bağlantısı (DB) tanımlı değil.');
   const keys = `${env.DATA_KEY || ''}|${env.DATA_KEY_PREV || ''}`;
   if (ready.get(db) === keys) return db;
-  const { results } = await db.prepare("SELECT key FROM meta WHERE key IN ('kv_import', 'orders_import', 'payment_checks', 'payment_dates', 'search_fold', 'events', 'joins')").all().catch((error) => {
+  const { results } = await db.prepare("SELECT key FROM meta WHERE key IN ('kv_import', 'orders_import', 'payment_checks', 'payment_dates', 'search_fold', 'events', 'joins', 'requests', 'reservation_test')").all().catch((error) => {
     if (/no such table/i.test(error?.message)) return { results: [] };
     throw error;
   });
@@ -49,6 +49,14 @@ export async function database(env) {
   }
   if (!done.includes('joins')) {
     await db.batch([...JOIN_SCHEMA, "INSERT OR IGNORE INTO meta (key, value) VALUES ('joins', '1')"].map((sql) => db.prepare(sql)));
+  }
+  if (!done.includes('requests')) {
+    await db.batch([...REQUEST_SCHEMA, "INSERT OR IGNORE INTO meta (key, value) VALUES ('requests', '1')"].map((sql) => db.prepare(sql)));
+  }
+  if (!done.includes('reservation_test')) {
+    await db.batch([...RESERVATION_TEST_SCHEMA, "INSERT INTO meta (key, value) VALUES ('reservation_test', '1')"].map((sql) => db.prepare(sql))).catch((error) => {
+      if (!/duplicate column/i.test(error?.message)) throw error; // aynı anda gelen başka istek ekledi
+    });
   }
   await checkKey(env, db);
   ready.set(db, keys);

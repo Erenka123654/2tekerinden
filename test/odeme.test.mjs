@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import worker from '../src/index.js';
 import { fakeD1 } from './d1.mjs';
 import { putJson } from '../src/vault.js';
+import { ISLETME } from '../assets/js/isletme.js';
+import { approveAndPay } from './siparis.mjs';
 
 const store = new Map();
 const MODERATION = {
@@ -24,7 +27,8 @@ globalThis.fetch = async (url, init) => {
   return Response.json(reply);
 };
 
-const post = (body, origin = 'https://w.test', e = env) => worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) }), e);
+const raw = (body, origin = 'https://w.test', e = env) => worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) }), e);
+const post = (body, origin, e) => approveAndPay((b) => raw(b, origin, e), body);
 const notify = (oid, status, total, hash = sign(oid + env.PAYTR_MERCHANT_SALT + status + total)) =>
   worker.fetch(new Request('https://w.test/api/callback', { method: 'POST', body: new URLSearchParams({ merchant_oid: oid, status, total_amount: total, hash }) }), env);
 const statusOf = async (oid) => (await (await worker.fetch(new Request(`https://w.test/api/siparis?no=${oid}`), env)).json()).status;
@@ -41,8 +45,43 @@ assert.match(sent.merchant_oid, /^[a-z0-9]{1,64}$/i);
 assert.deepEqual(JSON.parse(Buffer.from(sent.user_basket, 'base64').toString()), [['Cervelo Caledonia Kiralama', '1850.00', 3]]);
 assert.equal(sent.paytr_token, sign(sent.merchant_id + sent.user_ip + sent.merchant_oid + sent.email + sent.payment_amount + sent.user_basket
   + sent.no_installment + sent.max_installment + sent.currency + sent.test_mode + env.PAYTR_MERCHANT_SALT));
-await post({ listingId: listing, ...dates(1), buyer }, undefined, { ...env, PAYTR_TEST_MODE: '0' });
+// Gerçek ödeme: künye ve şifreleme anahtarı tamamlanmadan açılmaz
+const live = { ...env, PAYTR_TEST_MODE: '0' };
+assert.equal((await post({ listingId: listing, ...dates(1), buyer }, undefined, live)).status, 503);
+const blank = { ...ISLETME };
+for (const key of Object.keys(ISLETME)) ISLETME[key] = 'dolu';
+assert.equal((await post({ listingId: listing, ...dates(1), buyer }, undefined, { ...live, DB: fakeD1(), DATA_KEY: undefined })).status, 503);
+assert.equal((await post({ listingId: listing, ...dates(1), buyer }, undefined, live)).status, 200);
 assert.equal(sent.test_mode, '0');
+Object.assign(ISLETME, blank);
+
+// Onaysız ya da farklı metin onayıyla ödeme başlamaz
+const draft = { listingId: listing, ...dates(3), buyer };
+sent = undefined;
+const review = await (await raw(draft)).json();
+assert.equal(review.total, 1850 * 3);
+assert.ok(review.contract.includes(buyer.address) && review.preInfo.includes('5.550,00 TL'));
+assert.equal((await raw({ ...draft, approve: { preInfo: true, textId: review.textId } })).status, 400);
+assert.equal((await raw({ ...draft, end: draft.end.replace(/4$/, '5'), approve: { preInfo: true, contract: true, textId: review.textId } })).status, 409);
+assert.equal(sent, undefined);
+// Onaylanan metin siparişle birlikte saklanır ve geri okunabilir
+const agreed = await (await post(draft)).json();
+const { getById } = await import('../src/db.js');
+const { agreement } = await getById(env, 'payments', agreed.orderNo);
+assert.equal(gunzipSync(Buffer.from(agreement.gz, 'base64')).toString(), `${agreed.preInfo}\n\n${agreed.contract}`);
+assert.ok(DB.sqlite.prepare('SELECT length(data) AS n FROM payments WHERE id = ?').get(agreed.orderNo).n < 9000);
+
+// Ödeme gelince rezervasyon oluşur; iptal edilirse iade beklenir, bildirim yinelenirse ikinci rezervasyon açılmaz
+const info = async (oid) => (await worker.fetch(new Request(`https://w.test/api/siparis?no=${oid}`), env)).json();
+await notify(agreed.orderNo, 'success', '555000');
+await notify(agreed.orderNo, 'success', '555000');
+const { reservation } = await info(agreed.orderNo);
+assert.match(reservation, /^[A-Z2-9]{12}$/);
+const mine = await (await worker.fetch(new Request(`https://w.test/api/rezervasyon/${reservation}`), env)).json();
+assert.deepEqual([mine.status, mine.paid, mine.refundDue, mine.total], ['confirmed', true, false, 5550]);
+const cancelled = await (await worker.fetch(new Request(`https://w.test/api/rezervasyon/${reservation}/iptal`, { method: 'POST', headers: { Origin: 'https://w.test' } }), env)).json();
+assert.deepEqual([cancelled.status, cancelled.refundDue], ['cancelled', true]);
+assert.equal((await info(agreed.orderNo)).refundDue, true);
 
 // Hatalı istekler
 assert.equal((await post({ listingId: 'yok', buyer })).status, 404);

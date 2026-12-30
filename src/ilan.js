@@ -1,6 +1,6 @@
 // Kullanıcı ilanları: gönderilir, moderatör onaylar, onaylananlar vitrinde görünür.
 import { readJson } from './util.js';
-import { sellerFromRequest } from './satici.js';
+import { publicSellers, sellerFromRequest } from './satici.js';
 
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
@@ -42,11 +42,12 @@ async function storefront(env, query) {
   if (search) add('instr(l.search, ?) > 0', search);
   const before = Number(query.get('once'));
   if (Number.isSafeInteger(before) && before > 0) add('l.seq < ?', before);
-  const { results } = await db.prepare(`SELECT l.seq, l.public,
+  const { results } = await db.prepare(`SELECT l.seq, l.public, l.email_hash,
     EXISTS (SELECT 1 FROM sellers s WHERE s.email_hash = l.email_hash AND s.status = 'approved') AS verified
     FROM listings l WHERE ${where.join(' AND ')} ORDER BY l.seq DESC LIMIT ${PAGE + 1}`).bind(...params).all();
   const rows = results.slice(0, PAGE);
-  return { listings: rows.map((r) => ({ ...JSON.parse(r.public), verified: Boolean(r.verified), sira: r.seq })), sonraki: results.length > PAGE ? rows.at(-1).seq : null };
+  const sellers = await publicSellers(env, rows.map((r) => r.email_hash));
+  return { listings: rows.map((r) => ({ ...JSON.parse(r.public), sellerInfo: sellers.get(r.email_hash) || null, verified: Boolean(r.verified), sira: r.seq })), sonraki: results.length > PAGE ? rows.at(-1).seq : null };
 }
 
 function readInput(input) {

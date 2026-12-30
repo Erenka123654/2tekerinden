@@ -73,7 +73,7 @@ for (const extra of [{}, { DATA_KEY: randomBytes(32).toString('base64') }]) {
   const fit = (i) => call(env, '/api/bikefit', { name: `Kişi ${i}`, consent: true, rider: { heightCm: 173, inseamCm: 79, style: 'race' } });
   assert.ok((await Promise.all(Array.from({ length: 50 }, (_, i) => fit(i)))).every((r) => r.status === 201));
   assert.equal((await totals(env)).fits, 50);
-  const book = (i) => call(env, '/api/rezervasyon', { listingId: '11111111-1111-4111-8111-111111111102', start: '2099-02-01', end: '2099-02-03', name: `Kişi ${i}`, email: `k${i}@example.com`, phone: '+905000000000' });
+  const book = (i) => call(env, '/api/rezervasyon', { listingId: '11111111-1111-4111-8111-111111111102', start: '2099-02-01', end: '2099-02-03', name: `Kişi ${i}`, email: `k${i}@example.com`, phone: '+905000000000', terms: true });
   const codes = (await Promise.all(Array.from({ length: 10 }, (_, i) => book(i)))).map((r) => r.status).sort();
   assert.deepEqual(codes, [201, ...Array(9).fill(409)]);
   // İstek sınırı da aynı anda aşılamaz

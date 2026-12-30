@@ -23,7 +23,7 @@ const pub = (env, path, { method = 'GET', body, cookie = '' } = {}) =>
 const mod = (env, path, body) => worker.fetch(new Request(`https://w.test${path}`, { method: body ? 'POST' : 'GET', headers: { 'Cf-Access-Jwt-Assertion': jwt(), Origin: 'https://w.test' }, body: body && JSON.stringify(body) }), env);
 
 const PW = 'cok-gizli-sifre-1';
-const app = { name: 'Ayşe Gizli', shop: 'Gizli Bisiklet', city: 'İzmir', email: 'ayse.gizli@example.com', phone: '+905321234567', about: 'Gizli tanıtım metni burada.', password: PW, adult: true, consent: true };
+const app = { name: 'Ayşe Gizli', shop: 'Gizli Bisiklet', city: 'İzmir', email: 'ayse.gizli@example.com', phone: '+905321234567', about: 'Gizli tanıtım metni burada.', password: PW, adult: true, consent: true, terms: true };
 const SECRETS = ['ayse.gizli@example.com', '+905321234567', 'Ayşe Gizli', 'Gizli tanıtım', 'Gizli Bisiklet'];
 const dump = () => [...store.values(), DB.dump()].join('\n');
 const seller = () => DB.sqlite.prepare('SELECT * FROM sellers ORDER BY seq').get();

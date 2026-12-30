@@ -23,11 +23,11 @@ export function takenBy(env, step, { listingId, start, end, emailHash }) {
   const mine = [emailHash, start, end];
   const paying = step === 'payment';
   return {
-    sql: `(EXISTS (SELECT 1 FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date > ? AND start_date < ? ${paying ? own : ''})
+    sql: `(EXISTS (SELECT 1 FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date > ? AND start_date < ? AND ${COUNTS} ${paying ? own : ''})
       OR EXISTS (SELECT 1 FROM payments WHERE listing_id = ? AND ${KEPT} AND end_date > ? AND start_date < ? AND ${COUNTS} ${paying ? '' : own})
       OR EXISTS (SELECT 1 FROM payments WHERE listing_id = ? AND status = 'pending' AND created_at > ? AND end_date > ? AND start_date < ? AND ${COUNTS} AND email_hash IS NOT ?))`,
     params: [
-      listingId, start, end, ...(paying ? mine : []),
+      listingId, start, end, Number(testMode(env)), ...(paying ? mine : []),
       listingId, start, end, Number(testMode(env)), ...(paying ? [] : mine),
       listingId, holdSince(), start, end, Number(testMode(env)), emailHash
     ]
@@ -37,9 +37,9 @@ export function takenBy(env, step, { listingId, start, end, emailHash }) {
 // Takvimde gösterilen dolu aralıklar. Kime ait oldukları dönmez.
 export async function busyRanges(env, listingId) {
   const db = await database(env);
-  const { results } = await db.prepare(`SELECT start_date AS start, end_date AS end FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date >= ?
+  const { results } = await db.prepare(`SELECT start_date AS start, end_date AS end FROM reservations WHERE listing_id = ? AND status = 'confirmed' AND end_date >= ? AND ${COUNTS}
     UNION SELECT start_date, end_date FROM payments WHERE listing_id = ? AND end_date >= ? AND ${COUNTS} AND ((${KEPT}) OR (status = 'pending' AND created_at > ?))`)
-    .bind(listingId, today(), listingId, today(), Number(testMode(env)), holdSince()).all();
+    .bind(listingId, today(), Number(testMode(env)), listingId, today(), Number(testMode(env)), holdSince()).all();
   return [...seeds(listingId).filter((b) => b.end >= today()), ...results.map(({ start, end }) => ({ start, end }))].sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -48,7 +48,7 @@ export async function busyRanges(env, listingId) {
 export async function clashingPayments(env) {
   const db = await database(env);
   const { results } = await db.prepare(`SELECT p.id FROM payments p WHERE p.status IN ('paid', 'mismatch') AND p.refund IS NOT 'full' AND p.end_date >= ? AND (
-    EXISTS (SELECT 1 FROM reservations r WHERE r.listing_id = p.listing_id AND r.status = 'confirmed' AND r.end_date > p.start_date AND r.start_date < p.end_date
+    EXISTS (SELECT 1 FROM reservations r WHERE r.listing_id = p.listing_id AND r.status = 'confirmed' AND r.test <= p.test AND r.end_date > p.start_date AND r.start_date < p.end_date
       AND NOT (r.email_hash IS p.email_hash AND r.start_date = p.start_date AND r.end_date = p.end_date))
     OR EXISTS (SELECT 1 FROM payments q WHERE q.listing_id = p.listing_id AND q.id != p.id AND q.test = p.test AND q.status IN ('paid', 'mismatch') AND q.refund IS NOT 'full'
       AND q.end_date > p.start_date AND q.start_date < p.end_date))`).bind(today()).all();

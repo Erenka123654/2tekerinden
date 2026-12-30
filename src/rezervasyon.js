@@ -1,11 +1,12 @@
 // Kiralama rezervasyonları (D1). Tarih çakışması ekleme sorgusunun içinde denetlenir; aynı tarih iki kişiye verilemez.
-import { CATALOG } from './odeme.js';
+import { CATALOG, withPayments } from './odeme.js';
 import { findApprovedRental } from './ilan.js';
 import { fitRefFor } from './bikefit.js';
 import { readJson, today, validDate } from './util.js';
+import { SURUM } from '../assets/js/sozlesme.js';
 
 import { getJson } from './vault.js';
-import { change, database, getById, hash, insertIf, panelRows, underCap } from './db.js';
+import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
 import { busyRanges, FULL, seedTaken, takenBy } from './takvim.js';
 
@@ -15,12 +16,27 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
-const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPHABET[b & 31]).join('');
+export const makeCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPHABET[b & 31]).join('');
 
 // Panel: son 200 rezervasyon ve aramaya uyanlar (tam kod ya da e-posta).
 export async function listReservations(env, q = '') {
   return panelRows(env, 'reservations', q ? { match: '(id = ? OR email_hash = ?)', params: [await hash(q.toUpperCase()), await hash(q.toLowerCase())] } : {});
 }
+// İşlem kayıtları üç yıl saklanır (Mesafeli Sözleşmeler Yönetmeliği m. 20), sonra silinir.
+export const purgeReservations = (env) => remove(env, 'reservations', 'end_date < ?', [new Date(Date.now() - 3 * 366 * 86400_000).toISOString().slice(0, 10)]);
+
+// Ödemesi gelen kiralamanın rezervasyonunu oluşturur; kod siparişle birlikte üretildiği için tekrar çağrılırsa ikinci kayıt açılmaz.
+// Müşterinin aynı günlere rezervasyonu zaten varsa ya da günler bu arada başkasına verildiyse bir şey yapmaz.
+export async function reservePaid(env, order) {
+  if (order?.status !== 'paid' || !order.reservation) return;
+  const row = await rowOf.reservations(env, {
+    code: order.reservation, listingId: order.listingId, title: order.title, start: order.start, end: order.end, days: order.days, total: order.amount / 100,
+    name: order.name, email: order.email, phone: order.phone, status: 'confirmed', createdAt: new Date().toISOString(), test: order.test
+  });
+  const taken = takenBy(env, 'reservation', { listingId: order.listingId, start: order.start, end: order.end, emailHash: row.email_hash });
+  await insertIf(env, 'reservations', row, `NOT ${taken.sql} AND NOT EXISTS (SELECT 1 FROM reservations WHERE id = ?)`, [...taken.params, row.id]);
+}
+
 const findByCode = async (env, code) => getById(env, 'reservations', await hash(code));
 
 const rentable = async (env, id) => (Object.hasOwn(CATALOG, id) && CATALOG[id].rent ? CATALOG[id] : await findApprovedRental(env, id));
@@ -58,12 +74,13 @@ async function create(request, env) {
   if (!(days >= 1 && days <= 365)) return json({ error: 'Kiralama süresi 1–365 gün olmalı.' }, 400);
   const person = readInput(input);
   if (person.error) return json({ error: person.error }, 400);
+  if (input.terms !== true) return json({ error: 'Rezervasyon için Kullanım Koşulları kabul edilmelidir.' }, 400);
 
   const fitRef = await fitRefFor(env, input.fitId).catch(() => null); // profil sorunu rezervasyonu engellemez
   const reservation = {
     code: makeCode(), listingId: input.listingId, title: item.name, start, end, days,
     total: item.price * days, name: person.name, email: person.email, phone: person.phone,
-    status: 'confirmed', createdAt: new Date().toISOString(), ...(fitRef ? { fitRef } : {})
+    status: 'confirmed', createdAt: new Date().toISOString(), termsVersion: SURUM, ...(fitRef ? { fitRef } : {})
   };
   const active = "(SELECT COUNT(*) FROM reservations WHERE email_hash = ? AND status = 'confirmed' AND end_date >= ?)";
   const row = await rowOf.reservations(env, reservation);
@@ -79,7 +96,10 @@ async function create(request, env) {
   return json({ error: 'Rezervasyon şu an alınamıyor.' }, 503);
 }
 
-const publicView = ({ code, title, start, end, days, total, name, status, createdAt }) => ({ code, title, start, end, days, total, name, status, createdAt });
+async function publicView(env, record) {
+  const [{ code, title, start, end, days, total, name, status, createdAt, payment, refundDue }] = await withPayments(env, [record]);
+  return { code, title, start, end, days, total, name, status, createdAt, paid: payment?.status === 'paid' && payment.refund !== 'full', refundDue };
+}
 
 // /api/rezervasyon/... istekleri. Kod tahmin edilemez uzunlukta olduğu için kod sahibi kayda erişir.
 export async function handleReservation(request, env) {
@@ -101,12 +121,12 @@ export async function handleReservation(request, env) {
   const found = await findByCode(env, code);
   if (!found) return json({ error: 'Rezervasyon bulunamadı.' }, 404);
 
-  if (request.method === 'GET' && rest.length === 1) return json(publicView(found));
+  if (request.method === 'GET' && rest.length === 1) return json(await publicView(env, found));
   if (request.method === 'POST' && rest[1] === 'iptal' && rest.length === 2) {
     if (found.start <= today()) return json({ error: 'Başlamış rezervasyon iptal edilemez.' }, 409);
     const error = await cancelReservation(env, code);
     if (error) return json({ error }, 404);
-    return json({ ...publicView(found), status: 'cancelled' });
+    return json(await publicView(env, { ...found, status: 'cancelled' }));
   }
   return new Response('Not found', { status: 404 });
 }

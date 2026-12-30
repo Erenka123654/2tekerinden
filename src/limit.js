@@ -13,6 +13,10 @@ async function take(env, key, max, expiresAt) {
   return results.length > 0;
 }
 
+export async function purgeLimits(env) {
+  await (await database(env)).prepare('DELETE FROM limits WHERE expires_at < ?').bind(Date.now()).run();
+}
+
 export async function rateLimit(request, env, name, max, seconds) {
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return null;

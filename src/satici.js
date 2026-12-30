@@ -3,7 +3,8 @@
 import { readJson } from './util.js';
 
 import { getJson, putJson } from './vault.js';
-import { change, getById, hash, insertIf, panelRows, select, underCap } from './db.js';
+import { SURUM } from '../assets/js/sozlesme.js';
+import { change, getById, hash, insertIf, panelRows, remove, select, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
 import { clearAttempts, takeAttempt } from './limit.js';
 
@@ -26,6 +27,22 @@ export async function listSellerApps(env, q = '') {
 async function accountFor(env, email) {
   const mine = await select(env, 'sellers', "email_hash = ? AND status IN ('approved', 'pending') ORDER BY seq", [await hash(email)]);
   return mine.find((s) => s.status === 'approved') || mine.at(-1) || null;
+}
+
+// İlanda gösterilecek satıcı kimliği (Elektronik Ticaret mevzuatı): e-posta özeti -> kimlik. Bireysel satıcıda ad soyad;
+// esnaf ve tacirde unvan, varsa KEP ve MERSİS. Vergi numarası (şahıslarda T.C. kimlik no olabilir), açık adres, e-posta ve telefon gösterilmez.
+export async function publicSellers(env, emailHashes) {
+  const sellers = await select(env, 'sellers', "status = 'approved' AND email_hash IN (SELECT value FROM json_each(?))", [JSON.stringify([...new Set(emailHashes)])]);
+  return new Map(await Promise.all(sellers.filter((s) => s.kind)
+    .map(async (s) => [await hash(s.email), s.kind === 'bireysel' ? { kind: s.kind, name: s.name } : { kind: s.kind, name: s.legalName, kep: s.kep, mersis: s.mersis }])));
+}
+
+// Reddedilen başvurular bir yıl sonra silinir.
+export async function purgeSellers(env) {
+  const limit = Date.now() - 365 * 86400_000;
+  for (const s of await select(env, 'sellers', "status = 'rejected' ORDER BY seq LIMIT 200")) {
+    if (Date.parse(s.reviewedAt || s.createdAt) < limit) await remove(env, 'sellers', "id = ? AND status = 'rejected'", [s.id]);
+  }
 }
 
 // Moderatör ekranına ve dışarıya şifre bilgisi asla gitmez.
@@ -101,8 +118,23 @@ function readInput(input) {
   if (password.length < 10 || password.length > 128) return { error: 'Şifre 10–128 karakter olmalı.' };
   if (password.toLowerCase() === email) return { error: 'Şifre e-posta adresiniz olamaz.' };
   if (input?.adult !== true) return { error: '18 yaşından büyük olduğunuzu onaylamalısınız.' };
-  if (input?.consent !== true) return { error: 'Başvuru için kişisel verilerin işlenmesini onaylamalısınız.' };
-  return { value: { name, shop, about, email, phone, city }, password };
+  if (input?.consent !== true) return { error: 'KVKK Aydınlatma Metni\'ni okuduğunuzu işaretlemelisiniz.' };
+  if (input?.terms !== true) return { error: 'Kullanım Koşulları ve Satıcı Kuralları kabul edilmelidir.' };
+  const value = { name, shop, about, email, phone, city, kind: input.kind ?? 'bireysel', termsVersion: SURUM };
+  if (!['bireysel', 'esnaf', 'tacir'].includes(value.kind)) return { error: 'Satıcı türü geçersiz.' };
+  if (value.kind !== 'bireysel') {
+    value.legalName = text(input.legalName, 2, 150);
+    value.address = text(input.address, 10, 200);
+    value.taxNo = String(input.taxNo ?? '').trim();
+    value.kep = String(input.kep ?? '').trim().toLowerCase();
+    value.mersis = value.kind === 'tacir' ? String(input.mersis ?? '').trim() : '';
+    if (!value.legalName) return { error: 'Ticaret unvanı 2–150 karakter olmalı.' };
+    if (!value.address) return { error: 'Merkez adresi 10–200 karakter olmalı.' };
+    if (!/^\d{10,11}$/.test(value.taxNo)) return { error: 'Vergi numarası 10 veya 11 haneli olmalı.' };
+    if (value.kep && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(value.kep)) return { error: 'KEP adresi geçersiz.' };
+    if (value.kind === 'tacir' && !/^\d{16}$/.test(value.mersis)) return { error: 'MERSİS numarası 16 haneli olmalı.' };
+  }
+  return { value, password };
 }
 
 async function register(request, env) {

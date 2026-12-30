@@ -9,6 +9,7 @@ import { encryptRows, totals } from './db.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
 import { addEvent, listEvents, removeEvent, removeJoin } from './etkinlik.js';
+import { closeRequest, listRequests } from './talep.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -104,7 +105,7 @@ async function fullView(env, state, q = '') {
   const refs = [...new Set(reservations.map((r) => r.fitRef).filter(Boolean)), q].filter(Boolean);
   return {
     ...view(state), reservations, payments: await listPayments(env, q), fits: (await listFits(env, refs)).map(fitView),
-    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env), events: await listEvents(env)
+    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env), events: await listEvents(env), requests: await listRequests(env, q)
   };
 }
 
@@ -142,6 +143,10 @@ export async function handleModerator(request, env, nonce = '') {
     }
     if (action?.type === 'removeJoin') {
       const failed = await removeJoin(env, action.id);
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'closeRequest') {
+      const failed = await closeRequest(env, String(action.code ?? ''));
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeFit') {

@@ -133,6 +133,7 @@ const ICONS = {
   pay: 'M2 5h20v14H2zM2 10h20M6 15h4',
   list: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01',
   events: 'M5.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 17.5V14l-3-3 4-3 2 3h2',
+  req: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   stolen: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01',
   sellers: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
 };
@@ -166,13 +167,14 @@ const safeTel = (v) => /^[+]?[0-9]{10,14}$/.test(v || '') ? el('a', { href: 'tel
 
 let data = null;
 let view = 'overview';
-const filters = { subs: 'pending', res: 'confirmed', pay: 'all', sel: 'pending', q: '' };
+const filters = { subs: 'pending', res: 'confirmed', pay: 'all', sel: 'pending', req: 'open', q: '' };
 
 const VIEWS = {
   overview: ['Genel Bakış', 'Bekleyen işler ve platformun anlık durumu.'],
   subs: ['İlan Başvuruları', 'Kullanıcıların gönderdiği ilanları inceleyip onaylayın veya reddedin.'],
   res: ['Rezervasyonlar', 'Kiralama rezervasyonları ve müşterilerin kaydettiği Bike Fit ölçüleri.'],
   pay: ['Ödemeler', 'Ödemeler ve iadeler kendiliğinden güncellenir. Ödenmeyen denemeler 30 gün sonra silinir.'],
+  req: ['Başvurular', 'Cayma, şikâyet, ilan bildirimi ve KVKK başvuruları. KVKK başvurularını 30 gün içinde yanıtlayın; cayma bedelini 14 gün içinde iade edin.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
   events: ['Etkinlikler', 'Sürüş gruplarını ve etkinlikleri ekleyin veya silin. Günü geçen etkinlik siteden kendiliğinden kalkar.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
@@ -197,7 +199,7 @@ function go(next) { view = next; filters.q = ''; location.hash = next; draw(); w
 
 function drawNav() {
   const c = counts();
-  const badgeFor = { subs: c.pending, sellers: c.unapproved };
+  const badgeFor = { subs: c.pending, sellers: c.unapproved, req: data ? data.requests.filter((r) => !r.closedAt).length : 0, res: data ? data.reservations.filter((r) => r.refundDue).length : 0 };
   $('nav').replaceChildren(...Object.keys(VIEWS).map((key) => el('button', { type: 'button', 'aria-current': key === view ? 'page' : null, onclick: () => go(key) },
     icon(key), VIEWS[key][0], el('span', { class: 'count', hidden: !badgeFor[key], text: String(badgeFor[key] || '') }))));
 }
@@ -300,7 +302,8 @@ const LISTS = {
   subs: ['listings', 'tam e-posta ya da yayındaki ilanın başlığını'],
   res: ['reservations', 'tam rezervasyon kodu ya da e-posta'],
   pay: ['payments', 'tam sipariş no ya da e-posta'],
-  sellers: ['sellers', 'tam e-posta']
+  sellers: ['sellers', 'tam e-posta'],
+  req: ['requests', 'tam başvuru kodu ya da e-posta']
 };
 async function searchServer(q) {
   try {
@@ -345,14 +348,14 @@ function payRow(p) {
     el('div', { class: 'm' }, el('span', { text: p.title }), p.start ? el('span', { text: day(p.start) + ' → ' + day(p.end) }) : null, el('span', { text: money(p.amount) }),
       p.total !== undefined && p.total !== p.amount ? el('span', { text: 'Tahsil edilen: ' + money(p.total) }) : null, p.refunded ? el('span', { text: 'İade: ' + money(p.refunded) }) : null, el('span', { text: when(p.createdAt) })),
     p.email ? el('div', { class: 'm' }, safeMail(p.email), safeTel(p.phone)) : null,
-    el('div', { class: 'm' }, codes.length ? el('span', { text: 'Rezervasyon: ' + codes.join(', ') }) : null, el('span', { text: 'Sipariş no: ' + p.id }))));
+    el('div', { class: 'm' }, codes.length ? el('span', { text: 'Rezervasyon: ' + codes.join(', ') }) : null, el('span', { text: 'Sipariş no: ' + p.id }), p.agreedAt ? el('span', { text: 'Sözleşme onayı: ' + when(p.agreedAt) + ' (sürüm ' + p.agreementVersion + ')' }) : null)));
 }
 
 function resRow(r, compact) {
   const fit = compact || !r.fitRef ? null : (data.fits || []).find((f) => f.ref === r.fitRef);
   const cancelled = r.status === 'cancelled';
   return el('div', { class: 'row' }, el('div', {},
-    el('div', { class: 't' }, r.title, badge(cancelled ? 'İptal' : 'Onaylı', cancelled ? 'b-mute' : 'b-ok'), r.payment ? payBadge(r.payment) : badge('Ödeme yok', 'b-mute')),
+    el('div', { class: 't' }, r.title, badge(cancelled ? 'İptal' : 'Onaylı', cancelled ? 'b-mute' : 'b-ok'), r.payment ? payBadge(r.payment) : badge('Ödeme yok', 'b-mute'), r.refundDue ? badge('İade bekliyor', 'b-bad') : null),
     el('div', { class: 'm' }, el('span', { text: day(r.start) + ' → ' + day(r.end) }), el('span', { text: money(r.total) }), el('span', { text: 'Kod: ' + r.code })),
     compact ? null : el('div', { class: 'm' }, el('span', { text: r.name }), safeMail(r.email), safeTel(r.phone)),
     fit ? el('details', { class: 'fitbox' }, el('summary', { text: 'Bike Fit ölçüleri (' + fit.name + ')' }), fitList(fit)) : null),
@@ -526,6 +529,7 @@ function sellerRow(a) {
   return el('div', { class: 'row' }, el('div', {},
     el('div', { class: 't' }, a.name, badge(label, cls), a.shop ? badge(a.shop, 'b-info') : null),
     el('div', { class: 'm' }, el('span', { text: a.city }), a.createdAt ? el('span', { text: when(a.createdAt) }) : null),
+    a.kind && a.kind !== 'bireysel' ? el('div', { class: 'n', text: (a.kind === 'tacir' ? 'Tacir' : 'Esnaf') + ': ' + a.legalName + ' · VKN ' + a.taxNo + (a.mersis ? ' · MERSİS ' + a.mersis : '') + (a.kep ? ' · KEP ' + a.kep : '') + ' · ' + a.address }) : null,
     el('div', { class: 'n', text: a.about }),
     el('div', { class: 'm' }, safeMail(a.email), safeTel(a.phone))),
     el('div', { class: 'acts' },
@@ -546,10 +550,26 @@ function fillSellers(body) {
   body.replaceChildren(...(rows.length ? rows.map(sellerRow) : [empty('Başvuru bulunamadı', 'Sitede "Satıcı Ol" ile yapılan başvurular burada görünür.')]));
 }
 
+const REQ_TYPE = { cayma: ['Cayma / iade', 'b-warn'], sikayet: ['Şikâyet', 'b-bad'], ilan: ['İlan bildirimi', 'b-bad'], kvkk: ['KVKK', 'b-info'] };
+function drawReq(root) {
+  const all = data.requests || [];
+  const open = all.filter((r) => !r.closedAt).length;
+  root.append(el('div', { class: 'toolbar' }, chipsRow('req', [['open', 'Açık (' + open + ')'], ['closed', 'Kapanan (' + (all.length - open) + ')'], ['all', 'Tümü (' + all.length + ')']]), searchBox('Kod, ad veya e-posta ara')));
+  const body = el('section', { class: 'card', id: 'body' }); root.append(body); fillReq(body);
+}
+function fillReq(body) {
+  const rows = (data.requests || []).filter((r) => (filters.req === 'all' || (filters.req === 'closed') === Boolean(r.closedAt)) && matches(filters.q, r.code, r.name, r.email, r.ref));
+  body.replaceChildren(...(rows.length ? rows.map((r) => el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't' }, r.name, badge(...REQ_TYPE[r.type]), r.closedAt ? badge('Kapandı', 'b-mute') : null),
+    el('div', { class: 'm' }, el('span', { text: 'Kod: ' + r.code }), el('span', { text: when(r.createdAt) }), r.ref ? el('span', { text: 'Konu: ' + r.ref }) : null, safeMail(r.email)),
+    el('div', { class: 'n', text: r.message })),
+    el('div', { class: 'acts' }, r.closedAt ? null : el('button', { class: 'btn sm primary', type: 'button', text: 'Yanıtlandı, kapat', onclick: () => call({ type: 'closeRequest', code: r.code }, 'Başvuru kapatıldı.') })))) : [empty('Başvuru yok', 'İletişim sayfasından gelen başvurular burada görünür.')]));
+}
+
 function drawBody() {
   const body = $('body');
   if (!body) return;
-  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body); else if (view === 'pay') fillPay(body); else if (view === 'sellers') fillSellers(body);
+  if (view === 'subs') fillSubs(body); else if (view === 'res') fillRes(body); else if (view === 'pay') fillPay(body); else if (view === 'sellers') fillSellers(body); else if (view === 'req') fillReq(body);
 }
 
 function draw() {
@@ -560,7 +580,7 @@ function draw() {
   const root = $('view');
   root.replaceChildren();
   if (!data) { root.append(el('section', { class: 'card' }, el('div', { class: 'skel' }), el('div', { class: 'skel' }), el('div', { class: 'skel' }))); return; }
-  ({ overview: drawOverview, subs: drawSubs, res: drawRes, pay: drawPay, list: drawList, events: drawEvents, stolen: drawStolen, sellers: drawSellers })[view](root);
+  ({ overview: drawOverview, subs: drawSubs, res: drawRes, pay: drawPay, list: drawList, events: drawEvents, stolen: drawStolen, sellers: drawSellers, req: drawReq })[view](root);
 }
 
 $('refresh').addEventListener('click', load);

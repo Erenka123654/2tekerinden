@@ -9,10 +9,10 @@
     $('result').hidden = false;
     const cancelled = data.status === 'cancelled';
     $('banner').className = `result-banner ${cancelled ? 'res-stolen' : 'res-clean'}`;
-    $('banner').textContent = note || (cancelled ? 'Bu rezervasyon iptal edilmiş.' : 'Rezervasyonunuz onaylandı. Bu kodu saklayın.');
+    $('banner').textContent = note || (cancelled ? `Bu rezervasyon iptal edilmiş.${data.refundDue ? ' Ödediğiniz bedel en geç 14 gün içinde iade edilir.' : ''}` : 'Rezervasyonunuz onaylandı. Bu kodu saklayın.');
     const rows = [
       ['Kod', data.code], ['İlan', data.title], ['Başlangıç', data.start], ['Bitiş', data.end],
-      ['Süre', `${data.days} gün`], ['Toplam', money(data.total)], ['Ad Soyad', data.name]
+      ['Süre', `${data.days} gün`], ['Toplam', `${money(data.total)}${data.paid ? ' (ödendi)' : ''}`], ['Ad Soyad', data.name]
     ];
     $('details').replaceChildren(...rows.flatMap(([k, v]) => {
       const dt = document.createElement('dt'); dt.className = 'card-meta'; dt.textContent = k;
@@ -46,7 +46,7 @@
       const response = await fetch(`/api/rezervasyon/${encodeURIComponent(current.code)}/iptal`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'İptal edilemedi.');
-      show(data, 'Rezervasyon iptal edildi.');
+      show(data, `Rezervasyon iptal edildi.${data.refundDue ? ' Ödediğiniz bedel en geç 14 gün içinde kartınıza iade edilir.' : ''}`);
     } catch (error) {
       $('banner').className = 'result-banner res-stolen';
       $('banner').textContent = error.message;

@@ -6,6 +6,7 @@ import { SCHEMA } from '../src/schema.js';
 import { listPayments, withPayments } from '../src/odeme.js';
 import { listReservations, cancelReservation } from '../src/rezervasyon.js';
 import { fakeD1 } from './d1.mjs';
+import { approveAndPay } from './siparis.mjs';
 
 const store = new Map(); const ttl = new Map();
 const MODERATION = {
@@ -23,7 +24,7 @@ const listing = '11111111-1111-4111-8111-111111111104';
 let oid;
 globalThis.fetch = async (url, init) => { oid = new URLSearchParams(init.body).get('merchant_oid'); return Response.json({ status: 'success', token: 't' }); };
 const post = (path, body) => worker.fetch(new Request(`https://w.test${path}`, { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify(body) }), env);
-const pay = (extra, email = 'Ayse@Example.com') => post('/api/checkout', { listingId: listing, days: 1, buyer: { name: 'Ayşe', surname: 'Kaya', email, gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' }, ...extra });
+const pay = (extra, email = 'Ayse@Example.com') => approveAndPay((b) => post('/api/checkout', b), { listingId: listing, days: 1, buyer: { name: 'Ayşe', surname: 'Kaya', email, gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' }, ...extra });
 const notify = (id, status, total) => worker.fetch(new Request('https://w.test/api/callback', { method: 'POST', body: new URLSearchParams({ merchant_oid: id, status, total_amount: total, hash: createHmac('sha256', 'k').update(`${id}s${status}${total}`).digest('base64') }) }), env);
 const reservations = async () => withPayments(env, await listReservations(env));
 
@@ -38,7 +39,7 @@ assert.equal(await (await notify('1'.repeat(32), 'success', '330000')).text(), '
 
 // Rezervasyon ile ödeme aynı ilan, tarih ve e-postayla eşleşir (e-postada büyük/küçük harf fark etmez)
 const dates = { start: '2099-01-10', end: '2099-01-13' };
-assert.equal((await post('/api/rezervasyon', { listingId: listing, ...dates, name: 'Ayşe Kaya', email: 'ayse@example.com', phone: '+905000000000' })).status, 201);
+assert.equal((await post('/api/rezervasyon', { listingId: listing, ...dates, name: 'Ayşe Kaya', email: 'ayse@example.com', phone: '+905000000000', terms: true })).status, 201);
 assert.equal((await reservations())[0].payment, null);
 assert.equal((await pay({ ...dates }, 'baska@example.com')).status, 409);
 assert.equal((await pay({ start: '2099-01-10', end: '2099-01-12' })).status, 409);
@@ -71,9 +72,12 @@ assert.equal((await pay({ start: '2099-01-10' })).status, 400);
 assert.equal((await pay({ start: '2099-01-13', end: '2099-01-10' })).status, 400);
 
 // 30 günü geçen ödenmemiş denemeler silinir, ödenenler (ve PayTR'ye hiç sorulmamış olanlar) kalır
-DB.sqlite.exec("UPDATE payments SET created_at = '2020-01-01', checked_at = '2020-01-01'");
+DB.sqlite.prepare('UPDATE payments SET created_at = ?, checked_at = ?').run(...Array(2).fill(new Date(Date.now() - 40 * 86400_000).toISOString()));
 await pay({ start: '2099-02-01', end: '2099-02-03' });
 assert.deepEqual((await listPayments(env)).map((p) => p.status).sort(), ['paid', 'paid', 'paid', 'pending']);
+DB.sqlite.exec("UPDATE payments SET created_at = '2020-01-01' WHERE status = 'paid'"); // ödenmiş siparişler üç yıl sonra silinir
+await worker.scheduled({}, { ...env, PAYTR_MERCHANT_ID: undefined });
+assert.deepEqual((await listPayments(env)).map((p) => p.status), ['pending']);
 console.log('Ödeme paneli testleri geçti');
 
 // ---- PayTR'den sorgulama ----
@@ -92,7 +96,11 @@ console.log('Ödeme paneli testleri geçti');
     return Response.json(answers.get(sent.merchant_oid) || { status: 'error', err_no: '004', err_msg: 'merchant_oid ile basarili odeme bulunamadi' });
   };
   const fresh = { ...env, DB: fakeD1(), MODERATION: { ...MODERATION, list: async () => ({ keys: [], list_complete: true }) } };
-  const order = async (when = dates) => { assert.equal((await worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...when, buyer: { name: 'Ayşe', surname: 'Kaya', email: 'ayse@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } }) }), fresh)).status, 200); return oid; };
+  const order = async (when = dates) => {
+    const send = (body) => worker.fetch(new Request('https://w.test/api/checkout', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify(body) }), fresh);
+    assert.equal((await approveAndPay(send, { listingId: listing, ...when, buyer: { name: 'Ayşe', surname: 'Kaya', email: 'ayse@example.com', gsmNumber: '+905000000000', city: 'İzmir', address: 'Örnek Mahallesi Test Sokak 1' } })).status, 200);
+    return oid;
+  };
   // İlk iki istek aynı anda gelse de sütunlar bir kez eklenir
   await Promise.all([listPayments(fresh), listPayments(fresh)]);
   // Kayıttaki oluşturma zamanı hem sütunda hem veride geri alınır
@@ -122,7 +130,8 @@ console.log('Ödeme paneli testleri geçti');
   answers.set(lost, { status: 'success', payment_total: '4950', returns: [{ return_amount: '950' }, { return_amount: '4000.00' }] });
   age(lost, 20); await syncPayments(fresh);
   assert.equal((await row(lost)).refund, 'full');
-  assert.equal((await worker.fetch(new Request('https://w.test/api/rezervasyon', { method: 'POST', headers: { Origin: 'https://w.test' }, body: JSON.stringify({ listingId: listing, ...dates, name: 'Ayşe Kaya', email: 'ayse@example.com', phone: '+905000000000' }) }), fresh)).status, 201);
+  // Ödeme PayTR sorgusundan öğrenilse de rezervasyon kendiliğinden oluşmuştur
+  assert.equal((await listReservations(fresh)).length, 1);
   assert.equal((await withPayments(fresh, await listReservations(fresh)))[0].payment.refund, 'full');
 
   // Sorgu hata verirse ya da ödeme "bulunamazsa" ödenmiş kayıt bozulmaz; hata panele bildirilir
