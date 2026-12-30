@@ -154,7 +154,7 @@
       <div class="hero-top">
         <div>
           <h2>🚴 Sürüş Grupları &amp; Topluluk Etkinlikleri</h2>
-          <p class="card-meta">Yaklaşan kulüp ve grup sürüşleri. Katılım bağlantısı olan etkinliklerde kayıt, düzenleyenin kendi sayfasında yapılır.</p>
+          <p class="card-meta">Yaklaşan kulüp ve grup sürüşleri. Katılmak için adınızı ve telefonunuzu yazmanız yeterli.</p>
         </div>
       </div>
       <div class="cards-grid" id="eventsGrid"></div>
@@ -383,6 +383,21 @@
       <p class="card-meta">İlanınız moderatör onayından sonra yayınlanır.</p>
       <button type="button" class="btn-primary" id="btnSubmitListing">Onaya Gönder</button>
     </div>
+  </div>
+
+  <!-- EVENT JOIN MODAL -->
+  <div class="modal-backdrop" id="joinModal" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <form class="modal-card" id="joinForm">
+      <div class="modal-header">
+        <h3 id="joinTitle">Sürüşe Katıl</h3>
+        <button type="button" class="btn-pill" data-close-modal="joinModal" aria-label="Kapat">✕</button>
+      </div>
+      <p class="card-meta" id="joinEvent"></p>
+      <input type="text" id="joinName" autocomplete="name" minlength="2" maxlength="60" placeholder="Ad soyad" aria-label="Ad soyad" required />
+      <input type="tel" id="joinPhone" autocomplete="tel" placeholder="Telefon (05XX XXX XX XX)" aria-label="Telefon" required />
+      <p class="card-meta">Bilgilerinizi yalnızca site yöneticisi görür; etkinlikten 30 gün sonra silinir. <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a></p>
+      <button type="submit" class="btn-primary" id="btnSubmitJoin">Katıl</button>
+    </form>
   </div>
 
   <!-- GEMINI ASSISTANT MODAL -->

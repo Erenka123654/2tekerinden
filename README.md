@@ -15,7 +15,7 @@ src/rezervasyon.js      kiralama rezervasyonları (/api/rezervasyon)
 src/takvim.js           kiralık bisikletin dolu günleri: rezervasyon ve ödeme aynı denetimi kullanır
 src/ilan.js             ilan başvuruları, moderatör onayı ve kaldırma (/api/ilan)
 src/satici.js           satıcı başvurusu, şifreli giriş, şifre değiştirme/sıfırlama (/api/satici)
-src/etkinlik.js         sürüş etkinlikleri: moderatör > Etkinlikler'den eklenir/silinir (/api/etkinlik)
+src/etkinlik.js         sürüş etkinlikleri: moderatör > Etkinlikler'den eklenir/silinir; katılım ve kontenjan (/api/etkinlik)
 src/limit.js            IP başına istek sınırı ve hatalı giriş sayacı (D1)
 src/db.js               D1 veritabanı: kurulum, eski KV kayıtlarının aktarımı, ekleme/değiştirme, yeniden şifreleme
 src/schema.js           D1 tabloları
@@ -85,5 +85,5 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 - Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
 - İstek sınırı D1 ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına). Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.
-- Site kullanıcıları için giriş yoktur. Kurucu üye kodu yalnızca açık sayfada geçerli bir demodur. Etkinliğe katılım sitede tutulmaz; moderatörün girdiği bağlantıya yönlendirilir.
+- Site kullanıcıları için giriş yoktur. Kurucu üye kodu yalnızca açık sayfada geçerli bir demodur. Etkinliğe katılan kişi kendi tarayıcısından ayrılabilir; başka cihazdan ayrılmak isteyeni moderatör çıkarır.
 - Mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.

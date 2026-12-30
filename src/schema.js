@@ -1,7 +1,7 @@
 // D1 tabloları. Worker ilk istekte kendisi kurar (src/db.js); elle komut çalıştırmak gerekmez.
 // Kişisel veriler yalnızca `data` sütunundadır (DATA_KEY varsa şifreli). Aramada kullanılan e-posta, rezervasyon kodu ve
 // Bike Fit anahtarı özet (SHA-256) olarak durur. `public`, `search` ve `serial` yalnızca yayındaki ilanda doludur.
-const TABLES = ['listings', 'sellers', 'reservations', 'fits', 'payments'];
+const TABLES = ['listings', 'sellers', 'reservations', 'fits', 'payments', 'joins'];
 
 // Kayıt sayısını tetikleyiciler tutar; üst sınır denetimi için tüm tabloyu saymak gerekmez.
 const counted = (t) => [
@@ -37,7 +37,7 @@ export const SCHEMA = [
     seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, ref TEXT NOT NULL UNIQUE, updated_at TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL)`,
   'CREATE INDEX IF NOT EXISTS fits_updated ON fits (updated_at)',
 
-  ...TABLES.filter((t) => t !== 'payments').flatMap(counted)
+  ...['listings', 'sellers', 'reservations', 'fits'].flatMap(counted)
 ];
 
 // Ödemeler sonradan eklendi; önceki sürümün kurduğu veritabanında da oluşturulur. id: PayTR sipariş numarası.
@@ -63,5 +63,12 @@ export const SEARCH_FOLD_SCHEMA = [`UPDATE listings SET search = ${FOLDED.reduce
 export const EVENT_SCHEMA = [`CREATE TABLE IF NOT EXISTS events (
     seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, title TEXT NOT NULL, club TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL,
     place TEXT NOT NULL, pace TEXT NOT NULL, capacity INTEGER, link TEXT)`];
+
+// Etkinlik katılımları. id: katılımcının tarayıcısında duran iptal kodunun özeti. Ad ve telefon `data` içindedir.
+export const JOIN_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS joins (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event_id TEXT NOT NULL, phone_hash TEXT NOT NULL, key_id TEXT NOT NULL, data TEXT NOT NULL,
+    UNIQUE (event_id, phone_hash))`
+];
 
 export { TABLES };

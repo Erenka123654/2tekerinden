@@ -5,7 +5,7 @@ import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
 import { handleBikeFit, purgeFits } from './bikefit.js';
-import { handleEvents } from './etkinlik.js';
+import { handleEvents, purgeJoins } from './etkinlik.js';
 import { rateLimit } from './limit.js';
 
 // offline.html içindeki <style> bloğunun özeti. Blok değişirse test/guvenlik.test.mjs yeni değeri söyler.
@@ -61,6 +61,7 @@ const LIMITS = [
   ['/api/ilan', 'ilan', 10, 3600],
   ['/api/rezervasyon', 'rez', 15, 3600],
   ['/api/bikefit', 'bikefit', 20, 3600],
+  ['/api/etkinlik', 'etkinlik', 15, 3600],
   ['/api/callback', null],
   ['/api/', 'odeme', 20, 3600]
 ];
@@ -83,7 +84,7 @@ export default {
   // Saatlik bakım (wrangler.toml > triggers): ziyaret olmasa da aydınlatma metnindeki silme süreleri uygulanır,
   // bildirimi ulaşmayan ödemelerin sonucu PayTR'den öğrenilir.
   async scheduled(event, env) {
-    for (const job of [syncPayments, purgePayments, purgeFits]) {
+    for (const job of [syncPayments, purgePayments, purgeFits, purgeJoins]) {
       try { await job(env); } catch (error) { console.error('[bakım]', job.name, error?.message); }
     }
   }
@@ -103,7 +104,7 @@ async function route(request, env) {
   if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
   if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
   if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
-  if (pathname === '/api/etkinlik') return secure(await handleEvents(request, env), undefined, true);
+  if (pathname === '/api/etkinlik' || pathname.startsWith('/api/etkinlik/')) return secure(await handleEvents(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
     const nonce = newNonce();
