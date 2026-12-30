@@ -8,7 +8,7 @@ import { getJson, putJson, encryptAll } from './vault.js';
 import { encryptRows, totals } from './db.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
-import { addEvent, listEvents, removeEvent } from './etkinlik.js';
+import { addEvent, listEvents, removeEvent, removeJoin } from './etkinlik.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -138,6 +138,10 @@ export async function handleModerator(request, env, nonce = '') {
     }
     if (action?.type === 'addEvent' || action?.type === 'removeEvent') {
       const failed = action.type === 'addEvent' ? await addEvent(env, action) : await removeEvent(env, action.id);
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'removeJoin') {
+      const failed = await removeJoin(env, action.id);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeFit') {

@@ -373,6 +373,66 @@ async function loadEvents() {
   }
 }
 
+// Katıldığı etkinliklerin iptal kodları yalnızca bu tarayıcıda durur: { etkinlik no: kod }
+const JOIN_KEY = '2t_etkinlik_v1';
+let joinCodes = (() => { try { return JSON.parse(localStorage.getItem(JOIN_KEY)) || {}; } catch { return {}; } })();
+function saveJoinCodes() { try { localStorage.setItem(JOIN_KEY, JSON.stringify(joinCodes)); } catch { /* depolama kapalıysa sayfa açık kaldıkça geçerli */ } }
+
+function openJoin(ev) {
+  document.getElementById('joinEvent').textContent = `${ev.title} · ${eventDay(ev.date)} ${ev.time}`;
+  document.getElementById('joinForm').dataset.event = ev.id;
+  document.getElementById('joinModal').classList.add('open');
+  document.getElementById('joinName').focus();
+}
+async function postEvent(path, body) {
+  try {
+    const response = await fetch(`${window.PAYMENT_API || ''}/api/etkinlik/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) return data;
+    showToast(data.error || 'İşlem tamamlanamadı.');
+  } catch { showToast('Sunucuya ulaşılamadı.'); }
+  return null;
+}
+document.getElementById('joinForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = document.getElementById('btnSubmitJoin');
+  const eventId = e.currentTarget.dataset.event;
+  button.disabled = true;
+  const data = await postEvent('katil', { eventId, name: document.getElementById('joinName').value, phone: document.getElementById('joinPhone').value });
+  button.disabled = false;
+  if (data) {
+    joinCodes[eventId] = data.code;
+    saveJoinCodes();
+    document.getElementById('joinModal').classList.remove('open');
+    showToast('Sürüşe katıldınız!');
+  }
+  loadEvents(); // dolduysa ya da kaldırıldıysa liste güncellensin
+});
+document.getElementById('eventsGrid').addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-join], [data-leave]');
+  if (!button) return;
+  if (button.dataset.join) {
+    const ev = state.events.find((x) => x.id === button.dataset.join);
+    if (ev) openJoin(ev);
+    return;
+  }
+  const id = button.dataset.leave;
+  if (!window.confirm('Katılımınız iptal edilsin mi?')) return;
+  button.disabled = true;
+  if (await postEvent('ayril', { code: joinCodes[id] })) {
+    delete joinCodes[id];
+    saveJoinCodes();
+    showToast('Katılımınız iptal edildi.');
+  }
+  loadEvents();
+});
+
+function joinButton(ev) {
+  if (joinCodes[ev.id]) return `<button type="button" class="btn-pill" data-leave="${escapeHtml(ev.id)}">Katılımdan Ayrıl</button>`;
+  const full = ev.capacity && ev.joined >= ev.capacity;
+  return `<button type="button" class="btn-primary" data-join="${escapeHtml(ev.id)}"${full ? ' disabled' : ''}>${full ? 'Kontenjan Dolu' : 'Sürüşe Katıl'}</button>`;
+}
+
 function renderEvents() {
   const grid = document.getElementById('eventsGrid');
   if (!state.events) { grid.innerHTML = '<p class="card-meta u-tam-genislik">Etkinlikler yükleniyor…</p>'; return; }
@@ -381,16 +441,17 @@ function renderEvents() {
         <div class="u-izgara-8">
           <div class="badge-row">
             <span class="tag tag-sky">🚴 ${escapeHtml(ev.club)}</span>
-            ${ev.capacity ? `<span class="tag tag-sage">Kontenjan: ${Number(ev.capacity)} kişi</span>` : ''}
+            <span class="tag tag-sage">${ev.capacity ? `Kontenjan: ${Number(ev.joined)} / ${Number(ev.capacity)}` : `Katılan: ${Number(ev.joined)}`}</span>
           </div>
           <h3 class="card-title">${escapeHtml(ev.title)}</h3>
           <div class="card-meta">📅 ${escapeHtml(eventDay(ev.date))} · ${escapeHtml(ev.time)}</div>
           <div class="card-meta">📍 ${escapeHtml(ev.place)}</div>
           ${ev.pace ? `<div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>` : ''}
+          ${ev.link ? `<div class="card-meta">🔗 <a href="${escapeHtml(ev.link)}" target="_blank" rel="noopener noreferrer">Etkinlik bilgisi</a></div>` : ''}
         </div>
         <div class="card-footer">
-          <span class="card-meta">Açık grup sürüşü</span>
-          ${ev.link ? `<a class="btn-pill u-sade-link" href="${escapeHtml(ev.link)}" target="_blank" rel="noopener noreferrer">Sürüşe Katıl ↗</a>` : ''}
+          <span class="card-meta">${joinCodes[ev.id] ? '✅ Katılıyorsunuz' : 'Açık grup sürüşü'}</span>
+          ${joinButton(ev)}
         </div>
       </article>
     `).join('') || '<p class="card-meta u-tam-genislik">Yaklaşan etkinlik yok. Yeni etkinlikler burada duyurulur.</p>';

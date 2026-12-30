@@ -478,7 +478,7 @@ function addEventBox() {
   } },
     el('label', {}, 'Başlık', title), el('label', {}, 'Grup / kulüp', club),
     el('div', { class: 'grid2' }, el('label', {}, 'Tarih', date), el('label', {}, 'Saat', time)),
-    el('label', {}, 'Buluşma yeri', place), el('label', {}, 'Tempo (isteğe bağlı)', pace), el('label', {}, 'Kontenjan (isteğe bağlı)', capacity), el('label', {}, 'Katılım bağlantısı (isteğe bağlı)', link));
+    el('label', {}, 'Buluşma yeri', place), el('label', {}, 'Tempo (isteğe bağlı)', pace), el('label', {}, 'Kontenjan (isteğe bağlı)', capacity), el('label', {}, 'Bilgi bağlantısı (isteğe bağlı)', link));
   $('dlgTitle').textContent = 'Etkinlik ekle';
   $('dlgBody').replaceChildren(form);
   $('dlgFoot').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }), save);
@@ -489,9 +489,11 @@ function eventRow(ev) {
   const past = ev.date < todayStr();
   return el('div', { class: 'row' }, el('div', {},
     el('div', { class: 't' }, ev.title, badge(past ? 'Geçti' : 'Sitede', past ? 'b-mute' : 'b-ok')),
-    el('div', { class: 'm' }, el('span', { text: ev.club }), el('span', { text: day(ev.date) + ' ' + ev.time }), el('span', { text: ev.place }), ev.pace ? el('span', { text: ev.pace }) : null, ev.capacity ? el('span', { text: 'Kontenjan: ' + ev.capacity }) : null),
-    ev.link ? el('div', { class: 'm' }, el('a', { href: ev.link, target: '_blank', rel: 'noopener noreferrer', text: ev.link })) : null),
-    el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Etkinliği sil', '"' + ev.title + '" etkinliği siteden kalkacak ve geri alınamaz.', 'Sil', () => call({ type: 'removeEvent', id: ev.id }, 'Etkinlik silindi.'), true) })));
+    el('div', { class: 'm' }, el('span', { text: ev.club }), el('span', { text: day(ev.date) + ' ' + ev.time }), el('span', { text: ev.place }), ev.pace ? el('span', { text: ev.pace }) : null, el('span', { text: 'Katılan: ' + ev.joined + (ev.capacity ? ' / ' + ev.capacity : '') })),
+    ev.link ? el('div', { class: 'm' }, el('a', { href: ev.link, target: '_blank', rel: 'noopener noreferrer', text: ev.link })) : null,
+    ev.people.length ? el('details', { class: 'fitbox' }, el('summary', { text: 'Katılımcılar (' + ev.joined + ')' }), ev.people.map((p) => el('div', { class: 'm' }, el('span', { text: p.name }), safeTel(p.phone),
+      el('button', { class: 'btn sm danger', type: 'button', text: 'Çıkar', 'aria-label': p.name + ' katılımını sil', onclick: () => confirmBox('Katılımcıyı çıkar', p.name + ' etkinlikten çıkarılacak ve bilgileri silinecek.', 'Çıkar', () => call({ type: 'removeJoin', id: p.id }, 'Katılımcı çıkarıldı.'), true) })))) : null),
+    el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Etkinliği sil', '"' + ev.title + '" etkinliği ve katılımcı listesi silinecek, geri alınamaz.', 'Sil', () => call({ type: 'removeEvent', id: ev.id }, 'Etkinlik silindi.'), true) })));
 }
 
 function drawEvents(root) {
