@@ -184,28 +184,7 @@ const state = {
       bookings: []
     }
   ],
-  events: [
-    {
-      id: 'ev-1',
-      club: 'İzmir Sabah Pelotonu',
-      title: 'Urla – Karaburun Sahil Tempo Sürüşü (82 km)',
-      date: 'Pazar 07:30 · Göztepe İskele',
-      pace: '31–33 km/s · Orta-İleri',
-      max: 24,
-      joined: 19,
-      userJoined: false
-    },
-    {
-      id: 'ev-2',
-      club: 'Belgrad Gravel Collective',
-      title: 'Kuzey Ormanları Kahve & Gravel Turu (48 km)',
-      date: 'Cumartesi 08:30 · Bahçeköy Girişi',
-      pace: '22–25 km/s · Sosyal Tempo',
-      max: 20,
-      joined: 14,
-      userJoined: false
-    }
-  ]
+  events: null // sunucudan gelir (moderatör ekler); null: henüz yüklenmedi
 };
 
 // 3. UTILITIES & SINGLE-STEP HISTORY
@@ -379,47 +358,42 @@ function renderListings() {
   });
 }
 
+const eventDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// Sekme her açıldığında liste yenilenir; ulaşılamazsa önceki liste ekranda kalır.
+async function loadEvents() {
+  const grid = document.getElementById('eventsGrid');
+  try {
+    const response = await fetch(`${window.PAYMENT_API || ''}/api/etkinlik`);
+    if (!response.ok) throw new Error('Etkinlikler alınamadı');
+    state.events = (await response.json()).events;
+    renderEvents();
+  } catch {
+    if (!state.events) grid.innerHTML = '<p class="card-meta u-tam-genislik">Etkinlikler yüklenemedi. Lütfen biraz sonra tekrar deneyin.</p>';
+  }
+}
+
 function renderEvents() {
   const grid = document.getElementById('eventsGrid');
-  grid.innerHTML = state.events.map((ev) => {
-    const full = ev.joined >= ev.max && !ev.userJoined;
-    return `
+  if (!state.events) { grid.innerHTML = '<p class="card-meta u-tam-genislik">Etkinlikler yükleniyor…</p>'; return; }
+  grid.innerHTML = state.events.map((ev) => `
       <article class="card">
         <div class="u-izgara-8">
           <div class="badge-row">
             <span class="tag tag-sky">🚴 ${escapeHtml(ev.club)}</span>
-            <span class="tag tag-sage">Kontenjan: ${ev.joined} / ${ev.max}</span>
+            ${ev.capacity ? `<span class="tag tag-sage">Kontenjan: ${Number(ev.capacity)} kişi</span>` : ''}
           </div>
           <h3 class="card-title">${escapeHtml(ev.title)}</h3>
-          <div class="card-meta">📅 ${escapeHtml(ev.date)}</div>
-          <div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>
+          <div class="card-meta">📅 ${escapeHtml(eventDay(ev.date))} · ${escapeHtml(ev.time)}</div>
+          <div class="card-meta">📍 ${escapeHtml(ev.place)}</div>
+          ${ev.pace ? `<div class="card-meta">⚡ ${escapeHtml(ev.pace)}</div>` : ''}
         </div>
         <div class="card-footer">
-          <span class="card-meta">${ev.userJoined ? '✅ Katılım onaylandı' : 'Açık grup sürüşü'}</span>
-          <button type="button" class="${ev.userJoined ? 'btn-pill' : 'btn-primary'}" ${full ? 'disabled' : ''} data-rsvp="${escapeHtml(ev.id)}">
-            ${ev.userJoined ? 'Katılımdan Ayrıl' : full ? 'Kontenjan Dolu' : 'Sürüşe Katıl'}
-          </button>
+          <span class="card-meta">Açık grup sürüşü</span>
+          ${ev.link ? `<a class="btn-pill u-sade-link" href="${escapeHtml(ev.link)}" target="_blank" rel="noopener noreferrer">Sürüşe Katıl ↗</a>` : ''}
         </div>
       </article>
-    `;
-  }).join('');
-
-  grid.querySelectorAll('[data-rsvp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const ev = state.events.find((e) => e.id === btn.getAttribute('data-rsvp'));
-      if (!ev) return;
-      if (ev.userJoined) {
-        ev.userJoined = false;
-        ev.joined = Math.max(0, ev.joined - 1);
-        showToast('Etkinlik katılımınız iptal edildi.');
-      } else if (ev.joined < ev.max) {
-        ev.userJoined = true;
-        ev.joined += 1;
-        showToast('Sürüş grubuna katıldınız!');
-      }
-      renderEvents();
-    });
-  });
+    `).join('') || '<p class="card-meta u-tam-genislik">Yaklaşan etkinlik yok. Yeni etkinlikler burada duyurulur.</p>';
 }
 
 function renderAll() {
@@ -438,7 +412,7 @@ function renderAll() {
   document.getElementById('sosPanel').classList.toggle('hidden', state.activeTab !== 'sos');
 
   if (isListingsTab) renderListings();
-  if (state.activeTab === 'events') renderEvents();
+  if (state.activeTab === 'events') { renderEvents(); loadEvents(); }
 
   runLayoutOverflowAudit();
 }
@@ -598,7 +572,7 @@ function generateAssistantReply(prompt) {
   }
   if (q.includes('surus') || q.includes('etkinlik') || q.includes('grup')) {
     openTab('events');
-    return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
+    return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Yaklaşan sürüşlerin tarihini ve buluşma yerini burada görebilirsin.';
   }
   if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
     return 'Kartla ödenen ürünlerde kargoyu satıcı öder ve teslimattan itibaren 14 gün içinde gerekçe göstermeden cayabilirsin. Sorun çözülmezse tüketici hakem heyetine başvurabilirsin.';
