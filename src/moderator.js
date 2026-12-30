@@ -8,6 +8,7 @@ import { getJson, putJson, encryptAll } from './vault.js';
 import { encryptRows, totals } from './db.js';
 import { listSubmissions, updateExpertise, reviewSubmission, removeSubmission } from './ilan.js';
 import { listSellerApps, reviewSellerApp, publicApp, resetSellerPassword } from './satici.js';
+import { addEvent, listEvents, removeEvent } from './etkinlik.js';
 import { readJson } from './util.js';
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -103,7 +104,7 @@ async function fullView(env, state, q = '') {
   const refs = [...new Set(reservations.map((r) => r.fitRef).filter(Boolean)), q].filter(Boolean);
   return {
     ...view(state), reservations, payments: await listPayments(env, q), fits: (await listFits(env, refs)).map(fitView),
-    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env)
+    submissions: await listSubmissions(env, q), sellerApps: (await listSellerApps(env, q)).map(publicApp), totals: await totals(env), events: await listEvents(env)
   };
 }
 
@@ -133,6 +134,10 @@ export async function handleModerator(request, env, nonce = '') {
     }
     if (action?.type === 'cancelReservation') {
       const failed = await cancelReservation(env, String(action.code ?? ''));
+      return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
+    }
+    if (action?.type === 'addEvent' || action?.type === 'removeEvent') {
+      const failed = action.type === 'addEvent' ? await addEvent(env, action) : await removeEvent(env, action.id);
       return failed ? json({ error: failed }, 400) : json(await fullView(env, state));
     }
     if (action?.type === 'removeFit') {

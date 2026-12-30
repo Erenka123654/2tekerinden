@@ -5,6 +5,7 @@ import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
 import { handleBikeFit, purgeFits } from './bikefit.js';
+import { handleEvents } from './etkinlik.js';
 import { rateLimit } from './limit.js';
 
 // offline.html içindeki <style> bloğunun özeti. Blok değişirse test/guvenlik.test.mjs yeni değeri söyler.
@@ -102,6 +103,7 @@ async function route(request, env) {
   if (pathname === '/api/satici' || pathname.startsWith('/api/satici/')) return secure(await handleSellerApplications(request, env), undefined, true);
   if (pathname === '/api/ilan' || pathname.startsWith('/api/ilan/')) return secure(await handleSubmissions(request, env), undefined, true);
   if (pathname === '/api/bikefit' || pathname.startsWith('/api/bikefit/')) return secure(await handleBikeFit(request, env), undefined, true);
+  if (pathname === '/api/etkinlik') return secure(await handleEvents(request, env), undefined, true);
   if (pathname.startsWith('/api/')) return secure(await handlePayment(request, env), undefined, true);
   if (pathname === '/moderator' || pathname.startsWith('/moderator/')) {
     const nonce = newNonce();

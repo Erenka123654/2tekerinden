@@ -59,4 +59,9 @@ export const PAYMENT_DATES_SCHEMA = ['CREATE INDEX IF NOT EXISTS payments_dates 
 const FOLDED = [['char(775)', "''"], ["'ı'", "'i'"], ["'ş'", "'s'"], ["'ç'", "'c'"], ["'ğ'", "'g'"], ["'ü'", "'u'"], ["'ö'", "'o'"], ["'é'", "'e'"], ["'è'", "'e'"], ["'â'", "'a'"], ["'î'", "'i'"], ["'û'", "'u'"]];
 export const SEARCH_FOLD_SCHEMA = [`UPDATE listings SET search = ${FOLDED.reduce((sql, [from, to]) => `replace(${sql}, ${from}, ${to})`, 'search')} WHERE search IS NOT NULL`];
 
+// Moderatörün eklediği sürüş etkinlikleri (src/etkinlik.js). Herkese açık bilgidir, şifrelenmez.
+export const EVENT_SCHEMA = [`CREATE TABLE IF NOT EXISTS events (
+    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, title TEXT NOT NULL, club TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL,
+    place TEXT NOT NULL, pace TEXT NOT NULL, capacity INTEGER, link TEXT)`];
+
 export { TABLES };

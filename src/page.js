@@ -132,6 +132,7 @@ const ICONS = {
   res: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18',
   pay: 'M2 5h20v14H2zM2 10h20M6 15h4',
   list: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01',
+  events: 'M5.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 17.5V14l-3-3 4-3 2 3h2',
   stolen: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01',
   sellers: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
 };
@@ -173,6 +174,7 @@ const VIEWS = {
   res: ['Rezervasyonlar', 'Kiralama rezervasyonları ve müşterilerin kaydettiği Bike Fit ölçüleri.'],
   pay: ['Ödemeler', 'Ödemeler ve iadeler kendiliğinden güncellenir. Ödenmeyen denemeler 30 gün sonra silinir.'],
   list: ['Yayındaki İlanlar', 'İlan durumunu, ağırlığı, ekspertiz notunu ve piyasa karşılaştırmasını düzenleyin.'],
+  events: ['Etkinlikler', 'Sürüş gruplarını ve etkinlikleri ekleyin veya silin. Günü geçen etkinlik siteden kendiliğinden kalkar.'],
   stolen: ['Çalıntı Sicili', 'Çalıntı bildirilen kadro seri numaraları; bu numaralı ilanlar yayınlanamaz.'],
   sellers: ['Satıcılar', 'Satıcı başvurularını inceleyin; onaylanan satıcıların ilanları Onaylı Satıcı rozeti alır.']
 };
@@ -455,6 +457,48 @@ function drawList(root) {
   root.append(card);
 }
 
+function addEventBox() {
+  const field = (props) => el('input', { class: 'field', ...props });
+  const title = field({ required: true, minlength: '5', maxlength: '100', placeholder: 'Örn. Urla – Karaburun Sahil Sürüşü (82 km)' });
+  const club = field({ required: true, minlength: '2', maxlength: '60', placeholder: 'Örn. İzmir Sabah Pelotonu' });
+  const date = field({ type: 'date', required: true, min: todayStr() });
+  const time = field({ type: 'time', required: true });
+  const place = field({ required: true, minlength: '2', maxlength: '100', placeholder: 'Örn. Göztepe İskele' });
+  const pace = field({ maxlength: '60', placeholder: 'Örn. 22–25 km/s · Sosyal tempo' });
+  const capacity = field({ type: 'number', min: '1', max: '10000', step: '1', placeholder: 'Boşsa sınırsız' });
+  const link = field({ type: 'url', maxlength: '300', pattern: 'https://.+', title: 'https:// ile başlamalı', placeholder: 'https:// (WhatsApp, Strava, form...)' });
+  const dlg = $('dlg');
+  const save = el('button', { class: 'btn primary', type: 'submit', form: 'eventForm', text: 'Ekle' });
+  const form = el('form', { class: 'form', id: 'eventForm', onsubmit: async (e) => {
+    e.preventDefault();
+    save.disabled = true;
+    const ok = await call({ type: 'addEvent', title: title.value, club: club.value, date: date.value, time: time.value, place: place.value, pace: pace.value, capacity: capacity.value, link: link.value }, 'Etkinlik eklendi.');
+    save.disabled = false;
+    if (ok) dlg.close();
+  } },
+    el('label', {}, 'Başlık', title), el('label', {}, 'Grup / kulüp', club),
+    el('div', { class: 'grid2' }, el('label', {}, 'Tarih', date), el('label', {}, 'Saat', time)),
+    el('label', {}, 'Buluşma yeri', place), el('label', {}, 'Tempo (isteğe bağlı)', pace), el('label', {}, 'Kontenjan (isteğe bağlı)', capacity), el('label', {}, 'Katılım bağlantısı (isteğe bağlı)', link));
+  $('dlgTitle').textContent = 'Etkinlik ekle';
+  $('dlgBody').replaceChildren(form);
+  $('dlgFoot').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }), save);
+  dlg.showModal();
+}
+
+function eventRow(ev) {
+  const past = ev.date < todayStr();
+  return el('div', { class: 'row' }, el('div', {},
+    el('div', { class: 't' }, ev.title, badge(past ? 'Geçti' : 'Sitede', past ? 'b-mute' : 'b-ok')),
+    el('div', { class: 'm' }, el('span', { text: ev.club }), el('span', { text: day(ev.date) + ' ' + ev.time }), el('span', { text: ev.place }), ev.pace ? el('span', { text: ev.pace }) : null, ev.capacity ? el('span', { text: 'Kontenjan: ' + ev.capacity }) : null),
+    ev.link ? el('div', { class: 'm' }, el('a', { href: ev.link, target: '_blank', rel: 'noopener noreferrer', text: ev.link })) : null),
+    el('div', { class: 'acts' }, el('button', { class: 'btn sm danger', type: 'button', text: 'Sil', onclick: () => confirmBox('Etkinliği sil', '"' + ev.title + '" etkinliği siteden kalkacak ve geri alınamaz.', 'Sil', () => call({ type: 'removeEvent', id: ev.id }, 'Etkinlik silindi.'), true) })));
+}
+
+function drawEvents(root) {
+  root.append(el('div', { class: 'toolbar' }, el('button', { class: 'btn primary', type: 'button', text: '+ Etkinlik ekle', onclick: addEventBox })),
+    el('section', { class: 'card' }, data.events.length ? data.events.map(eventRow) : empty('Etkinlik yok', 'Eklediğiniz etkinlikler sitedeki Sürüş Grupları sekmesinde görünür.')));
+}
+
 function drawStolen(root) {
   const serial = el('input', { class: 'field', placeholder: 'Seri numarası (örn. SN-2026-STOLEN)', maxlength: '40', 'aria-label': 'Seri numarası' });
   const add = () => { if (serial.value.trim()) call({ type: 'stolen', serial: serial.value }, 'Seri numarası çalıntı olarak işaretlendi.'); };
@@ -514,7 +558,7 @@ function draw() {
   const root = $('view');
   root.replaceChildren();
   if (!data) { root.append(el('section', { class: 'card' }, el('div', { class: 'skel' }), el('div', { class: 'skel' }), el('div', { class: 'skel' }))); return; }
-  ({ overview: drawOverview, subs: drawSubs, res: drawRes, pay: drawPay, list: drawList, stolen: drawStolen, sellers: drawSellers })[view](root);
+  ({ overview: drawOverview, subs: drawSubs, res: drawRes, pay: drawPay, list: drawList, events: drawEvents, stolen: drawStolen, sellers: drawSellers })[view](root);
 }
 
 $('refresh').addEventListener('click', load);
