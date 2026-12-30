@@ -3,7 +3,7 @@
 import { readJson } from './util.js';
 
 import { getJson, putJson } from './vault.js';
-import { change, hash, insertIf, panelRows, select, underCap } from './db.js';
+import { change, getById, hash, insertIf, panelRows, select, underCap } from './db.js';
 import { rowOf } from './satirlar.js';
 import { clearAttempts, takeAttempt } from './limit.js';
 
@@ -197,6 +197,12 @@ export async function handleSellerApplications(request, env) {
 // Moderatör işlemi. Hata metni ya da null döner.
 export async function reviewSellerApp(env, id, decision) {
   if (!['approve', 'reject'].includes(decision)) return 'Karar geçersiz.';
+  // Reddedilen kişi yeniden başvurabilir; eski başvuru da onaylanırsa aynı e-postaya iki hesap (iki şifre) düşer.
+  if (decision === 'approve') {
+    const app = await getById(env, 'sellers', id);
+    const other = app && (await accountFor(env, app.email));
+    if (other && other.id !== app.id) return 'Bu e-postayla daha yeni bir başvuru ya da onaylı hesap var; onu değerlendirin.';
+  }
   return change(env, 'sellers', id, 'Satıcı başvurusu bulunamadı.', (found) => ({
     record: { ...found, status: decision === 'approve' ? 'approved' : 'rejected', reviewedAt: new Date().toISOString() }
   }));

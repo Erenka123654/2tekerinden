@@ -1,5 +1,6 @@
 // Bir kaydın veritabanı satırına çevrilmesi. Hem yeni kayıtlar hem KV'den aktarım bunu kullanır.
 import { hash, sealRow } from './db.js';
+import { fold } from '../assets/js/uyum.js';
 
 // Vitrine giden alanlar. E-posta ve telefon asla dahil edilmez.
 const publicItem = (s) => ({
@@ -12,7 +13,7 @@ const publicItem = (s) => ({
 export function publicColumns(s) {
   if (s.status !== 'approved') return { serial: null, public: null, search: null };
   const item = publicItem(s);
-  return { serial: s.serial || null, public: JSON.stringify(item), search: [item.title, item.city, item.expertise, item.seller, item.serial].join(' ').toLowerCase() };
+  return { serial: s.serial || null, public: JSON.stringify(item), search: fold([item.title, item.city, item.expertise, item.seller, item.serial].join(' ')) };
 }
 
 export const rowOf = {

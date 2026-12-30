@@ -50,7 +50,7 @@ Yeni ilanlar moderatör onayına düşer (/moderator > İlan onayları). Onaylan
 
 Testler: `npm test` (tümü) ya da tek tek `node test/guvenlik.test.mjs` (saldırı senaryoları) vb.
 
-**Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin.
+**Yayınlamadan önce:** `kvkk.html` içindeki `[VERİ SORUMLUSU E-POSTA ADRESİ]` satırını kendi iletişim bilginizle değiştirin; metni bir hukukçuya gösterin. Gerçek tahsilata geçince (`PAYTR_TEST_MODE = "0"`) aynı dosyadaki "Ödeme (test modu)" maddesini de güncelleyin; ödeme formundaki test uyarısı kendiliğinden kalkar.
 
 **Şifreleme:** başvurular, ilanlar, rezervasyonlar, Bike Fit kayıtları, moderasyon durumu ve satıcı oturumları AES-256-GCM ile şifreli yazılır (`DATA_KEY` tanımlıysa; tanımlı değilse düz yazılır). Anahtar yanlışsa istek hata verir ve veri asla boşla ezilmez. Anahtar değiştirmek için: yeni anahtarı `DATA_KEY`, eskisini `DATA_KEY_PREV` yapın, moderatör panelini açın (kayıtlar yeni anahtara taşınır; "şifrelenmesi sürüyor" uyarısı çıkarsa bitene kadar yenileyin), sonra `DATA_KEY_PREV`'i silin. Şifreler zaten PBKDF2 ile özetlenir; IP adresleri özet olarak tutulur.
 
@@ -62,7 +62,7 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 
 - Elle kurulum gerekmez: Worker ilk istekte tabloları kurar ve eski KV listelerini tek işlemde aktarır. Aktarılan sayılar `SELECT value FROM meta WHERE key = 'kv_import'` ile görülür. Eski KV listeleri 30 gün yedek kalır, sonra kendiliğinden silinir; bu sürede silinen bir kayıt yedekte durmaya devam eder.
 - **Üst sınırlar:** 25.000 ilan, 100.000 Bike Fit, 50.000 rezervasyon, 10.000 satıcı, 20.000 ödeme. Hepsi en büyük boyutta dolsa da D1 ücretsiz planının 500 MB sınırına sığar. Ücretli planda (10 GB) `MAX_RECORDS` değerleri büyütülebilir.
-- Ayrıca en fazla 200 ilan ve satıcı başına 3 ilan aynı anda onay bekleyebilir. Bir yıl güncellenmeyen Bike Fit kaydı silinir.
+- Ayrıca en fazla 200 ilan ve satıcı başına 3 ilan aynı anda onay bekleyebilir. Bir yıl güncellenmeyen Bike Fit kaydı silinir. Silme ve bekleyen ödemelerin sorgulanması her saat çalışan bakım göreviyle yapılır (`wrangler.toml` > `triggers`).
 - Vitrin ilanları 100'erlik parçalarla yükler (`/api/ilan/onayli?tur=&sehir=&ara=&once=`). Panel son 200 kaydı gösterir, eskiler arama kutusuyla bulunur.
 - Kişisel veriler `data` sütunundadır. Yayındaki ilanın zaten herkese açık alanları arama ve hız için ayrıca düz tutulur.
 
@@ -84,5 +84,5 @@ Satıcılar şifrelerini sitedeki 🔒 Şifre düğmesinden değiştirir. Şifre
 - Rezervasyonlarda ad, e-posta ve telefon saklanır; aydınlatma metni `kvkk.html` taslaktır, hukuki gözden geçirme gerekir.
 - İstek sınırı D1 ile yapılır (kayıt 5/saat, giriş 30/15 dk, ilan 10/saat, rezervasyon 15/saat, ödeme 20/saat, IP başına). Ek olarak Cloudflare panelinde Security > WAF > Rate limiting kuralı ekleyin.
 - Yalnızca 4 örnek ilan ödenebilir; fiyatları `src/odeme.js` içindedir.
-- Site kullanıcıları için giriş yoktur.
+- Site kullanıcıları için giriş yoktur. Kurucu üye kodu ve etkinlik katılımı yalnızca açık sayfada geçerli demolardır.
 - Mesafeli satış sözleşmesi ve iade koşulları eklenmelidir.

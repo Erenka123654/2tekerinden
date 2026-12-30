@@ -82,6 +82,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface)
 dialog::backdrop{background:rgba(10,18,15,.5)}
 dialog h3{padding:16px 16px 0;font-size:16px}
 dialog .body{padding:10px 16px;color:var(--muted)}
+dialog .form{padding:0}
+.tags.first{padding-top:16px}
+.temp{margin-top:10px;font-size:20px;font-weight:700;letter-spacing:1px;user-select:all;color:var(--ink)}
 dialog .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 14px 14px}
 #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50}
 .toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:340px}
@@ -155,7 +158,7 @@ const PAY_STATUS = { paid: ['Ödendi', 'b-ok'], pending: ['Ödeme bekleniyor', '
 const money = (n) => Number(n || 0).toLocaleString('tr-TR') + ' ₺';
 const when = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(d.getTime()) ? d.toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : ''; };
 const day = (s) => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 const badge = (text, cls) => el('span', { class: 'badge ' + cls, text });
 const safeMail = (v) => /^[^ @]+@[^ @]+$/.test(v || '') ? el('a', { href: 'mailto:' + v, text: v }) : el('span', { text: v || '' });
 const safeTel = (v) => /^[+]?[0-9]{10,14}$/.test(v || '') ? el('a', { href: 'tel:' + v, text: v }) : el('span', { text: v || '' });
@@ -268,7 +271,10 @@ setInterval(sync, SYNC_MS);
 document.addEventListener('visibilitychange', sync);
 
 const empty = (title, text) => el('div', { class: 'empty' }, el('b', { text: title }), text);
-const matches = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
+// Türkçe harf ve aksan farkını yok sayar (uyum.js fold ile aynı; bu dosyada ters eğik çizgi kullanılamaz).
+const MARKS = new RegExp('[' + String.fromCharCode(768) + '-' + String.fromCharCode(879) + ']', 'g');
+const fold = (text) => String(text).toLowerCase().normalize('NFD').replace(MARKS, '').replaceAll('ı', 'i');
+const matches = (q, ...parts) => !q.trim() || fold(parts.join(' ')).includes(fold(q.trim()));
 
 function chipsRow(group, options) {
   return el('div', { class: 'chips', role: 'group' }, options.map(([value, label]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': filters[group] === value ? 'true' : 'false', text: label, onclick: () => { filters[group] = value; draw(); } })));
@@ -413,7 +419,7 @@ function editExpertise(s) {
   const verified = el('input', { type: 'checkbox' }); verified.checked = Boolean(s.geoVerified);
   const dlg = $('dlg');
   $('dlgTitle').textContent = 'Ekspertiz: ' + s.title;
-  $('dlgBody').replaceChildren(el('div', { class: 'form', style: 'padding:0' },
+  $('dlgBody').replaceChildren(el('div', { class: 'form' },
     el('label', {}, 'Gerçek ağırlık (kg)', weight), el('label', {}, 'Gidon genişliği (mm)', bar), el('label', {}, 'Gidon boğazı (mm)', stem), el('label', {}, 'Krank boyu', crank), el('label', {}, 'Ekspertiz / bike fit notu', note),
     el('label', {}, el('span', {}, verified, ' Geometri (stack/reach) ölçüldü ve doğrulandı'))));
   $('dlgFoot').replaceChildren(
@@ -430,7 +436,7 @@ function editListing(l) {
   const market = el('textarea', { class: 'field', maxlength: '300' }); market.value = l.marketComp || '';
   const dlg = $('dlg');
   $('dlgTitle').textContent = l.title;
-  $('dlgBody').replaceChildren(el('div', { class: 'form', style: 'padding:0' },
+  $('dlgBody').replaceChildren(el('div', { class: 'form' },
     el('label', {}, 'Durum', status), el('label', {}, 'Ağırlık (kg)', weight), el('label', {}, 'Ekspertiz notu', expertise), el('label', {}, 'Piyasa karşılaştırması', market)));
   $('dlgFoot').replaceChildren(
     el('button', { class: 'btn', type: 'button', text: 'Vazgeç', onclick: () => dlg.close() }),
@@ -455,7 +461,7 @@ function drawStolen(root) {
   serial.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
   root.append(el('section', { class: 'card' }, el('h2', { text: 'Yeni kayıt ekle' }), el('div', { class: 'inline' }, serial, el('button', { class: 'btn primary', type: 'button', text: 'Çalıntı olarak işaretle', onclick: add }))),
     el('section', { class: 'card' }, el('h2', { text: 'Kayıtlı seri numaraları (' + data.stolenSerials.length + ')' }),
-      data.stolenSerials.length ? el('div', { class: 'tags', style: 'padding-top:16px' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
+      data.stolenSerials.length ? el('div', { class: 'tags first' }, data.stolenSerials.map((s) => el('span', { class: 'tag' }, s, el('button', { type: 'button', title: 'Kaydı kaldır', 'aria-label': s + ' kaydını kaldır', text: '×', onclick: () => confirmBox('İşareti kaldır', s + ' seri numarası çalıntı sicilinden çıkarılacak.', 'Kaldır', () => call({ type: 'stolen', serial: s, remove: true }, 'Kayıt kaldırıldı.'), true) })))) : empty('Kayıt yok', 'Çalıntı bildirilen seri numaraları burada listelenir.')));
 }
 
 async function resetPassword(a) {
@@ -464,7 +470,7 @@ async function resetPassword(a) {
   delete data.tempPassword;
   const dlg = $('dlg');
   $('dlgTitle').textContent = 'Geçici şifre';
-  $('dlgBody').replaceChildren(el('p', { text: a.name + ' için geçici şifre aşağıdadır. Bu şifre yalnızca şimdi gösterilir; saklanmaz. Satıcıya telefonla veya güvenli bir kanaldan iletin.' }), el('p', { class: 't', style: 'font-size:20px;letter-spacing:1px;user-select:all', text: temp }));
+  $('dlgBody').replaceChildren(el('p', { text: a.name + ' için geçici şifre aşağıdadır. Bu şifre yalnızca şimdi gösterilir; saklanmaz. Satıcıya telefonla veya güvenli bir kanaldan iletin.' }), el('p', { class: 'temp', text: temp }));
   $('dlgFoot').replaceChildren(el('button', { class: 'btn primary', type: 'button', text: 'Tamam', onclick: () => dlg.close() }));
   dlg.showModal();
 }

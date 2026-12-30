@@ -215,6 +215,9 @@ function escapeHtml(v) {
   }[c]));
 }
 
+// Arama için sadeleştirme: "İzmir" ile "izmir", "Cervélo" ile "cervelo" eşleşir (uyum.js fold ile aynı).
+const foldText = (text) => String(text ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
+
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -229,6 +232,7 @@ function pushHistorySnapshot() {
     view: state.view,
     activeTab: state.activeTab,
     city: state.city,
+    search: state.search,
     page: state.page
   });
   if (state.historyStack.length > 25) state.historyStack.shift();
@@ -247,6 +251,8 @@ function stepBackOne() {
   state.view = prev.view;
   state.activeTab = prev.activeTab;
   state.city = prev.city;
+  state.search = prev.search;
+  document.getElementById('searchInput').value = state.search;
   state.page = prev.page;
   document.getElementById('cityFilter').value = state.city;
   renderAll();
@@ -309,9 +315,9 @@ function renderListings() {
     if (item.status !== 'active') return false;
     if (['sale', 'rent', 'service', 'part'].includes(state.activeTab) && item.type !== state.activeTab) return false;
     if (state.city && item.city !== state.city) return false;
-    if (state.search) {
-      const q = state.search.toLowerCase();
-      const hay = `${item.title} ${item.brand} ${item.city} ${item.expertise} ${item.seller}`.toLowerCase();
+    const q = foldText(state.search.trim());
+    if (q) {
+      const hay = foldText(`${item.title} ${item.brand} ${item.city} ${item.expertise} ${item.seller} ${item.serial || ''}`);
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -481,11 +487,11 @@ function openListingDetail(id) {
       </div>
       <div class="filter-bar u-cercevesiz">
         <div>
-          <label class="card-meta">Başlangıç Tarihi</label>
+          <label class="card-meta" for="rentStart">Başlangıç Tarihi</label>
           <input type="date" id="rentStart" value="${rentDay(1)}" />
         </div>
         <div>
-          <label class="card-meta">Bitiş Tarihi</label>
+          <label class="card-meta" for="rentEnd">Bitiş Tarihi</label>
           <input type="date" id="rentEnd" value="${rentDay(4)}" />
         </div>
       </div>
@@ -575,20 +581,23 @@ function sanitizeGeminiReply(text) {
 }
 
 function generateAssistantReply(prompt) {
-  const q = prompt.toLowerCase();
-  if (q.includes('kiralık') || q.includes('rent')) {
-    state.activeTab = 'rent';
+  const q = foldText(prompt);
+  const openTab = (tab) => {
+    pushHistorySnapshot();
+    state.activeTab = tab;
+    state.page = 1;
     renderAll();
+  };
+  if (q.includes('kiralik') || q.includes('rent')) {
+    openTab('rent');
     return 'Seni doğrudan Kiralık Bisikletler sekmesine yönlendirdim. Takvimde çakışan tarihler otomatik olarak engellenir.';
   }
-  if (q.includes('kadro') || q.includes('seri') || q.includes('çalıntı')) {
-    state.activeTab = 'frame';
-    renderAll();
+  if (q.includes('kadro') || q.includes('seri') || q.includes('calinti')) {
+    openTab('frame');
     return 'Kadro Seri No Sorgu ekranını açtım. Örnek olarak SN-2026-STOLEN veya SN-2026-TCR01 kodlarını test edebilirsin.';
   }
-  if (q.includes('sürüş') || q.includes('etkinlik') || q.includes('grup')) {
-    state.activeTab = 'events';
-    renderAll();
+  if (q.includes('surus') || q.includes('etkinlik') || q.includes('grup')) {
+    openTab('events');
     return 'Sürüş Grupları & Etkinlikler bölümüne geçtik. Kontenjanı uygun turlara tek tıkla katılabilirsin.';
   }
   if (q.includes('iade') || q.includes('kargo') || q.includes('hakem')) {
@@ -711,6 +720,12 @@ document.getElementById('btnNextPage').addEventListener('click', async () => {
   renderListings();
 });
 
+document.getElementById('brandHome').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  e.currentTarget.click();
+});
+
 // Frame Checker
 async function checkFrameSerial(serialRaw) {
   const serial = String(serialRaw || '').trim().toUpperCase();
@@ -772,11 +787,11 @@ document.getElementById('btnOpenFounder').addEventListener('click', () => {
 });
 document.getElementById('btnRedeemFounder').addEventListener('click', () => {
   const code = document.getElementById('founderCodeInput').value.trim().toUpperCase();
-  if (code === 'PELOTON2026' || code.length >= 6) {
+  if (code === 'PELOTON2026') {
     state.isFounder = true;
     document.getElementById('founderModal').classList.remove('open');
     renderAll();
-    showToast('🏅 Kurucu Üye rozeti hesabınıza tanımlandı!');
+    showToast('🏅 Kurucu Üye rozeti bu ziyaret için açıldı!');
   } else {
     showToast('Geçersiz davet kodu. Test için: PELOTON2026');
   }
@@ -969,6 +984,12 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) backdrop.classList.remove('open');
   });
+});
+
+// Escape açık pencereyi kapatır (profil penceresi kendi içinde yönetir).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  document.querySelector('.modal-backdrop.open:not(#profileModal)')?.classList.remove('open');
 });
 
 window.addEventListener('resize', runLayoutOverflowAudit);

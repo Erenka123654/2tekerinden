@@ -56,6 +56,7 @@ window.vitrin = (() => {
     const response = await fetch(`${window.PAYMENT_API}/api/moderation`);
     if (!response.ok) return;
     const data = await response.json();
+    state.testPayments = data.testMode !== false;
     data.stolenSerials.forEach((serial) => state.stolenSerials.add(serial));
     state.listings.forEach((item) => {
       const change = data.listings[item.id];

@@ -154,9 +154,8 @@
       <div class="hero-top">
         <div>
           <h2>🚴 Sürüş Grupları &amp; Topluluk Etkinlikleri</h2>
-          <p class="card-meta">Kulüp ve grup sürüşlerine tek dokunuşla katılın, kontenjanı canlı takip edin.</p>
+          <p class="card-meta">Aşağıdakiler örnek etkinliklerdir. Katılım yalnızca bu ekranda gösterilir, düzenleyene bildirim gitmez.</p>
         </div>
-        <button type="button" class="btn-primary" id="btnOpenNewEvent">+ Etkinlik Paylaş</button>
       </div>
       <div class="cards-grid" id="eventsGrid"></div>
     </section>
@@ -188,22 +187,22 @@
   </button>
 
   <!-- DETAIL / RENTAL MODAL -->
-  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="detailModalTitle">İlan Detayı</h3>
-        <button type="button" class="btn-pill" data-close-modal="detailModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="detailModal" aria-label="Kapat">✕</button>
       </div>
       <div class="u-izgara-12" id="detailModalBody"></div>
     </div>
   </div>
 
   <!-- MENU DRAWER MODAL -->
-  <div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="menuModalTitle">☰ Menü &amp; Platform Kuralları</h3>
-        <button type="button" class="btn-pill" data-close-modal="menuModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="menuModal" aria-label="Kapat">✕</button>
       </div>
       <div class="tabs-bar">
         <button type="button" class="tab-btn active" data-menu-sec="account">Hesabım</button>
@@ -217,14 +216,14 @@
   </div>
 
   <!-- FOUNDER CODE MODAL -->
-  <div class="modal-backdrop" id="founderModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="founderModal" role="dialog" aria-modal="true" aria-label="Kurucu üye davet kodu">
     <div class="modal-card">
       <div class="modal-header">
         <h3>🏅 Kurucu Üye Davet Kodu</h3>
-        <button type="button" class="btn-pill" data-close-modal="founderModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="founderModal" aria-label="Kapat">✕</button>
       </div>
       <p class="card-meta">
-        Özel davet kodunuz SHA-256 özetiyle doğrulanır ve profilinize kalıcı <strong>🏅 Kurucu Üye</strong> rozeti ekler.
+        Davet kodu bu ziyaret boyunca <strong>🏅 Kurucu Üye</strong> durumunu açar; sunucuya kaydedilmez.
         (Demo test kodu: <code>PELOTON2026</code>)
       </p>
       <input type="text" id="founderCodeInput" placeholder="Davet kodunu girin (ör. PELOTON2026)" />
@@ -233,11 +232,11 @@
   </div>
 
   <!-- SELLER APPLICATION MODAL -->
-  <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true" aria-label="Satıcı başvurusu">
     <div class="modal-card">
       <div class="modal-header">
         <h3>🛡️ Onaylı Satıcı Başvurusu</h3>
-        <button type="button" class="btn-pill" data-close-modal="sellerModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="sellerModal" aria-label="Kapat">✕</button>
       </div>
       <p class="card-meta">Başvurunuz moderatör tarafından incelenir. Onaylanınca burada belirlediğiniz şifre ve e-postanızla giriş yapıp ilan açabilirsiniz; ilanlarınızda <strong>🛡️ Onaylı Satıcı</strong> rozeti görünür.</p>
       <input type="text" id="slName" maxlength="60" autocomplete="name" placeholder="Ad soyad" />
@@ -263,11 +262,11 @@
   </div>
 
   <!-- SELLER LOGIN MODAL -->
-  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" aria-label="Satıcı girişi">
     <div class="modal-card">
       <div class="modal-header">
         <h3>🔑 Satıcı Girişi</h3>
-        <button type="button" class="btn-pill" data-close-modal="loginModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="loginModal" aria-label="Kapat">✕</button>
       </div>
       <p class="card-meta">Başvurunuz onaylandıysa, başvuruda kullandığınız e-posta ve belirlediğiniz şifreyle giriş yapın. Yalnızca giriş yapmış onaylı satıcılar ilan açabilir.</p>
       <input type="email" id="lgEmail" autocomplete="username" placeholder="E-posta" />
@@ -278,11 +277,11 @@
   </div>
 
   <!-- CHANGE PASSWORD MODAL -->
-  <div class="modal-backdrop" id="pwModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="pwModal" role="dialog" aria-modal="true" aria-label="Şifre değiştir">
     <div class="modal-card">
       <div class="modal-header">
         <h3>🔒 Şifre Değiştir</h3>
-        <button type="button" class="btn-pill" data-close-modal="pwModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="pwModal" aria-label="Kapat">✕</button>
       </div>
       <p class="card-meta" id="pwNote">Şifrenizi değiştirince diğer cihazlardaki oturumlarınız kapanır.</p>
       <input type="password" id="pwCurrent" autocomplete="current-password" maxlength="128" placeholder="Mevcut (veya geçici) şifre" />
@@ -354,11 +353,11 @@
   </div>
 
   <!-- NEW LISTING MODAL -->
-  <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="newListingModal" role="dialog" aria-modal="true" aria-label="Yeni ilan">
     <div class="modal-card">
       <div class="modal-header">
         <h3>+ Yeni Güvenli Satıcı İlanı</h3>
-        <button type="button" class="btn-pill" data-close-modal="newListingModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="newListingModal" aria-label="Kapat">✕</button>
       </div>
       <p class="card-meta" id="nlWho"></p>
       <input type="text" id="nlTitle" placeholder="İlan Başlığı (ör. Specialized Tarmac SL7 Ultegra Di2)" />
@@ -375,6 +374,7 @@
           <option value="İstanbul">İstanbul</option>
           <option value="Ankara">Ankara</option>
           <option value="Antalya">Antalya</option>
+          <option value="Muğla">Muğla</option>
         </select>
       </div>
       <input type="text" id="nlSerial" placeholder="Kadro Seri Numarası (opsiyonel, çalıntı sicili kontrol edilir)" />
@@ -386,11 +386,11 @@
   </div>
 
   <!-- GEMINI ASSISTANT MODAL -->
-  <div class="modal-backdrop" id="geminiModal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="geminiModal" role="dialog" aria-modal="true" aria-label="Dijital rehber">
     <div class="modal-card">
       <div class="modal-header">
         <h3>✨ 2 Tekerinden / 2WheelHub Dijital Rehber</h3>
-        <button type="button" class="btn-pill" data-close-modal="geminiModal">✕</button>
+        <button type="button" class="btn-pill" data-close-modal="geminiModal" aria-label="Kapat">✕</button>
       </div>
       <div class="badge-row">
         <button type="button" class="btn-pill" data-gemini-prompt="Kiralık yol bisikletlerini göster">🚴 Kiralık Bisikletler</button>
