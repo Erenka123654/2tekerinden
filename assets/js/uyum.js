@@ -2,7 +2,7 @@
 // Hesaplar YAKLAŞIKTIR; bike fit uzmanının ölçümünün yerine geçmez. Üretici geometri değerleri
 // bu dosyada YOKTUR: geometriyi satıcı girer, moderatör ekspertizle doğrular (geoVerified).
 
-export const STYLES = { race: 'Yarış', endurance: 'Enduro', gravel: 'Gravel' };
+export const STYLES = { race: 'Yarış', endurance: 'Endurance', gravel: 'Gravel' };
 export const BB_SHELLS = { bsa: 'BSA (dişli, 68/73 mm)', t47: 'T47', bb86_92: 'BB86/92 (PressFit)', pf30: 'PF30', bb30: 'BB30' };
 export const SPINDLES = { shimano_24: 'Shimano 24 mm', dub_28_99: 'SRAM DUB 28.99 mm', spindle_30: '30 mm (BB30 / özel)' };
 // Aynakol: bisiklet türü → o türde yaygın ön dişli kombinasyonları
@@ -42,6 +42,9 @@ export function lookupGeometry(brand, model, size) {
   const entry = GEOMETRY_CATALOG[`${String(brand).trim().toLowerCase()}|${String(model).trim().toLowerCase()}`];
   return entry?.[String(size).trim().toUpperCase()] || null;
 }
+
+// Arama ve karşılaştırma için sadeleştirme: "İzmir", "IZMIR" ve "izmir" aynı olur (İ küçültülünce birleşik nokta bırakır).
+export const fold = (text) => String(text ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
 
 const has = (v) => v !== undefined && v !== null && v !== '';
 const inObj = (obj, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(obj, v);
@@ -139,9 +142,9 @@ export function validatePart(raw) {
 const PROTECTED_BRANDS = ['shimano', 'sram', 'campagnolo', 'garmin', 'wahoo', 'rotor', 'fsa', 'praxis', 'enve', 'zipp', 'mavic', 'continental', 'schwalbe', 'vittoria', 'pirelli', 'michelin'];
 export function checkAuthenticity(title, authenticity) {
   if (authenticity !== 'aftermarket') return null;
-  const text = String(title || '').toLowerCase();
+  const text = fold(title);
   if (/uyumlu|compatible|muadil/.test(text)) return null;
-  const hit = PROTECTED_BRANDS.find((b) => new RegExp(`(^|[^a-zçğıöşü0-9])${b}([^a-zçğıöşü0-9]|$)`).test(text));
+  const hit = PROTECTED_BRANDS.find((b) => new RegExp(`(^|[^a-z0-9])${b}([^a-z0-9]|$)`).test(text));
   return hit ? `Yan sanayi ürünün başlığında "${hit}" markası orijinalmiş gibi geçemez. "… ile uyumlu" yazın.` : null;
 }
 
@@ -196,7 +199,7 @@ export function fitScore(rider, geo) {
     const spacer = Math.abs(ds) > 20 ? (ds > 0 ? ' ve gidonu alçaltmak için spacer eksiltme' : ' ve gidonu yükseltmek için spacer ekleme') : '';
     return { label: 'adaptable', score, dr, ds, text: `Gidon boğazı ile uyarlanabilir: ${stem}${spacer}.`.replace(': ve', ':'), notes };
   }
-  const side = dr > 0 || ds > 0 ? 'büyük' : 'küçük';
+  const side = (Math.abs(dr) >= Math.abs(ds) ? dr : ds) > 0 ? 'büyük' : 'küçük'; // farkı büyük olan ölçü belirler
   return { label: 'poor', score, dr, ds, text: `Uyumsuz: kadro sürücüye ${side} (reach farkı ${dr > 0 ? '+' : ''}${dr} mm); diz veya bel açısı için önerilmez.`, notes };
 }
 
@@ -300,7 +303,8 @@ export function checkPart(part, bike) {
     default: break;
   }
   const statuses = checks.map((c) => c.status);
-  const overall = statuses.includes(BAD) ? BAD : statuses.includes(WARN) ? WARN : statuses.includes(UNK) ? UNK : OK;
+  // Eksik bilgi uyarıdan önce gelir: "warn" sonucu "uyar ama dikkat" demektir.
+  const overall = statuses.includes(BAD) ? BAD : statuses.includes(UNK) ? UNK : statuses.includes(WARN) ? WARN : OK;
   return { overall, checks };
 }
 

@@ -55,4 +55,8 @@ export const PAYMENT_CHECK_SCHEMA = ['ALTER TABLE payments ADD COLUMN checked_at
 // Dolu gün denetimi ilan ve tarihe göre arar.
 export const PAYMENT_DATES_SCHEMA = ['CREATE INDEX IF NOT EXISTS payments_dates ON payments (listing_id, status, end_date)'];
 
+// Arama metni eskiden Türkçe harfleriyle duruyordu; önceki kayıtlar satirlar.js'teki fold() biçimine çevrilir.
+const FOLDED = [['char(775)', "''"], ["'ı'", "'i'"], ["'ş'", "'s'"], ["'ç'", "'c'"], ["'ğ'", "'g'"], ["'ü'", "'u'"], ["'ö'", "'o'"], ["'é'", "'e'"], ["'è'", "'e'"], ["'â'", "'a'"], ["'î'", "'i'"], ["'û'", "'u'"]];
+export const SEARCH_FOLD_SCHEMA = [`UPDATE listings SET search = ${FOLDED.reduce((sql, [from, to]) => `replace(${sql}, ${from}, ${to})`, 'search')} WHERE search IS NOT NULL`];
+
 export { TABLES };

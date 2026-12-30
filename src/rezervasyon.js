@@ -44,7 +44,7 @@ function readInput(input) {
 async function create(request, env) {
   let input;
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
-  const item = await rentable(env, String(input?.listingId ?? ''));
+  const item = typeof input?.listingId === 'string' ? await rentable(env, input.listingId) : null;
   if (!item) return json({ error: 'Bu ilan kiralanamaz.' }, 404);
 
   const saved = (await getJson(env, 'state')) || {};

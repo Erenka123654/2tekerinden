@@ -17,6 +17,7 @@ export const CATALOG = {
 const TOKEN_URL = 'https://www.paytr.com/odeme/api/get-token';
 const QUERY_URL = 'https://www.paytr.com/odeme/durum-sorgu';
 const FRAME_URL = 'https://www.paytr.com/odeme/guvenli/';
+const TOKEN_TIMEOUT_MS = 15_000;
 const UNPAID_KEEP_MS = 30 * 24 * 3600_000; // ödenmeyen sipariş (alıcı bilgisiyle birlikte) 30 gün sonra silinir
 const MAX_RECORDS = 20_000;
 
@@ -61,11 +62,13 @@ async function readModeration(env) {
 
 const json = (data, status) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
+export const purgePayments = (env) => remove(env, 'payments', "(status = 'failed' OR (status = 'pending' AND checked_at IS NOT NULL)) AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
+
 async function checkout(request, env) {
   let input;
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
 
-  const item = Object.hasOwn(CATALOG, input?.listingId) ? CATALOG[input.listingId] : null;
+  const item = typeof input?.listingId === 'string' && Object.hasOwn(CATALOG, input.listingId) ? CATALOG[input.listingId] : null;
   if (!item) return json({ error: 'İlan bulunamadı.' }, 404);
   const moderation = await readModeration(env);
   if (moderation.listings[input.listingId]?.status === 'suspended' || moderation.stolenSerials.includes(item.serial)) {
@@ -104,7 +107,7 @@ async function checkout(request, env) {
     id: oid, listingId: input.listingId, title: item.name, days, amount, status: 'pending', test: fields.test_mode === '1', createdAt: new Date().toISOString(),
     name: `${buyer.name} ${buyer.surname}`, email: buyer.email.toLowerCase(), phone: buyer.gsmNumber, ...(dated ? { start: input.start, end: input.end } : {})
   };
-  await remove(env, 'payments', "(status = 'failed' OR (status = 'pending' AND checked_at IS NOT NULL)) AND created_at < ?", [new Date(Date.now() - UNPAID_KEEP_MS).toISOString()]);
+  await purgePayments(env);
   const row = await rowOf.payments(env, order);
   const taken = dated ? takenBy(env, 'payment', { listingId: input.listingId, start: input.start, end: input.end, emailHash: row.email_hash }) : { sql: '0', params: [] };
   const free = !dated || !seedTaken(input.listingId, input);
@@ -114,8 +117,11 @@ async function checkout(request, env) {
     return json({ error: 'Ödeme şu an alınamıyor.' }, 503);
   }
 
-  const response = await fetch(TOKEN_URL, {
+  // PayTR yanıt vermezse ya da reddederse ödeme ekranı hiç açılmamıştır; sipariş kapatılır, yoksa günleri 40 dakika boşuna tutar.
+  const close = () => change(env, 'payments', oid, 'yok', (saved) => (saved.status === 'pending' ? { record: { ...saved, status: 'failed' } } : { error: 'değişmedi' }));
+  const result = await fetch(TOKEN_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
     body: new URLSearchParams({
       ...fields,
       paytr_token: paytrToken,
@@ -128,12 +134,11 @@ async function checkout(request, env) {
       debug_on: fields.test_mode,
       lang: 'tr'
     })
-  });
-  const result = await response.json();
-  if (result.status !== 'success' || typeof result.token !== 'string') {
-    console.error('PayTR isteği reddetti:', result.reason);
-    await change(env, 'payments', oid, 'yok', (saved) => ({ record: { ...saved, status: 'failed' } }));
-    return json({ error: order.test && result.reason ? `PayTR: ${result.reason}` : 'Ödeme başlatılamadı.' }, 502);
+  }).then((response) => response.json()).catch(async (error) => { await close(); throw error; });
+  if (result?.status !== 'success' || typeof result.token !== 'string') {
+    console.error('PayTR isteği reddetti:', result?.reason);
+    await close();
+    return json({ error: order.test && result?.reason ? `PayTR: ${result.reason}` : 'Ödeme başlatılamadı.' }, 502);
   }
   return json({ frameUrl: FRAME_URL + encodeURIComponent(result.token) }, 200);
 }
@@ -269,7 +274,7 @@ export async function handlePayment(request, env) {
   const { pathname, origin, searchParams } = new URL(request.url);
   if (pathname === '/api/callback' && request.method === 'POST') return callback(request, env);
   if (pathname === '/api/siparis' && request.method === 'GET') return orderStatus(env, searchParams.get('no') || '');
-  if (pathname === '/api/moderation' && request.method === 'GET') return json(await readModeration(env), 200);
+  if (pathname === '/api/moderation' && request.method === 'GET') return json({ ...(await readModeration(env)), testMode: testMode(env) === '1' }, 200);
   if (pathname !== '/api/checkout') return new Response('Not found', { status: 404 });
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
   if (request.headers.get('Origin') !== origin) return new Response('Forbidden', { status: 403 });

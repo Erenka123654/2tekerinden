@@ -20,9 +20,10 @@
     const form = document.createElement('form');
     form.id = 'payForm';
     form.style.cssText = 'display:grid;gap:8px;';
+    const test = state.testPayments !== false; // sunucu söyleyene kadar test sayılır
     form.innerHTML = `
-      <div class="trust-pill"><strong>PayTR ile Öde (Test Modu)</strong>
-      <span>Bu bir demodur. Gerçek kart bilgisi girmeyin. <a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
+      <div class="trust-pill"><strong>PayTR ile Öde${test ? ' (Test Modu)' : ''}</strong>
+      <span>${test ? 'Bu bir demodur. Gerçek kart bilgisi girmeyin. ' : 'Kart bilgisi yalnızca PayTR ekranında girilir. '}<a href="kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>.${rent ? ' Gün sayısı yukarıdaki tarihlerden hesaplanır.' : ''}</span></div>
       ${FIELDS.map(([key, label, type, auto]) =>
         `<input name="${key}" type="${type}" autocomplete="${auto}" placeholder="${label}" aria-label="${label}" required />`).join('')}
       <button type="submit" class="btn-primary">Ödemeye Geç</button>

@@ -5,21 +5,21 @@ import { sellerFromRequest } from './satici.js';
 import { getJson } from './vault.js';
 import { change, database, getById, hash, insertIf, panelRows, remove, underCap } from './db.js';
 import { publicColumns, rowOf } from './satirlar.js';
-import { validateGeometry, validateBike, validatePart, checkAuthenticity } from '../assets/js/uyum.js';
+import { validateGeometry, validateBike, validatePart, checkAuthenticity, fold } from '../assets/js/uyum.js';
 
 const MAX_RECORDS = 25_000; // en büyük ilan ~8,3 KB; tüm tabloların üst sınırı D1 ücretsiz planının 500 MB'ına sığar
 const PAGE = 100; // vitrin isteği başına ilan
 const MAX_PENDING = 200;
 const MAX_PENDING_PER_EMAIL = 3;
 const TYPES = ['sale', 'rent', 'service', 'part'];
-const CITIES = ['İzmir', 'İstanbul', 'Ankara', 'Antalya'];
+const CITIES = ['İzmir', 'İstanbul', 'Ankara', 'Antalya', 'Muğla'];
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 // Panel: bekleyenler, son 200 ilan ve aramaya uyanlar (e-posta, ilan no; yayındaki ilanda başlık, satıcı ve seri no da).
 export async function listSubmissions(env, q = '') {
   return panelRows(env, 'listings', {
-    pending: true, ...(q ? { match: '(id = ? OR email_hash = ? OR instr(search, ?) > 0)', params: [q, await hash(q.toLowerCase()), q.toLowerCase()] } : {})
+    pending: true, ...(q ? { match: '(id = ? OR email_hash = ? OR instr(search, ?) > 0)', params: [q, await hash(q.toLowerCase()), fold(q)] } : {})
   });
 }
 const stolenSerials = async (env) => ((await getJson(env, 'state')) || {}).stolenSerials || [];
@@ -38,7 +38,7 @@ async function storefront(env, query) {
   const add = (sql, value) => { where.push(sql); params.push(value); };
   if (TYPES.includes(query.get('tur'))) add('l.type = ?', query.get('tur'));
   if (query.get('sehir')) add('l.city = ?', query.get('sehir').slice(0, 40));
-  const search = (query.get('ara') || '').trim().toLowerCase().slice(0, 60);
+  const search = fold((query.get('ara') || '').trim().slice(0, 60));
   if (search) add('instr(l.search, ?) > 0', search);
   const before = Number(query.get('once'));
   if (Number.isSafeInteger(before) && before > 0) add('l.seq < ?', before);
@@ -148,7 +148,9 @@ export async function updateExpertise(env, id, input) {
     if (weightKg !== null && !(weightKg > 0 && weightKg < 200)) return { error: 'Ağırlık geçersiz.' };
     const measured = {};
     for (const key of ['handlebarMm', 'stemMm', 'crankMm']) if (input?.[key] !== '' && input?.[key] != null) measured[key] = input[key];
-    const merged = validateGeometry({ ...(found.geo || {}), ...measured });
+    const base = { ...(found.geo || {}) };
+    for (const key of ['handlebarMm', 'stemMm', 'crankMm']) if (input?.[key] === '') delete base[key]; // moderatör kutuyu boşalttı
+    const merged = validateGeometry({ ...base, ...measured });
     if (merged.error) return { error: merged.error };
     return edited({
       ...found, geo: merged.value, weightKg, expertNote: String(input?.expertNote ?? '').trim().slice(0, 300),

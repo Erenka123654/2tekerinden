@@ -27,6 +27,8 @@ export async function fitRefFor(env, id) {
   return (await db.prepare('SELECT ref FROM fits WHERE id = ? AND updated_at > ?').bind(await hash(id), oldest()).first())?.ref || null;
 }
 
+export const purgeFits = (env) => remove(env, 'fits', 'updated_at < ?', [oldest()]);
+
 async function store(request, env) {
   let input;
   try { input = await readJson(request); } catch { return json({ error: 'Geçersiz istek.' }, 400); }
@@ -41,7 +43,7 @@ async function store(request, env) {
 
   const now = new Date().toISOString();
   const data = { name, rider: rider.value, bike: bike.value, updatedAt: now };
-  await remove(env, 'fits', 'updated_at < ?', [oldest()]);
+  await purgeFits(env);
   if (isId(input.id)) {
     const missing = await change(env, 'fits', await hash(input.id), 'yok', (f) => ({ record: { ...f, ...data }, columns: { updated_at: now } }));
     if (!missing) return json({ id: input.id });

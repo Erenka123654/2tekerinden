@@ -1,10 +1,10 @@
 // 2 Tekerinden: site, ödeme ve moderatör tek Worker'da.
-import { handlePayment } from './odeme.js';
+import { handlePayment, purgePayments, syncPayments } from './odeme.js';
 import { handleModerator } from './moderator.js';
 import { handleReservation } from './rezervasyon.js';
 import { handleSubmissions } from './ilan.js';
 import { handleSellerApplications } from './satici.js';
-import { handleBikeFit } from './bikefit.js';
+import { handleBikeFit, purgeFits } from './bikefit.js';
 import { rateLimit } from './limit.js';
 
 // offline.html içindeki <style> bloğunun özeti. Blok değişirse test/guvenlik.test.mjs yeni değeri söyler.
@@ -77,6 +77,13 @@ export default {
       // Ayrıntı yalnızca Worker günlüğüne gider; ziyaretçiye hiçbir iç bilgi gösterilmez.
       console.error('[hata]', error?.message);
       return secure(Response.json({ error: 'Sunucu hatası. Lütfen tekrar deneyin.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } }), undefined, true);
+    }
+  },
+  // Saatlik bakım (wrangler.toml > triggers): ziyaret olmasa da aydınlatma metnindeki silme süreleri uygulanır,
+  // bildirimi ulaşmayan ödemelerin sonucu PayTR'den öğrenilir.
+  async scheduled(event, env) {
+    for (const job of [syncPayments, purgePayments, purgeFits]) {
+      try { await job(env); } catch (error) { console.error('[bakım]', job.name, error?.message); }
     }
   }
 };
